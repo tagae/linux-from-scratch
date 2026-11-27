@@ -46,5 +46,6 @@ run_ok {gpg -a --export $fpr > $backup-public.asc}
 run_ok {cp ~/.gnupg/openpgp-revocs.d/$fpr.rev $backup-revoke.asc}
 run_ok {sync; gpgconf --kill gpg-agent}
 run_ok {[ -s $backup-secret.asc ] && [ -s $backup-public.asc ] && [ -s $backup-revoke.asc ]}
+expect_equal [run_ok {gpg --list-packets $backup-secret.asc | grep -c 'protect count: 65011712'}] 4 "the keys on the stick with the most iterations"
 expect_equal [run_ok {gpg --list-secret-keys --with-colons $fpr 2> /dev/null | grep -c '^ssb:'}] 3 "the subkeys of the key, which stays in memory"
 logout
