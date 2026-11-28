@@ -25,8 +25,8 @@ Privacy
   which would make them unpredictable.
 
 It does not encrypt storage (there is no LUKS), nor check at boot that the SD card holds what was
-written to it. Its kernel reads what is plugged into it, and a device or a file system made to
-attack it can exploit a flaw in that code.
+written to it ([Checking the Card](#checking-the-card)). Its kernel reads what is plugged into it,
+and a device or a file system made to attack it can exploit a flaw in that code.
 
 
 What You Need
@@ -66,6 +66,21 @@ Quick Start
    ```
 
 4. Boot the SD card on the Pi, and log in on the serial console.
+
+
+Checking the Card
+-----------------
+
+Whoever has had the SD card may have changed what the Pi runs. The system writes nothing to it, so a
+trusted computer can compare it with the image that was flashed:
+
+```shell
+sudo cmp image/pi0-pgp.img /dev/$SD_CARD_DEV
+```
+
+The card holds the image if all that `cmp` reports is that the image ends first
+(`EOF on image/pi0-pgp.img`), and no difference. Keep that image: another build, even of the same
+sources, makes a different one. Keep the card with the USB stick for the keys.
 
 
 Accounts
