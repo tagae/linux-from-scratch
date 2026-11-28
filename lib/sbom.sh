@@ -136,26 +136,17 @@ EOF
     printf '\n}\n'
 }
 
-# Prints the line that tells the release the image is made as, if it is known: the version of this
-# project's tree, which names its commit and whether files differ from it.
-_sbom_release_line() {
-    [ -z "${LFS_RELEASE:-}" ] || echo "\"versionInfo\": $(_sbom_string "$LFS_RELEASE"),"
-}
-
-# Whether the SBOM in FILE tells the release that is current, in which case the image is the one
-# that this project makes, and a new commit makes another. Without a release, nothing tells.
-lfs_sbom_has_release() {
-    local line=$(_sbom_release_line)
-    [ -z "$line" ] || grep -qF -- "$line" "$1"
-}
-
 # Prints the image as the package that the document describes.
 _sbom_image_package() {
+    # The release the image is made as, if it is known: the version of this project's tree, which
+    # names its commit and whether files differ from it.
+    local release_line=
+    [ -z "${LFS_RELEASE:-}" ] || release_line="\"versionInfo\": $(_sbom_string "$LFS_RELEASE"),"
     cat <<EOF
     {
       "SPDXID": "SPDXRef-Image",
       "name": $(_sbom_string "$LFS_PROFILE"),
-      $(_sbom_release_line)
+      $release_line
       "packageFileName": $(_sbom_string "$1"),
       $(_sbom_checksums sha256:$2)
       "downloadLocation": "NONE",

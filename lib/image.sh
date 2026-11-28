@@ -13,11 +13,6 @@ lfs_build_image() {
         # A device is made afresh, like a new image file.
         device=$(realpath "$target")
         confirm_erase
-    elif [ -e "$target" ] && [ -e "$sbom" ] && [ -e "$stem.root.txt" ] \
-        && lfs_sbom_has_release "$sbom" \
-        && [ -z "$(find $system_dir -newer "$target" -print -quit)" ]; then
-        echo "image (done)"
-        return
     fi
     trap clean_image EXIT
     parts_dir=$(mktemp -dt lfs-XXXXXX)
@@ -51,9 +46,7 @@ lfs_build_image() {
         else
             rm -f "$kernel_files"
         fi
-        # The SBOM and the manifests first, as the image tells that all are complete: an image
-        # without its SBOM or its root manifest is made anew, and the boot manifest, moved before
-        # the root one, is there with it.
+        # The SBOM and the manifests first, as the image tells that all are complete.
         if [ -e "$image_file.boot.txt" ]; then
             mv "$image_file.boot.txt" "$stem.boot.txt"
         fi

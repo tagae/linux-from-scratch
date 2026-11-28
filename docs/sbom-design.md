@@ -135,7 +135,7 @@ How It Is Produced
    with (the package key, the Python version).
 2. **Write the document.** `lib/sbom.sh` writes it from that list, in plain shell, at the end of
    `./lfs image build`, which knows the image's digest. The SBOM goes into place before the image,
-   which tells that both are complete: an image with no SBOM is made anew.
+   which tells that both are complete.
 3. **Check it.** `make sbom-check` runs `pyspdxtools --infile` on every `image/*.spdx.json`, which
    validates against the SPDX 2.3 model: licence expressions, identifiers and relationships. The
    validator, pinned in `check/Makefile`, is installed into a virtual environment under
