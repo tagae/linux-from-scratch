@@ -66,7 +66,9 @@ Accounts
 
 The system has two accounts: `root`, and `$LFS_USER`, by default the user who built the image.
 Neither has a password unless `LFS_ROOT_PASSWORD` or `LFS_PASSWORD`, respectively, sets one when
-the image is built.
+the image is built. Set both if others can reach the console of a running Pi. A password guards the
+console, not the SD card, which holds its hash and which nothing checks at boot
+([Privacy](#privacy)).
 
 The regular account makes keys (`gpg`), works on USB sticks and drives ([USB
 Storage](#usb-storage)), and uses a YubiKey. The security keys' `/dev/hidraw*` devices, through

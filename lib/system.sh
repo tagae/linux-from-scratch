@@ -192,13 +192,18 @@ _system_account() {
     rm -f $system_dir/etc/passwd- $system_dir/etc/shadow-
 }
 
-# Sets the password of an account of the system: hashed with SHA-512, which the C library of every
-# system checks, whatever it hashes with for new passwords. No password is an empty hash, which the
-# login on the console takes as an account that asks for nothing. The systems have no remote login,
-# so the console is the way in, and whoever reaches it has the machine.
+# Sets the password of an account of the system: hashed as the system hashes new passwords, with the
+# ENCRYPT_METHOD of its login.defs, and with SHA-512, which musl checks, in a system that has no
+# login.defs (BusyBox's). No password is an empty hash, which the login on the console takes as an
+# account that asks for nothing. The systems have no remote login, so the console is the way in, and
+# whoever reaches it has the machine.
 _system_set_password() {
     if [ -n "$2" ]; then
-        printf '%s:%s\n' "$1" "$2" | _system_account chpasswd --crypt-method SHA512
+        # chpasswd chooses its own method before it reads the system's login.defs, so it is told.
+        local method=
+        [ ! -f $system_dir/etc/login.defs ] \
+            || method=$(sed -n 's/^ENCRYPT_METHOD[[:space:]]*//p' $system_dir/etc/login.defs)
+        printf '%s:%s\n' "$1" "$2" | _system_account chpasswd --crypt-method ${method:-SHA512}
     else
         _system_account usermod --password '' -- "$1"
     fi
