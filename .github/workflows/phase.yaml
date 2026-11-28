@@ -57,7 +57,7 @@ jobs:
     timeout-minutes: 360
     steps:
       # `make invalidate` compares HEAD with the commit that the cache was built from.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -118,7 +118,7 @@ jobs:
       # Each phase saves its own caches, and restores the most recent ones.
       - name: Restore the archives
         if: ${{ !inputs.cold && inputs.archives }}
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: archive/${{ env.KEY }}
           key: ${{ steps.cache.outputs.archive }}${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.name }}
@@ -128,7 +128,7 @@ jobs:
       # before, in this run. A phase never saves them.
       - name: Restore the tools' archives
         if: ${{ inputs.profile != '' }}
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: archive/tools
           key: ${{ steps.cache.outputs.tools }}${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.name }}
@@ -136,7 +136,7 @@ jobs:
 
       - name: Restore the downloads
         if: ${{ !inputs.cold }}
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: download
           key: ${{ steps.cache.outputs.download }}${{ github.run_id }}-${{ github.run_attempt }}-${{ env.KEY }}-${{ inputs.name }}
@@ -183,7 +183,7 @@ jobs:
       # from, for the vulnerability scan (vulnerabilities.yaml).
       - name: Keep the SBOM
         if: ${{ !cancelled() && hashFiles('image/*.spdx.json') != '' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sbom-${{ inputs.profile }}-${{ inputs.name }}
           path: |
@@ -194,7 +194,7 @@ jobs:
       # What the files of an image are, of a phase that makes one.
       - name: Keep the manifests
         if: ${{ !cancelled() && hashFiles('image/*.root.txt', 'image/*.boot.txt') != '' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: manifests-${{ inputs.profile }}-${{ inputs.name }}
           path: |
@@ -232,14 +232,14 @@ jobs:
       # Only main saves, so that a cache always has a commit of main behind it.
       - name: Save the archives
         if: ${{ always() && github.ref == 'refs/heads/main' && steps.after.outputs.archive == 'true' }}
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: archive/${{ env.KEY }}
           key: ${{ steps.cache.outputs.archive }}${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.name }}
 
       - name: Save the downloads
         if: ${{ always() && github.ref == 'refs/heads/main' && steps.after.outputs.download == 'true' }}
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: download
           key: ${{ steps.cache.outputs.download }}${{ github.run_id }}-${{ github.run_attempt }}-${{ env.KEY }}-${{ inputs.name }}
