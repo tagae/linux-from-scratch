@@ -25,9 +25,14 @@ rust_target=$target_arch-unknown-$target_kernel-gnu${target_eabi:-}
 rust_targets=$rust_host
 [ $rust_target = $rust_host ] || rust_targets="$rust_targets $rust_target"
 
+# Gets a distribution of the Rust project, whose archive holds a directory of its own name.
+_get_dist() {
+    get https://static.rust-lang.org/dist/$1.tar.xz $2 $source_dir/$1
+}
+
 fetch() {
-    get https://static.rust-lang.org/dist/rustc-$package_version-$rust_host.tar.xz $rustc_hash
-    get https://static.rust-lang.org/dist/cargo-$package_version-$rust_host.tar.xz $cargo_hash
+    _get_dist rustc-$package_version-$rust_host $rustc_hash
+    _get_dist cargo-$package_version-$rust_host $cargo_hash
     local target hash
     for target in $rust_targets; do
         case $target in
@@ -40,7 +45,7 @@ fetch() {
             *)
                 bail "No Rust standard library pinned for $target" ;;
         esac
-        get https://static.rust-lang.org/dist/rust-std-$package_version-$target.tar.xz $hash
+        _get_dist rust-std-$package_version-$target $hash
     done
 }
 

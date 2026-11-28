@@ -47,18 +47,17 @@ unpack() {
     tar xf "$1" -C "$2"
 }
 
-# Downloads an archive and unpacks it.
+# Downloads an archive and unpacks it, unless the directory that it unpacks into is there.
 get() {
     local url=$1
-    # Optional expected source hash, "algo:hexdigest" (package_source_hash).
-    local hash=${2:-}
+    # Expected source hash, "algo:hexdigest" (package_source_hash), or empty.
+    local hash=$2
+    # The directory that the archive holds, in the package's category of source_dir.
+    local unpacked=$3
     local dir=$package_category
     local archive=${url##*/}
-    local extracted=${archive%%.tar.*}
-    [ "$extracted" != "$archive" ] || extracted=${archive%.tgz}
     mkdir -p $source_dir/$dir
     [ -f $LFS_DOWNLOAD_DIR/$dir/$archive ] || fetch_url "$url" "$LFS_DOWNLOAD_DIR/$dir"
     [ -z "$hash" ] || verify_hash "$LFS_DOWNLOAD_DIR/$dir/$archive" "$hash"
-    [ -d $source_dir/$dir/$extracted ] \
-        || unpack $LFS_DOWNLOAD_DIR/$dir/$archive $source_dir/$dir
+    [ -d $unpacked ] || unpack $LFS_DOWNLOAD_DIR/$dir/$archive $source_dir/$dir
 }

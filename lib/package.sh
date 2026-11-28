@@ -140,7 +140,7 @@ lfs_source_package() {
     default_fetch() {
         case ${package_source:-none} in
             https://*.tar.*|https://*.tgz)
-                get $package_source ${package_source_hash:-}
+                get $package_source "${package_source_hash:-}" $package_source_dir
                 ;;
             none)
                 echo "$package_product: nothing to fetch"
