@@ -112,7 +112,7 @@ CPE, for most packages, and a package URL of a language's ecosystem, for the Pyt
   (`o:linux:linux_kernel`), or `none` where the NVD has nothing (the Pi's firmware, npth, the time
   zone database). Scanners compare the version of the package with the vulnerable ones, so the
   document gives a package the version of its first CPE: the Pi's kernel, whose version is a tag of
-  its fork (`stable_20261103`), is the 6.18.60 that the tag holds.
+  its fork (`stable_20261127`), is the 6.18.65 that the tag holds.
 - **PyPI.** A package whose source is on PyPI has the purl `pkg:pypi/<project>@<version>`, and the
   name of its PyPI project (`python-dateutil`, not `python/dateutil`), which scanners match against
   the advisories of Python's packages: they look a Python package up by its name. It has no CPE.
