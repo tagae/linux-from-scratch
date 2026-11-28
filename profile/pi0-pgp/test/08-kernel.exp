@@ -8,5 +8,6 @@ expect_match [run_ok {dmesg | grep 'mem auto-init'}] {heap free:on} "zeroing of 
 expect_match [run_ok {dmesg | grep sdhost}] {DMA enabled} "the SD host's DMA"
 expect_equal [run_ok {cat /proc/sys/kernel/tainted}] 0 "the taint of the kernel"
 expect_equal [run_ok {ls /sys/class/net}] lo "the network interfaces"
-expect_equal [run_ok {for fs in vfat ext4 btrfs; do grep -qw $fs /proc/filesystems || echo "missing $fs"; done}] "" "the file systems that are missing"
+# FAT and ext4 are modules, which the kernel loads when one is mounted, as later tests have it do.
+expect_equal [run_ok {modprobe -a fs-vfat fs-ext4; for fs in vfat ext4 btrfs; do grep -qw $fs /proc/filesystems || echo "missing $fs"; done}] "" "the file systems that are missing"
 logout

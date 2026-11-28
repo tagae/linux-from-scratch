@@ -382,6 +382,11 @@ on, even the ones that default to y, and the parents that gate a menu (`USB_SUPP
 dependencies in the Kconfig, which `tar --include` extracts from the tarball, and verify the
 resolved `.config`, never the files of `package/linux/`.
 
+An option is a module (`=m`) wherever it can be. Built in (`=y`), with the reason, is only what
+the kernel needs before it can load modules from the root, as there is no initramfs, what its
+console takes, and what it would never load by itself. A kernel without the `modules` capability
+has every option built in.
+
 The console shows errors and worse (`CONFIG_CONSOLE_LOGLEVEL_DEFAULT=4`, in `base.config`, which
 says why). `dmesg` has every message; `loglevel=7` on the command line brings them back to the
 console.
