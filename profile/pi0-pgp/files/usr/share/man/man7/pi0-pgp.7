@@ -172,7 +172,15 @@ gpg --quick-add-key $fpr ed25519 auth 0
 .Ed
 .It
 Write the secret key, the public key and the revocation certificate to the
-stick:
+stick.
+First check that this lists one device, as of two sticks labelled KEYS, either
+may be the one on
+.Pa /mnt/keys :
+.Bd -literal
+blkid -t LABEL=KEYS
+.Ed
+.Pp
+Then write them:
 .Bd -literal
 backup=/mnt/keys/you@example.org
 gpg -a --export-secret-keys $fpr > $backup-secret.asc

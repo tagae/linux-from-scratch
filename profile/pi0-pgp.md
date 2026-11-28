@@ -210,8 +210,8 @@ directory, whoever it is:
 It unmounts them after about ten seconds without use: wait 15 seconds before pulling a device out.
 Without a device, the access fails after ten seconds. Both mounts are `nosuid`, `nodev` and
 `noexec`. The KEYS stick is never on `/mnt/usb-storage`, and [the key
-procedure](#making-openpgp-keys) writes to `/mnt/keys` alone, so that a key never lands on a stick
-that was plugged in for another purpose.
+procedure](#making-openpgp-keys) writes to `/mnt/keys` alone, so that, while one stick is labelled
+`KEYS`, a key never lands on a stick that was plugged in for another purpose.
 
 Nothing else is mounted by itself: root mounts ext4 and BTRFS, and further FAT file systems, and
 unmounts them before the device is pulled out.
@@ -296,9 +296,16 @@ home directory, in memory.
 
    For RSA keys, give `rsa4096` in place of `ed25519` and of `cv25519`.
 
-5. Back the key up to the stick: the secret key (protected by the passphrase, which `gpg` asks for
-   once more), the public key and the revocation certificate. Then have the agent forget the
-   passphrase, which it keeps for ten minutes:
+5. Back the key up to the stick. First check that this lists one device, as of two sticks labelled
+   `KEYS`, either may be the one on `/mnt/keys`:
+
+   ```shell
+   blkid -t LABEL=KEYS
+   ```
+
+   Then write the secret key (protected by the passphrase, which `gpg` asks for once more), the
+   public key and the revocation certificate, and have the agent forget the passphrase, which it
+   keeps for ten minutes:
 
    ```shell
    backup=/mnt/keys/you@example.org
