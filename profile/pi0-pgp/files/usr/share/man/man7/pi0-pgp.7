@@ -8,13 +8,16 @@
 The SD card of this Raspberry Pi Zero is read-only: whatever is not written to
 a USB device or a security key is in memory, which never swaps, and is gone
 when the Pi powers off.
-.Ss The computer on the serial console
-That computer sees all that you type, passphrases and PINs included, and all
-that the Pi prints, and it can type into your session, so trust it as much as
-the Pi.
-Use one that is on no network, or booted from a live system with its
-networking off, and after a session, discard the log and the scrollback of its
-terminal program.
+The home directories and
+.Pa /var
+share 64 MB of that memory.
+.Ss Accounts
+The regular account does all that this page describes, except where the page
+says root.
+It reads the state of the system
+.Pq Ic systemctl status , Ic systemctl --failed ,
+powers the machine off, restarts and halts it, and sets its clock, but changes
+nothing else of the system.
 .Ss Finding a USB device
 To plug in several devices, such as a YubiKey and a stick, connect a hub,
 through an OTG adapter, to the Pi's one USB data port, marked USB.
@@ -38,6 +41,8 @@ disuse: wait 15 seconds before pulling the device out, partitioning it or making
 a file system on it.
 A shell whose working directory is there, or a program with a file open there,
 keeps it mounted.
+Without a device, reading the directory fails after 10 seconds.
+No program runs from these file systems.
 .Ss Partitioning
 .Ic fdisk ,
 .Ic sfdisk
@@ -54,6 +59,13 @@ size=1GiB, type=L
 type=L
 END
 .Ed
+.Pp
+The first type is GPT's basic data, which FAT partitions have, and L is
+Linux's.
+The
+.Fl -wipe
+options remove the signatures of earlier file systems.
+sfdisk refuses a device with a mounted partition, and fdisk warns of it.
 .Pp
 sfdisk and fdisk tell the regular account that re-reading the partition table
 failed, which does no harm: udev has the kernel read it when they close the
@@ -82,9 +94,24 @@ btrfs check /dev/sda3
 .Pp
 fsck.ext4 replays the journal without asking, and asks before it repairs
 anything else; the other two change nothing.
+.Pp
+.Ic fatlabel ,
+.Ic e2label
+and
+.Ic btrfs filesystem label
+change labels.
+.Ic resize2fs ,
+.Ic tune2fs ,
+.Ic dumpe2fs
+and
+.Ic debugfs
+resize, tune and inspect ext file systems.
+.Ic btrfs restore
+copies files out of a damaged BTRFS, but not those that zstd or LZO compress.
 .Ss Moving files
 The regular account reads and writes the FAT file systems that systemd mounts.
 Only root can mount the rest, ext4 and BTRFS file systems among them.
+The top directory of a new one of those is root's, whoever made it.
 Unmount each before you pull its device out.
 As root, these copy a directory from a FAT stick to the file system on
 /dev/sdb2:
@@ -109,6 +136,8 @@ dd overwrites what
 names without asking.
 The kernel protects a mounted device or partition from it, but not a whole
 device whose partitions are mounted: unmount them first.
+An image of a device goes to a file on a mounted file system with room for it,
+as memory is too small for most.
 Writing over flash storage does not erase it for certain, as it keeps blocks
 that no write reaches.
 .Ss Formatting a stick for the keys
@@ -116,6 +145,19 @@ This erases the stick, here /dev/sda:
 .Bd -literal -offset indent
 mkfs.fat -I -F 32 -n KEYS /dev/sda
 .Ed
+.Pp
+The file system takes the whole device, which
+.Fl I
+allows.
+To make it on a partition, name the partition, such as /dev/sda1, and leave
+.Fl I
+out.
+.Ic fatlabel /dev/sda1 KEYS
+gives the label to a file system that exists, and any other label moves a stick
+from
+.Pa /mnt/keys
+to
+.Pa /mnt/usb-storage .
 .Ss Making an OpenPGP key
 For a security key such as a YubiKey, these steps make an OpenPGP key: a
 primary key that only certifies, and subkeys to sign, to encrypt and to
@@ -137,6 +179,18 @@ boot at the time the image was made:
 .Bd -literal
 timedatectl set-time 'YYYY-MM-DD HH:MM:SS UTC'
 .Ed
+.Pp
+Without UTC, the time is read in the image's time zone.
+timedatectl refuses a time before the date of its systemd release; as root,
+.Ic date -s
+sets any.
+.\" The key's randomness is the kernel's, whose generator the Pi's hardware
+.\" generator seeds with full credit, within seconds of the boot. The YubiKey's
+.\" bytes go into the pool without credit, which only root may give and which
+.\" they do not need: input without credit cannot weaken the pool, so the keys
+.\" are unpredictable if either generator is good. The kernel reseeds at least
+.\" once a minute, and only root can have it reseed at once, hence the wait.
+.\" No seed outlives a boot: GnuPG's random_seed and systemd's are in memory.
 .It
 Add the randomness of the YubiKey's own generator to the Pi's.
 The first command makes GnuPG's home,
@@ -253,6 +307,13 @@ gpg --list-secret-keys
 gpg --card-status
 ykman info
 .Ed
+.Ss Using the keys
+When GnuPG's input is not the terminal, GPG_TTY tells the PIN prompt where the
+terminal is:
+.Bd -literal -offset indent
+export GPG_TTY=$(tty)
+echo hi | gpg --clearsign
+.Ed
 .Ss Several shells on the console
 .Ic tmux
 gives each shell a window or a pane of its own.
@@ -267,28 +328,42 @@ In a session, Ctrl-b c makes a window, and Ctrl-b n goes to the next one.
 Ctrl-b % and Ctrl-b \(dq split a window into panes, and Ctrl-b o goes to the
 next pane.
 Ctrl-b d detaches from the session.
-A session outlives a logout: whoever logs into the account next finds it, with
-what its panes showed.
-Power off before you leave the console to anybody else.
+A session outlives a logout, with what its panes showed
+.Pq see Sx Powering off .
 .Ss Powering off
+Powering off is what protects your work, and logging out does not: until the Pi
+powers off, whoever logs into an account finds its shell's history, its files,
+the keys in its GnuPG home and its tmux sessions.
+Power off before you leave the console to anybody else.
+.Pp
 Run
 .Ic poweroff ,
 as the regular account or as root, wait for the console to show
 .Ql reboot: Power down ,
 and unplug the Pi.
+Then discard the log and the scrollback of the terminal program on the computer
+at the other end of the console, which hold what the session showed.
 .Sh SEE ALSO
+.Xr date 1 ,
 .Xr dd 1 ,
 .Xr gpg 1 ,
 .Xr gpg-connect-agent 1 ,
 .Xr gpgconf 1 ,
+.Xr systemctl 1 ,
 .Xr timedatectl 1 ,
 .Xr tmux 1 ,
 .Xr ykman 1 ,
 .Xr blkid 8 ,
 .Xr btrfs 8 ,
 .Xr btrfs-check 8 ,
+.Xr btrfs-filesystem 8 ,
+.Xr btrfs-restore 8 ,
 .Xr cfdisk 8 ,
+.Xr debugfs 8 ,
+.Xr dumpe2fs 8 ,
 .Xr e2fsck 8 ,
+.Xr e2label 8 ,
+.Xr fatlabel 8 ,
 .Xr fdisk 8 ,
 .Xr fsck.fat 8 ,
 .Xr mke2fs 8 ,
@@ -296,4 +371,6 @@ and unplug the Pi.
 .Xr mkfs.fat 8 ,
 .Xr mount 8 ,
 .Xr poweroff 8 ,
-.Xr sfdisk 8
+.Xr resize2fs 8 ,
+.Xr sfdisk 8 ,
+.Xr tune2fs 8

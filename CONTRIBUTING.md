@@ -269,6 +269,9 @@ Where Code Goes
   with the procedures that it defines (its header has the conventions). Every profile has
   `01-boot.exp`, the first; a test is about one thing, starts and ends at the login prompt, and
   fails with `fail`, which says what was expected. The last powers the machine off.
+* **A profile's documentation**: `profile/<profile>.md` gives an overview of the system and what to
+  know before using it, and the system's manual page, where it has one, what is needed while using
+  it. Neither repeats the other.
 * **Static users and groups**: `package/<init>/etc/{passwd,group,shadow}` (`systemd`, `busybox`),
   shipped by the init, with root locked (`!`) and `/bin/sh`.
 * **What gives a system its look and its policy, and what only it has** (issue, motd, the shell
