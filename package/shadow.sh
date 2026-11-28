@@ -67,8 +67,10 @@ install() {
             : ${suidperms:=0755}
 
             make install DESTDIR=$package_install_dir suidperms=$suidperms
+            # root has no password unless the build sets one, and logs in all the same.
             sed -i -e 's/^#ENCRYPT_METHOD .*/ENCRYPT_METHOD YESCRYPT/' \
-                -e 's/^MAIL_CHECK_ENAB[[:space:]].*/MAIL_CHECK_ENAB no/' $package_install_dir/etc/login.defs
+                -e 's/^MAIL_CHECK_ENAB[[:space:]].*/MAIL_CHECK_ENAB no/' \
+                -e 's/^PREVENT_NO_AUTH[[:space:]].*/PREVENT_NO_AUTH no/' $package_install_dir/etc/login.defs
             move_to_dev_component
             move_to_docs_component
             ;;
