@@ -19,7 +19,6 @@ prepare() {
                 ${host:+--host=$host} \
                 ${build:+--build=$build} \
                 ${prefix:+--prefix=$prefix} \
-                ${bash_malloc:+--with-bash-malloc=$bash_malloc} \
                 ${nls:+--enable-nls=$nls}
             ;;
         *)

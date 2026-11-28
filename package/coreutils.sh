@@ -12,8 +12,6 @@ prepare() {
                 ${build:+--build=$build} \
                 ${prefix:+--prefix=$prefix} \
                 ${single_binary:+--enable-single-binary=$single_binary} \
-                ${install_program:+--enable-install-program=$install_program} \
-                ${no_install_program:+--enable-no-install-program=$no_install_program} \
                 ${nls:+--enable-nls=$nls}
             ;;
         *)

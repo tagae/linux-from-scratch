@@ -20,8 +20,7 @@ prepare() {
         ${shared:+--enable-shared=$shared} \
         ${gprofng:+--enable-gprofng=$gprofng} \
         ${werror:+--enable-werror=$werror} \
-        ${new_dtags:+--enable-new-dtags=$new_dtags} \
-        ${default_hash_style:+--with-default-hash-style=$default_hash_style}
+        ${new_dtags:+--enable-new-dtags=$new_dtags}
 }
 
 build() {

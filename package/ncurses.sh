@@ -24,7 +24,6 @@ prepare() {
                 ${cxx_binding:+--with-cxx-binding=$cxx_binding} \
                 ${cxx_shared:+--with-cxx-shared=$cxx_shared} \
                 ${ada:+--with-ada=$ada} \
-                ${widec:+--enable-widec=$widec} \
                 ${stripping:+--enable-stripping=$stripping} \
                 ${fallbacks:+--with-fallbacks=$fallbacks} \
                 ${db_install:+--enable-db-install=$db_install} \

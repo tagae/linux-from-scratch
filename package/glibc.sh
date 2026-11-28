@@ -45,11 +45,9 @@ prepare() {
                 ${prefix:+--prefix=$prefix} \
                 ${prefix:+--libdir=$prefix/lib} \
                 ${headers:+--with-headers=$headers} \
-                ${werror:+--enable-werror=$werror} \
                 ${enable_kernel:+--enable-kernel=$enable_kernel} \
                 ${shared:+--enable-shared=$shared} \
                 ${multilib:+--enable-multilib=$multilib} \
-                ${profile:+--enable-profile=$profile} \
                 ${nscd:+--enable-nscd=$nscd} \
                 ${timezone_tools:+--enable-timezone-tools=$timezone_tools} \
                 ${prefix:+libc_cv_slibdir=$prefix/lib}

@@ -15,7 +15,6 @@ prepare() {
                 ${prefix:+--prefix=$prefix} \
                 ${hashes:+--enable-hashes=$hashes} \
                 ${obsolete_api:+--enable-obsolete-api=$obsolete_api} \
-                ${failure_tokens:+--enable-failure-tokens=$failure_tokens} \
                 --disable-static \
                 --disable-werror
             ;;

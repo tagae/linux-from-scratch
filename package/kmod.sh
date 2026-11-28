@@ -19,10 +19,6 @@ prepare() {
                     && echo $prefix/share/bash-completion/completions) \
                 --with-fishcompletiondir= \
                 --with-zshcompletiondir= \
-                ${openssl:+--with-openssl=$openssl} \
-                ${xz:+--with-xz=$xz} \
-                ${zstd:+--with-zstd=$zstd} \
-                ${zlib:+--with-zlib=$zlib} \
                 --enable-manpages=$man
             ;;
         *)

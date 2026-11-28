@@ -53,7 +53,6 @@ prepare() {
                 ${libstdcxx:+--enable-libstdcxx=$libstdcxx} \
                 ${libsanitizer:+--enable-libsanitizer=$libsanitizer} \
                 ${languages:+--enable-languages=$languages} \
-                ${bootstrap:+--enable-bootstrap=$bootstrap} \
                 ${boot_ldflags:+--with-boot-ldflags="$boot_ldflags"}
             ;;
     esac

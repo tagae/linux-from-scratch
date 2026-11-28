@@ -9,7 +9,6 @@ prepare() {
         ${host:+--host=$host} \
         ${build:+--build=$build} \
         ${prefix:+--prefix=$prefix} \
-        ${static:+--enable-static=$static} \
         ${nls:+--enable-nls=$nls}
 }
 

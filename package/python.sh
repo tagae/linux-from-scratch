@@ -29,7 +29,6 @@ prepare() {
                 ${prefix:+--prefix=$prefix} \
                 ${host:+--with-build-python=$build_python} \
                 ${shared:+--enable-shared=$shared} \
-                ${system_expat:+--with-system-expat} \
                 ${static_libpython:+--with-static-libpython=$static_libpython} \
                 ${optimizations:+--enable-optimizations=$optimizations} \
                 ${ipv6:+--enable-ipv6=$ipv6} \

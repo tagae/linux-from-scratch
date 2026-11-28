@@ -41,8 +41,7 @@ prepare() {
                 --with-yescrypt \
                 --enable-man=$man \
                 --with-xml-catalog=$LFS_TOOL_DIR/etc/xml/catalog \
-                ${subordinate_ids:+--enable-subordinate-ids=$subordinate_ids} \
-                ${bcrypt:+--with-bcrypt=$bcrypt}
+                ${subordinate_ids:+--enable-subordinate-ids=$subordinate_ids}
             ;;
         *)
             default_prepare
