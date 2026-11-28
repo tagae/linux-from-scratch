@@ -135,11 +135,11 @@ Tests
 -----
 
 `make test` boots the image in QEMU and runs the tests of the profile on it: the files of
-`profile/<profile>/test/`, in the order of their names (`01-boot.exp`, `02-root-login.exp`...). The
-first boots the machine and the last powers it off; each in between logs in on the console, checks
-one thing, and logs out. The suite stops at the first failure, and says which test failed, why, and
-what the console showed last. The tests boot the image through a temporary overlay, so they start
-from the image as built and leave it unchanged.
+`profile/<profile>/test/`, in the order of their names (`01-boot.exp`, `02-console-quiet.exp`...).
+The first boots the machine and the last powers it off; each in between logs in on the console,
+checks one thing, and logs out. The suite stops at the first failure, and says which test failed,
+why, and what the console showed last. The tests boot the image through a temporary overlay, so
+they start from the image as built and leave it unchanged.
 
 The tests log in with the accounts that the image was built with, so they read the same variables
 (`LFS_USER`, `LFS_PASSWORD`, `LFS_ROOT_PASSWORD`).

@@ -378,9 +378,9 @@ Kernel
 The kernel is configured from `allnoconfig`, layers and capabilities. Write down every option relied
 on, even the ones that default to y, and the parents that gate a menu (`USB_SUPPORT`, `NET`,
 `NETWORK_FILESYSTEMS`, `NETDEVICES`: each bit once), each with its reason: the Pi's are in
-`pi0.config`, `arm.config` and `usb.pi0.config`, virt's in `virt.config` and `usb.virt.config`. Find
-dependencies in the Kconfig, which `tar --include` extracts from the tarball, and verify the
-resolved `.config`, never the files of `package/linux/`.
+`pi0.config`, `arm.config` and `usb.pi0.config`, virt's in `virt.config` and, for a profile that
+names `usb`, `usb.virt.config`. Find dependencies in the Kconfig, which `tar --include` extracts
+from the tarball, and verify the resolved `.config`, never the files of `package/linux/`.
 
 An option is a module (`=m`) wherever it can be. Built in (`=y`), with the reason, is only what
 the kernel needs before it can load modules from the root, as there is no initramfs, what its
