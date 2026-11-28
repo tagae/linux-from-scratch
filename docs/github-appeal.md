@@ -98,16 +98,16 @@ runs reuse the archives of the packages already built. The run ends with the tes
 
 ```
 check/test virt
-PASS 01-boot (3 s)
-PASS 02-console-quiet (10 s)
-PASS 03-root-login (3 s)
-PASS 04-issue-motd (2 s)
-PASS 05-system-status (2 s)
-PASS 06-system-facts (3 s)
-PASS 07-bus (2 s)
-PASS 08-sandbox (3 s)
-PASS 09-restart (16 s)
-PASS 99-poweroff (0 s)
+01-boot ... PASS (3 s)
+02-console-quiet ... PASS (10 s)
+03-root-login ... PASS (3 s)
+04-issue-motd ... PASS (2 s)
+05-system-status ... PASS (2 s)
+06-system-facts ... PASS (3 s)
+07-bus ... PASS (2 s)
+08-sandbox ... PASS (3 s)
+09-restart ... PASS (16 s)
+99-poweroff ... PASS (0 s)
 virt: 10 tests passed
 ```
 

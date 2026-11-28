@@ -29,9 +29,8 @@ set timeout [expr {[info exists env(LFS_TEST_TIMEOUT)] ? $env(LFS_TEST_TIMEOUT) 
 # The console of a boot is longer than the 2000 bytes that expect keeps by default.
 match_max 16384
 
-# Commands run, to tell their markers apart; and the test that runs, for the report.
+# Commands run, to tell their markers apart.
 set commands 0
-set current_test ""
 
 # Whether the machine runs.
 set running 0
@@ -50,10 +49,11 @@ proc clean {text} {
 
 #===[ For the tests ]===
 
-# Ends the suite as failed, saying which test, why, and what the console showed last.
+# Ends the suite as failed: ends the line of the report, which names the test, with why, and shows
+# what the console showed last.
 proc fail {message} {
-    global console current_test
-    puts "FAIL $current_test: $message"
+    global console
+    puts "FAIL: $message"
     log_file
     set in [open $console]
     set lines [split [clean [read $in]] "\n"]
@@ -261,17 +261,19 @@ file link -symbolic $work/$profile.img [file normalize $image]
 set console $work/console
 log_file -a $console
 
+# The report has a line per test: its name as it starts, and its outcome as it ends.
 foreach file $tests {
-    set current_test [file rootname [file tail $file]]
+    puts -nonewline "[file rootname [file tail $file]] ... "
+    flush stdout
     set started [clock seconds]
     if {[catch {source $file} message]} {
         fail "the test itself failed: $message"
     }
-    puts "PASS $current_test ([expr {[clock seconds] - $started}] s)"
+    puts "PASS ([expr {[clock seconds] - $started}] s)"
 }
 
-set current_test "the suite"
 if {$running} {
+    puts -nonewline "the suite ... "
     fail "the machine is still running: the last test powers it off"
 }
 puts "$profile: [llength $tests] tests passed"
