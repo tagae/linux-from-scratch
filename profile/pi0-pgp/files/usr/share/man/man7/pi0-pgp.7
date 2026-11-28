@@ -1,4 +1,4 @@
-.Dd November 27, 2026
+.Dd November 28, 2026
 .Dt PI0-PGP 7
 .Os
 .Sh NAME
@@ -8,6 +8,13 @@
 The SD card of this Raspberry Pi Zero is read-only: whatever is not written to
 a USB device or a security key is in memory, which never swaps, and is gone
 when the Pi powers off.
+.Ss The computer on the serial console
+That computer sees all that you type, passphrases and PINs included, and all
+that the Pi prints, and it can type into your session, so trust it as much as
+the Pi.
+Use one that is on no network, or booted from a live system with its
+networking off, and after a session, discard the log and the scrollback of its
+terminal program.
 .Ss Finding a USB device
 To plug in several devices, such as a YubiKey and a stick, connect a hub,
 through an OTG adapter, to the Pi's one USB data port, marked USB.

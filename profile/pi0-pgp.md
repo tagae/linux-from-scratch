@@ -17,6 +17,10 @@ Privacy
 * The system is on no network: its kernel has no TCP/IP, no network devices, no Wi-Fi and no
   Bluetooth, and the Zero (unlike the Zero W) has no radio. What goes in or out goes over USB, or
   over the serial console.
+* The computer at the other end of the serial console is inside the air gap: it sees all that is
+  typed, passphrases and PINs included, and all that the Pi prints, and it can type into a session.
+  Trust it as much as the Pi: use one that is on no network, or booted from a live system with its
+  networking off, and discard the log and the scrollback of its terminal program after a session.
 * It keeps nothing: the SD card is not written while the system runs ([Nothing
   Kept](#nothing-kept)), and the kernel zeroes memory as it is freed.
 * Powering off is what protects the work done on it, and logging out does not: until the Pi powers
