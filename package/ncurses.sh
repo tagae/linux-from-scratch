@@ -7,10 +7,6 @@
 
 prepare() {
     case $package_component in
-        tic)
-            $package_source_dir/configure \
-                ${prefix:+--prefix=$prefix}
-            ;;
         ncurses)
             : ${normal:=no} ${debug:=no} ${ada:=no} ${cxx_binding:=no} ${db_install:=no}
 
@@ -45,10 +41,6 @@ prepare() {
 
 build() {
     case $package_component in
-        tic)
-            make -C include
-            make -C progs tic
-            ;;
         ncurses)
             make
             # Where the build machine lacks tic or infocmp, which write the table, configure leaves
@@ -64,9 +56,6 @@ build() {
 
 install() {
     case $package_component in
-        tic)
-            env install progs/tic $prefix/bin
-            ;;
         ncurses)
             make install DESTDIR=$package_install_dir
             # The tools of the terminfo database (to compile, compare, list and convert descriptions)

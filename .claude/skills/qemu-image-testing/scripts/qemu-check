@@ -59,10 +59,10 @@ fi
 export LFS_PROFILE=$key LFS_QEMU_EXTRA=$extra IMAGE_COPY=$copy
 
 if [ $mode = print ]; then
-    # `lfs qemu` execs the platform's QEMU, whose name the platform file fixes (readonly), so a stand-in
-    # of that name first in PATH prints the arguments it was given instead.
+    # `lfs qemu` execs qemu-system-<architecture> of the platform, so a stand-in of that name first in
+    # PATH prints the arguments it was given instead.
     platform=${key%%-*}
-    bin=$( . "platform/$platform.sh"; echo "${qemu_system:-qemu-system-$target_arch}" )
+    bin=$( . "platform/$platform.sh"; echo "qemu-system-$target_arch" )
     shim=$(mktemp -d "${TMPDIR:-/tmp}/qemu-shim.XXXXXX")
     trap 'rm -rf "$shim"' EXIT
     cat > "$shim/$bin" <<'SHIM'

@@ -1,12 +1,6 @@
-die() {
-    local exit_code=$1
-    shift
-    echo "$@" >&2
-    exit $exit_code
-}
-
 bail() {
-    die 1 "$@"
+    echo "$@" >&2
+    exit 1
 }
 
 usage() {

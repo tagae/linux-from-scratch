@@ -11,7 +11,6 @@ readonly target_gcc_abi=aapcs-linux
 readonly target_gcc_fpu=vfpv2
 readonly target_gcc_float=hard
 
-readonly defconfig=bcmrpi_defconfig
 readonly dev_tree_blob=broadcom/bcm2835-rpi-zero.dtb
 
 # What the SoC's boot ROM loads from the FAT boot partition: the bootloader, and the GPU firmware
@@ -22,8 +21,6 @@ readonly firmware_files="bootcode.bin start.elf fixup.dat"
 # them), unless a profile says otherwise. The tools never do.
 man=yes
 info=yes
-
-readonly qemu_system=qemu-system-arm
 
 # raspi0 emulates a BCM2835 SOC.
 # mon:stdio connects the single UART (PL011) to the terminal; Ctrl-A C escapes to the QEMU monitor.

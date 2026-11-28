@@ -8,7 +8,7 @@ readonly package_license='LGPL-2.1-or-later AND GPL-2.0-or-later'
 
 prepare() {
     case $package_component in
-        glibc|headers)
+        glibc)
             # Both patches come from the LFS book's patches, 13.1: the first moves what glibc keeps
             # in /var/db to where the FHS puts it, the second brings upstream's fixes of the release
             # branch. The second is for this release: a new glibc needs the book's own.
@@ -73,9 +73,6 @@ build() {
 
 install() {
     case $package_component in
-        headers)
-            make install-headers DESTDIR=$package_install_dir
-            ;;
         glibc)
             # LINGUAS= skips installing translated message catalogs.
             make install DESTDIR=$package_install_dir LINGUAS=

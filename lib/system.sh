@@ -11,8 +11,6 @@
 # build machine's architecture.
 
 lfs_system_build() {
-    mkdir -p ${TMPDIR:-/tmp}
-
     readonly nls=no
     readonly multilib=no
     readonly prefix=/usr

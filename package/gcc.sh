@@ -9,17 +9,6 @@
 
 prepare() {
     case $package_component in
-        libstdc++)
-            $package_source_dir/libstdc++-v3/configure \
-                ${build:+--build=$build} \
-                ${target:+--host=$target} \
-                ${target:+--target=$target} \
-                ${prefix:+--prefix=$prefix} \
-                ${multilib:+--enable-multilib=$multilib} \
-                ${nls:+--enable-nls=$nls} \
-                ${libstdcxx_pch:+--enable-libstdcxx-pch=$libstdcxx_pch} \
-                ${target:+--with-gxx-include-dir=/$target/include/c++/$package_version}
-            ;;
         runtime)
             default_prepare
             ;;
@@ -45,9 +34,6 @@ prepare() {
                 ${glibc_version:+--with-glibc-version=$glibc_version} \
                 ${sysroot:+--with-sysroot=$sysroot} \
                 ${build_sysroot:+--with-build-sysroot=$build_sysroot} \
-                ${gmp:+--with-gmp=$gmp} \
-                ${mpfr:+--with-mpfr=$mpfr} \
-                ${mpc:+--with-mpc=$mpc} \
                 ${newlib:+--with-newlib=$newlib} \
                 ${headers:+--with-headers=$headers} \
                 ${ld:+--with-ld=$ld} \
@@ -92,10 +78,6 @@ install() {
             mkdir -pv $package_install_dir$prefix/lib
             cp -v $($host-gcc -print-file-name=libgcc_s.so.1) \
                   $($host-gcc -print-file-name=libatomic.so.1) $package_install_dir$prefix/lib/
-            ;;
-        libstdc++)
-            _link_lib64
-            make install DESTDIR=$package_install_dir
             ;;
         *)
             _link_lib64

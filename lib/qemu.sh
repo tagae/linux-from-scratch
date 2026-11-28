@@ -32,9 +32,9 @@ qemu() {
     else
         append="${qemu_append:-} rootfstype=btrfs rootflags=subvol=root/$root_volume rw rootwait"
     fi
-    exec ${qemu_system:-qemu-system-$target_arch} -nodefaults -no-user-config ${qemu_flags:-} \
+    exec qemu-system-$target_arch -nodefaults -no-user-config ${qemu_flags:-} \
         "$@" \
         -append "$append" \
-        -drive "file=$overlay,format=qcow2,if=${qemu_disk_if:-sd}" \
+        -drive "file=$overlay,format=qcow2,if=$qemu_disk_if" \
         ${LFS_QEMU_EXTRA:-}
 }

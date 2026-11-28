@@ -216,20 +216,13 @@ lfs_source_package() {
         sha256sum $1 > $stamp
     }
 
-    fetch_patch() {
-        mkdir -p $LFS_DOWNLOAD_DIR/$package_category
-        [ -f $LFS_DOWNLOAD_DIR/$package_category/$file ] \
-            || fetch_url "$url" "$LFS_DOWNLOAD_DIR/$package_category"
-        verify_hash "$LFS_DOWNLOAD_DIR/$package_category/$file" "$hash"
-    }
-
     # The helpers of the package's category, lib/<category>.sh, if it has any, are for its recipes
     # alone. A category is named unlike the framework's files, which its recipes would load again.
     [ ! -f $lib_dir/$package_category.sh ] || . $lib_dir/$package_category.sh
 
     . $package_dir/$package_name.sh
 
-    : ${package_release:=$package_name${package_variant:+-$package_variant}-$package_version${package_revision:+-$package_revision}}
+    : ${package_release:=$package_name${package_variant:+-$package_variant}-$package_version}
     : ${package_files_dir:=$package_dir/$package_name}
     : ${package_source_dir:=$source_dir/$package_name-$package_version}
     # Sources are unpacked in the package's category, whatever the recipe sets: elsewhere, a package

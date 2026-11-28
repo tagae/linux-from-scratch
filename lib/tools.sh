@@ -105,8 +105,6 @@ lfs_tools_bootstrap() {
 
 # Builds the remainder of the toolchain starting from the bootstrapped state.
 lfs_tools_build() {
-    mkdir -p ${TMPDIR:-/tmp}
-
     lfs_tools_set_env
 
     # glibc's own compiled-in default gconv module path is the literal /usr/lib/gconv.
