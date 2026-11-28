@@ -53,10 +53,6 @@ services:
       LFS_PASSWORD:
       LFS_ROOT_PASSWORD:
       LFS_RELEASE:
-      LFS_VERSION_CODENAME:
-      LFS_RELEASE_TYPE:
-      LFS_DISTRIB_CODENAME:
-      LFS_DISTRIB_DESCRIPTION:
     volumes:
       - type: bind
         source: lfs

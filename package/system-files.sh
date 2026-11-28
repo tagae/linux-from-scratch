@@ -26,18 +26,4 @@ install() {
     cp -rv $package_files_dir/etc .
 
     chmod -v 1777 tmp
-
-    cat > etc/lsb-release <<EOF
-DISTRIB_ID="Linux From Scratch"
-DISTRIB_CODENAME="${LFS_DISTRIB_CODENAME:-local}"
-DISTRIB_DESCRIPTION="${LFS_DISTRIB_DESCRIPTION:-Linux From Scratch}"
-EOF
-
-    cat > etc/os-release <<EOF
-NAME="Linux From Scratch"
-ID=lfs
-VERSION_CODENAME="${LFS_VERSION_CODENAME:-local}"
-HOME_URL="https://www.linuxfromscratch.org/lfs/"
-RELEASE_TYPE="${LFS_RELEASE_TYPE:-development}"
-EOF
 }

@@ -1,0 +1,5 @@
+NAME="Linux From Scratch"
+ID=lfs
+VERSION_CODENAME="local"
+HOME_URL="https://www.linuxfromscratch.org/lfs/"
+RELEASE_TYPE="development"
