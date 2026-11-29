@@ -264,10 +264,10 @@ Where Code Goes
   applied by `apply_patch` in `prepare`; a recipe never edits a source file with `sed` or `cat >>`.
   The Pi's device tree is `package/linux/<board>.patch`, which appends override nodes (later
   definitions win).
-* **A profile's tests**: `profile/<profile>/test/<number>-<what>.exp`, Tcl scripts that
-  `check/test` (`make <profile>-test`) runs in the order of their names, on one boot of the image,
-  with the procedures that it defines (its header has the conventions). Every profile has
-  `01-boot.exp`, the first; a test is about one thing, starts and ends at the login prompt, and
+* **A profile's tests**: `profile/<profile>/test/<number>-<what>.exp`, Tcl scripts that `check/test`
+  (`make <profile>-test`) runs in the order of their names, on one boot of the image, with the
+  procedures that it and `check/console.tcl` define (its header has the conventions). Every profile
+  has `01-boot.exp`, the first; a test is about one thing, starts and ends at the login prompt, and
   fails with `fail`, which says what was expected. The last powers the machine off.
 * **A profile's documentation**: `profile/<profile>.md` gives an overview of the system and what to
   know before using it, and the system's manual page, where it has one, what is needed while using

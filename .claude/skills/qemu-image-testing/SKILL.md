@@ -28,7 +28,8 @@ to hand the user a command that needs root.
 ## The project's tests
 
 `check/test PROFILE` (`make PROFILE-test`) runs `profile/PROFILE/test/*.exp`, in order, on one boot of the image
-(README, Tests; the procedures and conventions are in the header of `check/test`). It boots through a link to
+(README, Tests; the conventions are in the header of `check/test`, and the console's procedures in
+`check/console.tcl`). It boots through a link to
 the image, so it leaves `image/` as it was. Run it after a change that ends up in an image, and add a test for
 what the change does: they found a real bug (pcscd's socket lost its group once the daemon started) that
 single checks missed. `LFS_TEST_TIMEOUT` (120 s a phase) for a slow machine. Never run it while a build saturates the host (a gcc

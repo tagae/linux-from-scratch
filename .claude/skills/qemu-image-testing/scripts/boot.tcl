@@ -1,24 +1,14 @@
-# Boots the image under QEMU exactly as `./lfs qemu` does, logs in as root, and leaves the shell ready
-# for input. Source it at the top level of an expect script, from the repo root. It reads the
+# Boots the image under QEMU exactly as `./lfs qemu` does, logs in, and leaves the shell ready for
+# input. Source it at the top level of an expect script, run from the repo root. It reads the
 # environment that qemu-check sets: LFS_PROFILE, IMAGE_COPY (the image to boot), LFS_QEMU_EXTRA (more
-# QEMU arguments, read by `lfs qemu`), TIMEOUT (seconds, default 400) and LFS_ROOT_PASSWORD (root's
-# password as the image was built with it, none by default).
+# QEMU arguments, read by `lfs qemu`) and TIMEOUT (seconds, default 400). It logs in as root, or as
+# the regular account with LOGIN_AS=user, LFS_USER (the user running it by default), with the
+# passwords that the image was built with (LFS_ROOT_PASSWORD, LFS_PASSWORD, none by default).
 
-set timeout [expr {[info exists env(TIMEOUT)] ? $env(TIMEOUT) : 400}]
+source [file join [file dirname [file normalize [info script]]] .. .. .. .. check console.tcl]
+
+set timeout [env_or TIMEOUT 400]
+set env(LFS_USER) [env_or LFS_USER [exec id -un]]
 log_user 1
-spawn -noecho ./lfs qemu $env(IMAGE_COPY)
-expect {
-    "login:" { }
-    timeout { puts "FAIL: no login prompt"; exit 1 }
-    eof { puts "FAIL: QEMU exited before the login prompt"; exit 1 }
-}
-set password [expr {[info exists env(LFS_ROOT_PASSWORD)] ? $env(LFS_ROOT_PASSWORD) : ""}]
-send "root\r"
-expect {
-    "Password:" { send "$password\r" }
-    -re {[#$] $} { }
-    timeout { puts "FAIL: neither a password prompt nor a shell prompt"; exit 1 }
-}
-# What is typed while the login completes is not lost, but the shell needs a moment before the first
-# command.
-sleep 4
+boot_image $env(IMAGE_COPY)
+login [env_or LOGIN_AS root]
