@@ -251,4 +251,12 @@ that it verified.
 <checkout>/check/signature <directory>/<name>.spdx.json
 ```
 
+
+Licence
+-------
+
+The framework is under the [MIT licence](LICENSE). The patches in `package/`, and the files there
+taken from an upstream project (such as one of systemd's settings files), are under that project's
+licence. The images hold software under the licences that their bills of materials list.
+
 [SPDX]: https://spdx.github.io/spdx-spec/v2.3/
