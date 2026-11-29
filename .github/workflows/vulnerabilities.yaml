@@ -4,7 +4,7 @@ name: Vulnerability scan
 # vulnerability-check` (check/vulnerabilities), as a developer does. Every finding goes to the
 # run's summary and to GitHub's code scanning, and the run fails, as its badge shows, when a finding
 # of high or critical severity has a fixed version. Nothing is built, and CI's own result is left
-# alone. The profiles are those of the workflows named after them in .github/workflows/.
+# alone. The profiles are those that ci.yaml builds.
 on:
   workflow_run:
     workflows: [CI]

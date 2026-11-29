@@ -2,12 +2,10 @@ name: CI
 
 # Everything that CI builds and boots for a commit: the sources and the build tools (tools.yaml),
 # which every system shares, then the system of each profile, built and booted in QEMU
-# (<profile>.yaml), which only unpacks the tools' archives. It is one run, so that GitHub holds the
+# (system.yaml), which only unpacks the tools' archives. It is one run, so that GitHub holds the
 # commit as pending until its last job ends: a workflow that another starts when it ends
 # (`workflow_run`) shows its checks only once it has started, and the commit reads as passed until
-# then. Each profile is a job of its own, so that a failure in one leaves the others to finish; the
-# profiles are also in check/lint and vulnerabilities.yaml. A push that changes nothing but
-# documentation builds nothing.
+# then. A push that changes nothing but documentation builds nothing.
 on:
   push:
     branches: [main]
@@ -37,20 +35,19 @@ jobs:
     with:
       cold: ${{ inputs.cold == true }}
 
-  virt:
+  # The system of each profile, built on the runner and through Docker Compose. The profiles are also
+  # listed in vulnerabilities.yaml.
+  system:
+    name: ${{ matrix.profile }}${{ matrix.docker && ', Docker' || '' }}
     needs: tools
-    uses: ./.github/workflows/virt.yaml
+    strategy:
+      # A failure in one system leaves the others to finish.
+      fail-fast: false
+      matrix:
+        profile: [virt, pi0-pgp, virt-busybox]
+        docker: [false, true]
+    uses: ./.github/workflows/system.yaml
     with:
+      profile: ${{ matrix.profile }}
       cold: ${{ inputs.cold == true }}
-
-  pi0-pgp:
-    needs: tools
-    uses: ./.github/workflows/pi0-pgp.yaml
-    with:
-      cold: ${{ inputs.cold == true }}
-
-  virt-busybox:
-    needs: tools
-    uses: ./.github/workflows/virt-busybox.yaml
-    with:
-      cold: ${{ inputs.cold == true }}
+      docker: ${{ matrix.docker }}

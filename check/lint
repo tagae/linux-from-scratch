@@ -1,18 +1,14 @@
 #!/bin/sh
 
 # Static checks that need no build and take seconds, for every push: the shell code parses and has
-# no errors, the recipes declare what their archives and licences rely on, and the systems that CI
-# builds are ones that lfs knows.
+# no errors, the recipes declare what their archives and licences rely on, and the profiles are ones
+# that lfs knows, with what they name.
 #
 # Prints one line per finding, and exits non-zero if there is any.
 #
 # Usage, from the repository root: check/lint (`make lint`)
 
 set -o errexit -o nounset
-
-# The systems that CI builds, one per profile, in the workflow .github/workflows/<profile>.yaml: the
-# Makefile's <profile>-test goals.
-readonly ci_profiles='virt pi0-pgp virt-busybox'
 
 failed=
 
@@ -108,12 +104,6 @@ for profile in profile/*.sh; do
     if ! output=$(LFS_PROFILE=$profile ./lfs help 2>&1 > /dev/null); then
         finding "LFS_PROFILE=$profile does not resolve: $output"
     fi
-done
-
-# The profiles that CI builds are among them.
-for profile in $ci_profiles; do
-    [ -f profile/$profile.sh ] || finding "profile/$profile.sh is missing, which CI builds"
-    [ -f .github/workflows/$profile.yaml ] || finding ".github/workflows/$profile.yaml is missing, the CI of $profile"
 done
 
 # The files of a profile, in a directory of profile/, belong to a profile.
