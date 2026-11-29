@@ -58,7 +58,7 @@ adds `sd 0:0:0:0: Power-on or device reset occurred`.
 |---|---|---|
 | QEMU machine | `raspi0`, TCG, ~30 s per check | the Mac's arch with HVF (KVM on Linux), ~10 s |
 | Console, disk | `ttyAMA0`, `mmcblk0p2`, DTB | virtio `hvc0` on stdio shared with the monitor (Ctrl-A c), `vda1`, no DTB |
-| USB | DWC2 behind a hub (`usb` capability) | `qemu-xhci`, whose driver the `usb` capability gives |
+| USB | DWC2 behind a hub (`usb` capability) | `qemu-xhci`, which no profile's kernel drives |
 | Tested | end to end | end to end |
 
 Without a pty (an agent sandbox that refuses them: `The system has no more ptys` from `expect`, so from
