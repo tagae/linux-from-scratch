@@ -19,15 +19,6 @@ sgx:x:26:
 polkitd:x:27:
 pcscd:x:28:
 kvm:x:61:
-systemd-journal-gateway:x:73:
-systemd-journal-remote:x:74:
-systemd-journal-upload:x:75:
-systemd-network:x:76:
-systemd-resolve:x:77:
-systemd-timesync:x:78:
-systemd-coredump:x:79:
-uuidd:x:80:
-systemd-oom:x:81:
 wheel:x:97:
 users:x:999:
 nogroup:x:65534:
