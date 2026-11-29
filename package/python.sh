@@ -6,7 +6,7 @@
 
 package_source_dir=$source_dir/Python-$package_version
 
-: ${build_python:=$LFS_TOOL_DIR/usr/bin/python3}
+: ${build_python:=$tools_python}
 
 prepare() {
     case $package_component in

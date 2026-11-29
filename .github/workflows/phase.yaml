@@ -146,19 +146,14 @@ jobs:
         if: ${{ inputs.archives }}
         run: make ${{ inputs.docker && 'docker-' || '' }}invalidate
 
-      # The files that the caches of the phase hold, by name, size and modification time, to tell
-      # afterwards whether the build changed them: an archive rebuilt under the same name and size
-      # has a new time. Not a .commit, which `make invalidate` has just written, nor an archive
-      # that is still being made.
+      # The files that the caches of the phase hold, to tell afterwards whether the build changed
+      # them (bin/fingerprint).
       - name: Fingerprint the caches
         id: before
         run: |
           mkdir -p "archive/$KEY" download
-          fingerprint() {
-            find "$1" -type f ! -name .commit ! -name '*.tmp' -printf '%p %s %T@\n' | LC_ALL=C sort | sha256sum
-          }
-          echo "archive=$(fingerprint "archive/$KEY")" >> "$GITHUB_OUTPUT"
-          echo "download=$(fingerprint download)" >> "$GITHUB_OUTPUT"
+          echo "archive=$(bin/fingerprint "archive/$KEY")" >> "$GITHUB_OUTPUT"
+          echo "download=$(bin/fingerprint download)" >> "$GITHUB_OUTPUT"
 
       # The build has its own timeout, so that the steps that save the cache get to run before the
       # job's. pi0-pgp boots in QEMU's emulation of the raspi0 machine, slower than on a Pi.
@@ -216,7 +211,7 @@ jobs:
           DOWNLOAD: ${{ steps.before.outputs.download }}
         run: |
           changed() {
-            [ "$(find "$1" -type f ! -name .commit ! -name '*.tmp' -printf '%p %s %T@\n' | LC_ALL=C sort | sha256sum)" != "$2" ]
+            [ "$(bin/fingerprint "$1")" != "$2" ]
           }
           archive=false download=false
           # Without the fingerprints of before the build, the build never started.

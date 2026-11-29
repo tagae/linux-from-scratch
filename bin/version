@@ -7,7 +7,8 @@
 # ending in `-dirty` if the tree differs from its commit (`0.2.0-r2c03742-dirty`). The next version
 # is the most recent tag, bumped by the commits since it.
 #
-# Usage: bin/version [--next]    --next: the next version, which bin/release tags
+# Usage: bin/version [--next|--tag]    --next: the next version, which bin/release tags
+#                                     --tag: the tag of the last version, if there is one
 
 set -o errexit -o nounset
 
@@ -70,6 +71,9 @@ case "${1:-}" in
         version=$(next "$level")-$hash
         [ -z "$dirty" ] || version=$version-dirty
         echo "$version"
+        ;;
+    --tag)
+        [ -z "$tag" ] || echo "$tag"
         ;;
     --next)
         [ "$level" -gt 0 ] || {

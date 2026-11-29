@@ -52,9 +52,9 @@ if ! ${LFS_CLEAN_ENV:-false}; then
     exec env - \
          "PATH=$PATH" "TMPDIR=${TMPDIR:-$LFS_WORK_DIR/tmp}" "HOME=$LFS_WORK_DIR" \
          "PWD=$PWD" "OLDPWD=${OLDPWD:-}" \
-         "LFS_STATE_DIR=${LFS_STATE_DIR:-}" "LFS_WORK_DIR=${LFS_WORK_DIR:-}" \
-         "LFS_DOWNLOAD_DIR=${LFS_DOWNLOAD_DIR:-}" "LFS_TOOL_DIR=${LFS_TOOL_DIR:-}" \
-         "LFS_ARCHIVE_DIR=${LFS_ARCHIVE_DIR:-}" "LFS_IMAGE_DIR=${LFS_IMAGE_DIR:-}" \
+         "LFS_STATE_DIR=$LFS_STATE_DIR" "LFS_WORK_DIR=$LFS_WORK_DIR" \
+         "LFS_DOWNLOAD_DIR=$LFS_DOWNLOAD_DIR" "LFS_TOOL_DIR=$LFS_TOOL_DIR" \
+         "LFS_ARCHIVE_DIR=$LFS_ARCHIVE_DIR" "LFS_IMAGE_DIR=$LFS_IMAGE_DIR" \
          "LFS_PROFILE=${LFS_PROFILE:-}" "LFS_TIMEZONE=${LFS_TIMEZONE:-}" \
          "LFS_USER=${LFS_USER:-}" "LFS_PASSWORD=${LFS_PASSWORD:-}" \
          "LFS_ROOT_PASSWORD=${LFS_ROOT_PASSWORD:-}" "LFS_RELEASE=${LFS_RELEASE:-}" \
@@ -65,6 +65,9 @@ if ! ${LFS_CLEAN_ENV:-false}; then
 fi
 
 mkdir -p $TMPDIR
+
+# The Python of LFS_TOOL_DIR, with which the recipes build and compile the platform's Python code.
+readonly tools_python=$LFS_TOOL_DIR/usr/bin/python3
 
 #===[ System Characteristics ]===
 
@@ -139,7 +142,7 @@ elif [ "${1:-} ${2:-}" = "tools build" ] || [ "${1:-}" = "system" ] || [ "${1:-}
     readonly PATH
     # OpenSSL looks in the host's /etc/ssl, unless told otherwise.
     export SSL_CERT_FILE=$LFS_TOOL_DIR/etc/ssl/cert.pem SSL_CERT_DIR=$LFS_TOOL_DIR/etc/ssl/certs
-    readonly SSL_CERT_FILE
+    readonly SSL_CERT_FILE SSL_CERT_DIR
 fi
 
 case "${1:-help}" in

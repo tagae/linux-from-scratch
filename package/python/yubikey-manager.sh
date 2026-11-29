@@ -24,7 +24,7 @@ install() {
     case $bash_completion in
         yes)
             mkdir -pv $package_install_dir$prefix/share/bash-completion/completions
-            PYTHONPATH=$python_click_source_dir/src $LFS_TOOL_DIR/usr/bin/python3 -B -c '
+            PYTHONPATH=$python_click_source_dir/src $tools_python -B -c '
 from click.shell_completion import BashComplete
 print(BashComplete(None, {}, "ykman", "_YKMAN_COMPLETE").source(), end="")
 ' > $package_install_dir$prefix/share/bash-completion/completions/ykman

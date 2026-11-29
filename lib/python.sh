@@ -37,7 +37,7 @@ python_wheel() (
         export _PYTHON_SYSCONFIGDATA_NAME=$(basename $lib/_sysconfigdata_*.py .py)
         export CPPFLAGS=-I$sysroot$prefix/include/python${python_version%.*}
     fi
-    $LFS_TOOL_DIR/usr/bin/python3 -m pip wheel --no-build-isolation --no-deps --no-index \
+    $tools_python -m pip wheel --no-build-isolation --no-deps --no-index \
         --no-cache-dir --disable-pip-version-check --wheel-dir dist .
 )
 
@@ -46,7 +46,7 @@ python_wheel() (
 python_install_wheel() {
     local site_packages=$package_install_dir$(python_site_packages)
     mkdir -pv $site_packages
-    $LFS_TOOL_DIR/usr/bin/python3 -m zipfile -e dist/*.whl $site_packages
+    $tools_python -m zipfile -e dist/*.whl $site_packages
     [ -z "${host:-}" ] || rm -rf $site_packages/*.dist-info
     python_compile
 }
@@ -57,6 +57,6 @@ python_install_wheel() {
 python_compile() {
     [ -n "${host:-}" ] || return 0
     local site_packages=$(python_site_packages)
-    $LFS_TOOL_DIR/usr/bin/python3 -m compileall -q -j0 -d $site_packages \
+    $tools_python -m compileall -q -j0 -d $site_packages \
         --invalidation-mode unchecked-hash $package_install_dir$site_packages
 }

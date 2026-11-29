@@ -51,6 +51,7 @@ assigns() {
 shell_files=$(
     {
         echo lfs
+        echo bin/fingerprint
         echo bin/invalidate
         echo bin/version
         echo bin/release
@@ -96,42 +97,35 @@ done
 
 #===[ Profiles ]===
 
-# Every profile is named after a platform that lfs knows. stdout goes to /dev/null and stderr to the output,
-# which is why the redirections are in this order.
-for profile in profile/*.sh; do
-    profile=${profile#profile/}
+for file in profile/*.sh; do
+    profile=${file#profile/}
     profile=${profile%.sh}
+
+    # Every profile is named after a platform that lfs knows. stdout goes to /dev/null and stderr to
+    # the output, which is why the redirections are in this order.
     if ! output=$(LFS_PROFILE=$profile ./lfs help 2>&1 > /dev/null); then
         finding "LFS_PROFILE=$profile does not resolve: $output"
     fi
+
+    # Every profile starts with its cross toolchain, which the packages after it are compiled with.
+    grep -Eq '^lfs_system_toolchain (glibc|musl)$' $file \
+        || finding "$file: lfs_system_toolchain glibc|musl is missing, the toolchain of the profile"
+
+    # Every profile has the test that boots it, which the others follow (check/test runs them).
+    [ -f profile/$profile/test/01-boot.exp ] \
+        || finding "profile/$profile/test/01-boot.exp is missing, the first test of every profile"
+
+    # Every kernel capability that a profile names is a file of the linux package, which would
+    # otherwise fail when the kernel is configured, long into a build.
+    for capability in $(sed -n 's/.*capabilities="\{0,1\}\([^";)]*\).*/\1/p' $file); do
+        [ -f package/linux/$capability.config ] \
+            || finding "$file: package/linux/$capability.config is missing, a kernel capability"
+    done
 done
 
 # The files of a profile, in a directory of profile/, belong to a profile.
 for dir in profile/*/; do
     [ -f ${dir%/}.sh ] || finding "${dir%/}.sh is missing, the profile of the files in $dir"
-done
-
-# Every profile starts with its cross toolchain, which the packages after it are compiled with.
-for profile in profile/*.sh; do
-    grep -Eq '^lfs_system_toolchain (glibc|musl)$' $profile \
-        || finding "$profile: lfs_system_toolchain glibc|musl is missing, the toolchain of the profile"
-done
-
-# Every profile has the test that boots it, which the others follow (check/test runs them).
-for profile in profile/*.sh; do
-    profile=${profile#profile/}
-    profile=${profile%.sh}
-    [ -f profile/$profile/test/01-boot.exp ] \
-        || finding "profile/$profile/test/01-boot.exp is missing, the first test of every profile"
-done
-
-# Every kernel capability that a profile names is a file of the linux package, which would otherwise
-# fail when the kernel is configured, long into a build.
-for profile in profile/*.sh; do
-    for capability in $(sed -n 's/.*capabilities="\{0,1\}\([^";)]*\).*/\1/p' $profile); do
-        [ -f package/linux/$capability.config ] \
-            || finding "$profile: package/linux/$capability.config is missing, a kernel capability"
-    done
 done
 
 [ -z "$failed" ] || exit 1

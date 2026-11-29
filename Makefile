@@ -2,19 +2,19 @@
 	fetch \
 	tools-bootstrap \
 	tools \
-	system %-system \
+	system \
 	image \
-	qemu %-qemu \
-	test %-test \
+	qemu \
+	test \
 	invalidate \
 	sign \
 	clean distclean pristine \
 	FORCE \
 	docker-tools-bootstrap \
 	docker-tools \
-	docker-system docker-%-system \
+	docker-system \
 	docker-image \
-	docker-test docker-%-test \
+	docker-test \
 	docker-dev \
 	docker-invalidate \
 	docker-clean docker-distclean docker-pristine

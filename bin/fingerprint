@@ -1,0 +1,17 @@
+#!/bin/sh
+
+# Prints a digest of the files under DIR, by name, size and modification time, which CI compares
+# before and after a build to tell whether it changed a cache: an archive rebuilt under the same
+# name and size has a new time. Not a .commit, which `make invalidate` writes, nor an archive that is
+# still being made. It needs GNU find.
+#
+# Usage: bin/fingerprint DIR
+
+set -o errexit -o nounset
+
+[ $# -eq 1 ] || {
+    echo "Usage: $0 DIR" >&2
+    exit 2
+}
+
+find "$1" -type f ! -name .commit ! -name '*.tmp' -printf '%p %s %T@\n' | LC_ALL=C sort | sha256sum
