@@ -83,9 +83,9 @@ lfs_system_set_root
   each image in QEMU and runs the profile's tests.
 
 This is not a distribution: there is no package manager and nothing updates in place, so a system
-changes by being rebuilt. Two parts of the Pi's image are not built from source: Broadcom's boot
-firmware, and Rust's standard library, which comes prebuilt with the compiler and is linked into the
-`cryptography` Python module.
+changes by being rebuilt. Localisation and native language support are not supported. Two parts of
+the Pi's image are not built from source: Broadcom's boot firmware, and Rust's standard library,
+which comes prebuilt with the compiler and is linked into the `cryptography` Python module.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) tells how the project is put together.
 
@@ -110,76 +110,49 @@ Through Docker (`make docker-test`), containers build the tools and the images: 
 not, needs Docker Compose instead of the first two, and the others to boot, test, sign and version.
 
 
-Profiles
+Building
 --------
 
-The profile `<profile>` is `profile/<profile>.sh`, documented in `profile/<profile>.md`. It is named
+A profile, `profile/<profile>.sh`, is documented in `profile/<profile>.md`. It is named
 `<platform>[-<name>]`, after the platform it runs on (`pi0-pgp` runs on `pi0`), and its name is the
 key of everything built for it: package archives, system tree, boot files and image.
 
-Systems of different profiles can be built at once:
+| Target                     | Does                                                          |
+|----------------------------|---------------------------------------------------------------|
+| `make <profile>-system`    | Builds the tools and the system tree                          |
+| `make image/<profile>.img` | The same, then makes the disk image                           |
+| `make <profile>-test`      | The same, then boots the image in QEMU and runs its tests     |
+| `make <profile>-qemu`      | Makes the image, then boots it on the terminal, to log in     |
+| `make invalidate`          | Deletes the archives made stale by changes since its last run |
+
+A package is compiled only if it has no archive: after changing a recipe, a profile or the
+framework, run `make invalidate` before the build. Through Docker, the targets are
+`docker-<profile>-system`, `docker-image/<profile>.img`, `docker-<profile>-test` and
+`docker-invalidate`; `./lfs qemu image/<profile>.img` then boots an image. `make system`,
+`make image`, `make qemu` and `make test` act on the profile that `LFS_PROFILE` names. Systems of
+different profiles can be built at once:
 
 ```shell
 make -j docker-test docker-pi0-pgp-test
 ```
 
+The settings are environment variables, which `make` also takes as arguments:
 
-Kernel Capabilities
--------------------
-
-A *kernel capability*, `package/linux/<capability>.config`, is a bundle of kernel options. It can
-have a part for an architecture, `package/linux/<capability>.<architecture>.config`, and one for a
-platform, `package/linux/<capability>.<platform>.config`.
-
-| Capability       | Supports                                                     |
-|------------------|--------------------------------------------------------------|
-| `btrfs`          | BTRFS file systems, the root file system among them          |
-| `console`        | The terminal layer that consoles build on                    |
-| `devtmpfs`       | Device nodes in /dev, mounted before init starts             |
-| `ext4`           | ext4 file systems, such as those of USB sticks and drives    |
-| `fat`            | FAT file systems, such as the Pi's boot partition and sticks |
-| `hardening`      | Kernel self-protection and CPU vulnerability mitigations     |
-| `hidraw`         | HID devices on USB, such as security keys, as `/dev/hidraw*` |
-| `modules`        | Loadable kernel modules, and their protection                |
-| `overlay`        | Overlay file systems, such as memory over a read-only root   |
-| `serial-console` | A UART as the kernel's console and early console             |
-| `systemd`        | systemd requirements                                         |
-| `usb`            | USB devices, also from user space through `/dev/bus/usb`     |
-| `usb-storage`    | USB sticks, drives and card readers, with MBR and GPT tables |
-| `zero-on-free`   | Zeroing of memory as it is freed, so secrets do not linger   |
-
-
-Time & Date
------------
-
-Images are in UTC. To use another zone, install the `tzdata` package and pass the zone in
-`LFS_TIMEZONE` (e.g., `make image LFS_PROFILE=pi0-pgp LFS_TIMEZONE=Europe/Berlin`). The clock stays
-in UTC; the zone only changes how time is shown.
-
-A system with systemd never starts its clock earlier than the time its image was made, which
-systemd takes from the modification time of `/usr/lib/clock-epoch`. A board without a
-battery-backed clock, the Raspberry Pi Zero, starts every boot at that time: `pi0-pgp` keeps nothing
-across boots, so its clock is set by hand after each boot.
-
-
-Localisation
-------------
-
-Localisation and native language support (NLS) are unsupported.
-
-
-Users
------
-
-root has no password, so it logs in on the console without one, unless `LFS_ROOT_PASSWORD` sets
-one.
-
-A profile can have a regular account besides root. `LFS_USER` gives its name (`$USER` by default),
-and `LFS_PASSWORD` its password (none by default, so that it logs in without one, like root):
+| Setting             | Default | Gives                                                      |
+|---------------------|---------|------------------------------------------------------------|
+| `LFS_PROFILE`       | `virt`  | The system that `make test`, `make image`... act on        |
+| `LFS_TIMEZONE`      | `UTC`   | The image's time zone, in a profile that installs `tzdata` |
+| `LFS_USER`          | `$USER` | The name of the regular account, in a profile that has one |
+| `LFS_PASSWORD`      | none    | That account's password; with none, it logs in without one |
+| `LFS_ROOT_PASSWORD` | none    | root's password; with none, root logs in without one       |
+| `LFS_QEMU_EXTRA`    | none    | More arguments for QEMU, such as `-device usb-ccid`        |
 
 ```shell
 make image LFS_PROFILE=pi0-pgp LFS_ROOT_PASSWORD='a root password' LFS_USER=alice LFS_PASSWORD='a password'
 ```
+
+The clock of a system is in UTC, whatever its time zone, which only changes how time is shown. A
+system with systemd never starts its clock earlier than the time its image was made.
 
 
 Tests
@@ -205,6 +178,13 @@ Disk Images
 
 When QEMU boots an image, the writes go to an overlay, `image/<key>.qcow2`, so that the image stays
 unmodified.
+
+On a Linux host that builds without containers, the image step can also write a system to a block
+device. This erases the device, so `LFS_ERASE` must name it too:
+
+```shell
+sudo LFS_PROFILE=pi0-pgp LFS_ERASE=/dev/sdb ./lfs image build /dev/sdb
+```
 
 ### File Manifests
 

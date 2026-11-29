@@ -76,14 +76,6 @@ README, [Disk Images](README.md#disk-images)):
 
 Images observe the [Linux Filesystem Hierarchy Standard].
 
-It can also write the system to a device:
-
-```shell
-sudo LFS_ERASE=/dev/sdb ./lfs image build /dev/sdb
-```
-
-`LFS_ERASE` must name the device too, so that no device is erased by mistake.
-
 
 Emulating
 ---------
@@ -391,6 +383,25 @@ has every option built in.
 The console shows errors and worse (`CONFIG_CONSOLE_LOGLEVEL_DEFAULT=4`, in `base.config`, which
 says why). `dmesg` has every message; `loglevel=7` on the command line brings them back to the
 console.
+
+The capabilities:
+
+| Capability       | Supports                                                     |
+|------------------|--------------------------------------------------------------|
+| `btrfs`          | BTRFS file systems, the root file system among them          |
+| `console`        | The terminal layer that consoles build on                    |
+| `devtmpfs`       | Device nodes in /dev, mounted before init starts             |
+| `ext4`           | ext4 file systems, such as those of USB sticks and drives    |
+| `fat`            | FAT file systems, such as the Pi's boot partition and sticks |
+| `hardening`      | Kernel self-protection and CPU vulnerability mitigations     |
+| `hidraw`         | HID devices on USB, such as security keys, as `/dev/hidraw*` |
+| `modules`        | Loadable kernel modules, and their protection                |
+| `overlay`        | Overlay file systems, such as memory over a read-only root   |
+| `serial-console` | A UART as the kernel's console and early console             |
+| `systemd`        | systemd requirements                                         |
+| `usb`            | USB devices, also from user space through `/dev/bus/usb`     |
+| `usb-storage`    | USB sticks, drives and card readers, with MBR and GPT tables |
+| `zero-on-free`   | Zeroing of memory as it is freed, so secrets do not linger   |
 
 
 Cross-Compiling
