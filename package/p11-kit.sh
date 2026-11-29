@@ -5,6 +5,7 @@
 : ${package_license:=BSD-3-Clause}
 
 prepare() {
+    meson_prepare
     meson setup $package_source_dir \
         ${prefix:+--prefix=$prefix} \
         --libdir=lib \

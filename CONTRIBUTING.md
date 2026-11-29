@@ -247,7 +247,7 @@ Where Code Goes
   Encapsulation).
 * **Helpers several recipes share**: `lib/<topic>.sh`, sourced in `lfs` (`lib/meson.sh`), or
   `lib/<category>.sh` for a package category ([Package Model](#package-model)). Recipe-facing names
-  are plain (`meson_cross_file`, `move_to_dev_component`), framework functions are `lfs_*`, and
+  are plain (`meson_prepare`, `move_to_dev_component`), framework functions are `lfs_*`, and
   those that install a package are `lfs_<destination>_install` (`lfs_system_install`,
   `lfs_sysroot_install`, `lfs_tools_install`, `lfs_toolchain_install`).
 * **Kernel options every system needs**: `package/linux/{base,<platform>,<arch>}.config`, each with
@@ -398,8 +398,8 @@ Cross-Compiling
 * pkg-config: `PKG_CONFIG_LIBDIR`, which replaces the path, never `PKG_CONFIG_PATH`. pkgconf
   prefixes the sysroot onto absolute-path `.pc` variables unless `PKG_CONFIG_FDO_SYSROOT_RULES=1`,
   which is needed where meson reads them as install directories (pcsc-lite, ccid).
-* meson: `meson_cross_file`; wipe the build directory first; pin what meson takes from the build
-  machine (libdir, split-bin, uid ranges).
+* meson: `meson_prepare`, which empties the build directory and writes the cross file; pin what
+  meson takes from the build machine (libdir, split-bin, uid ranges).
 * autotools: `--host` and `--build`; cache values only for tests that cannot run. `*-config`
   scripts leak build paths (pass an absolute override, as `gnupg.sh` does with `GPGRT_CONFIG`); old
   configure tests break under C23 (`-std=gnu17` for gmp, gnupg, flex); libtool `.la` files in the

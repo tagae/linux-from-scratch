@@ -8,10 +8,7 @@
 prepare() {
     case $package_component in
         ccid)
-            # A build directory that meson configured earlier keeps its options and compilers:
-            # setup leaves it alone, and ninja regenerates it with the old ones.
-            find . -mindepth 1 -delete
-            meson_cross_file
+            meson_prepare
 
             # The driver goes where libpcsclite.pc says pcscd looks for drivers, with freedesktop's
             # sysroot rules (CONTRIBUTING.md, Cross-Compiling). Only the readers that the driver

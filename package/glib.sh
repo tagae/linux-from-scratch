@@ -8,10 +8,7 @@
 prepare() {
     case $package_component in
         glib)
-            # A build directory that meson configured earlier keeps its options and compilers:
-            # setup leaves it alone, and ninja regenerates it with the old ones.
-            find . -mindepth 1 -delete
-            ${host:+meson_cross_file}
+            meson_prepare
 
             # With freedesktop's sysroot rules (CONTRIBUTING.md, Cross-Compiling), meson reads some
             # paths of .pc files as install directories.

@@ -8,10 +8,7 @@
 prepare() {
     case $package_component in
         dbus)
-            # A build directory that meson configured earlier keeps its options and compilers:
-            # setup leaves it alone, and ninja regenerates it with the old ones.
-            find . -mindepth 1 -delete
-            meson_cross_file
+            meson_prepare
 
             : ${man:=no}
 

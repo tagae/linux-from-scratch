@@ -8,11 +8,7 @@
 prepare() {
     case $package_component in
         systemd)
-            # A build directory that meson configured earlier keeps its options and compilers:
-            # setup leaves it alone, and ninja regenerates it with the old ones.
-            find . -mindepth 1 -delete
-
-            meson_cross_file
+            meson_prepare
 
             # timedated sets the clock and the time zone over D-Bus (timedatectl), for root and for
             # whoever polkit lets.
