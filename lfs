@@ -14,6 +14,7 @@ readonly profile_dir=$project_dir/profile
 . $lib_dir/base.sh
 . $lib_dir/package.sh
 . $lib_dir/components.sh
+. $lib_dir/cmake.sh
 . $lib_dir/meson.sh
 . $lib_dir/tools.sh
 . $lib_dir/sbom.sh

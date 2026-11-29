@@ -10,20 +10,14 @@ prepare() {
             : ${man:=no}
             case $man in yes) manpages=ON ;; *) manpages=OFF ;; esac
 
-            # See libcbor for the cross-compilation settings. The library finds libcbor, libcrypto,
-            # zlib and libudev through pkg-config. Keys are reached through hidraw only: no NFC.
-            # The man pages are installed compressed, as that is how the package makes them. It
-            # lints them and makes HTML from them with mandoc, if it finds one: the platform's, in
-            # the sysroot, cannot run here.
+            ${host:+cmake_toolchain_file}
+
+            # The library finds libcbor, libcrypto, zlib and libudev through pkg-config. Keys are
+            # reached through hidraw only: no NFC. The man pages are installed compressed, as that
+            # is how the package makes them. It lints them and makes HTML from them with mandoc, if
+            # it finds one: the platform's, in the sysroot, cannot run here.
             cmake $package_source_dir \
-                ${host:+-DCMAKE_SYSTEM_NAME=Linux} \
-                ${host:+-DCMAKE_SYSTEM_PROCESSOR=$target_arch} \
-                ${host:+-DCMAKE_C_COMPILER=$host-gcc} \
-                ${sysroot:+-DCMAKE_FIND_ROOT_PATH=$sysroot} \
-                ${sysroot:+-DCMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER} \
-                ${sysroot:+-DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY} \
-                ${sysroot:+-DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY} \
-                ${sysroot:+-DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=ONLY} \
+                ${host:+-DCMAKE_TOOLCHAIN_FILE=$PWD/toolchain.cmake} \
                 ${prefix:+-DCMAKE_INSTALL_PREFIX=$prefix} \
                 -DCMAKE_INSTALL_LIBDIR=lib \
                 -DCMAKE_BUILD_TYPE=Release \

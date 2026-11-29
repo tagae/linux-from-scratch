@@ -400,6 +400,7 @@ Cross-Compiling
   which is needed where meson reads them as install directories (pcsc-lite, ccid).
 * meson: `meson_prepare`, which empties the build directory and writes the cross file; pin what
   meson takes from the build machine (libdir, split-bin, uid ranges).
+* CMake: `cmake_toolchain_file`, which writes the toolchain file of a cross build.
 * autotools: `--host` and `--build`; cache values only for tests that cannot run. `*-config`
   scripts leak build paths (pass an absolute override, as `gnupg.sh` does with `GPGRT_CONFIG`); old
   configure tests break under C23 (`-std=gnu17` for gmp, gnupg, flex); libtool `.la` files in the

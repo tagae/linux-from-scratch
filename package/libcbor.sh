@@ -7,20 +7,12 @@
 prepare() {
     case $package_component in
         libcbor)
-            # The cross toolchain finds the sysroot's headers and libraries by itself, and
-            # pkg-config is pointed at the sysroot. CMake looks for programs on the build machine,
-            # and for everything else in the sysroot only. The project asks for a C++ compiler
-            # without using it, and builds as C99, not as the C23 that the compiler allows.
+            ${host:+cmake_toolchain_file}
+
+            # The project asks for a C++ compiler without using it, and builds as C99, not as the
+            # C23 that the compiler allows.
             cmake $package_source_dir \
-                ${host:+-DCMAKE_SYSTEM_NAME=Linux} \
-                ${host:+-DCMAKE_SYSTEM_PROCESSOR=$target_arch} \
-                ${host:+-DCMAKE_C_COMPILER=$host-gcc} \
-                ${host:+-DCMAKE_CXX_COMPILER=$host-g++} \
-                ${sysroot:+-DCMAKE_FIND_ROOT_PATH=$sysroot} \
-                ${sysroot:+-DCMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER} \
-                ${sysroot:+-DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY} \
-                ${sysroot:+-DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY} \
-                ${sysroot:+-DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=ONLY} \
+                ${host:+-DCMAKE_TOOLCHAIN_FILE=$PWD/toolchain.cmake} \
                 ${prefix:+-DCMAKE_INSTALL_PREFIX=$prefix} \
                 -DCMAKE_INSTALL_LIBDIR=lib \
                 -DCMAKE_BUILD_TYPE=Release \
