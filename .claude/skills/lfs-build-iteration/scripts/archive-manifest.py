@@ -10,17 +10,22 @@ import hashlib
 import sys
 import tarfile
 
-with tarfile.open(sys.argv[1]) as archive:
-    for member in sorted(archive.getmembers(), key=lambda m: m.name):
+lines = []
+# A stream, read in the archive's order: going back in a compressed archive decompresses it anew.
+with tarfile.open(sys.argv[1], "r|*") as archive:
+    for member in archive:
         mode = oct(member.mode & 0o7777)[2:]
         if member.issym():
-            print(f"L {member.name} -> {member.linkname}")
+            line = f"L {member.name} -> {member.linkname}"
         elif member.islnk():
-            print(f"H {member.name} -> {member.linkname}")
+            line = f"H {member.name} -> {member.linkname}"
         elif member.isdir():
-            print(f"D {member.name} {mode}")
+            line = f"D {member.name} {mode}"
         elif member.isfile():
             digest = hashlib.sha256(archive.extractfile(member).read()).hexdigest()[:16]
-            print(f"F {member.name} {mode} {digest}")
+            line = f"F {member.name} {mode} {digest}"
         else:
-            print(f"? {member.name} {member.type!r}")
+            line = f"? {member.name} {member.type!r}"
+        lines.append((member.name, line))
+for _, line in sorted(lines, key=lambda entry: entry[0]):
+    print(line)
