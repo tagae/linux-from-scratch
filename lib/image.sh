@@ -34,7 +34,7 @@ lfs_build_image() {
     if [ -n "${image_file:-}" ]; then
         assemble_image
         list_files $root_dir > "$image_file.root.txt"
-        if [ "${image_layout:-pi}" != single ]; then
+        if [ $image_layout != single ]; then
             list_files $system_dir/boot > "$image_file.boot.txt"
         fi
         lfs_sbom_document "${target##*/}" "$(sha256sum < "$image_file" | cut -d' ' -f1)" \
@@ -76,31 +76,21 @@ readonly boot_size=35
 # Where the root file system's partition begins, in MiB: after the MiB that holds the partition
 # table, and after the boot partition of the Pi layout. sfdisk aligns partitions to the MiB.
 base_start() {
-    if [ "${image_layout:-pi}" = single ]; then
+    if [ $image_layout = single ]; then
         echo 1
     else
         echo $((1 + boot_size))
     fi
 }
 
-# Partitions DEVICE, a device or an image file. The root file system's partition takes the rest.
+# Partitions DEVICE, a device or an image file. The root file system's partition takes the rest, after
+# the boot partition of the Pi layout.
 create_partitions() {
-    if [ "${image_layout:-pi}" = single ]; then
-        sfdisk -w always -W always $1 <<- EOF
-label: dos
-unit: sectors
-
-type=83
-EOF
-    else
-        sfdisk -w always -W always $1 <<- EOF
-label: dos
-unit: sectors
-
-size=+${boot_size}m, type=c, bootable
-type=83
-EOF
-    fi
+    {
+        printf 'label: dos\nunit: sectors\n\n'
+        [ $image_layout = single ] || echo "size=+${boot_size}m, type=c, bootable"
+        echo type=83
+    } | sfdisk -w always -W always $1
     sync
 }
 
@@ -123,7 +113,7 @@ partition_device() {
 }
 
 find_partitions() {
-    if [ "${image_layout:-pi}" = single ]; then
+    if [ $image_layout = single ]; then
         base_device=$(partition_device 1)
     else
         boot_device=$(partition_device 1)
@@ -143,7 +133,7 @@ create_filesystems() {
     fi
     mkfs.btrfs -f -L base --checksum xxhash -M \
         --rootdir $base_dir --subvol $root_mode:root/$root_volume ${1:-} $base_device
-    if [ "${image_layout:-pi}" != single ]; then
+    if [ $image_layout != single ]; then
         [ -b $boot_device ] || truncate -s ${boot_size}M $boot_device
         mkfs.fat -c -f 1 -F 32 -n BOOT $boot_device
         # FAT has no owners, so the boot files are copied as they are.
@@ -160,14 +150,11 @@ stage_root() {
     root_dir=$base_dir/root/$root_volume
     mkdir -p $root_dir
     # The system tree belongs to the build user, but the system's files belong to root.
-    if [ "${image_layout:-pi}" = single ]; then
-        tar -C $system_dir --owner=0 --group=0 --numeric-owner -cf - . | tar -C $root_dir -xpf -
-    else
-        tar -C $system_dir --owner=0 --group=0 --numeric-owner -cf - --exclude=./boot . \
-            | tar -C $root_dir -xpf -
-        # Where the boot partition can be mounted.
-        mkdir $root_dir/boot
-    fi
+    local exclude=
+    [ $image_layout = single ] || exclude=--exclude=./boot
+    tar -C $system_dir --owner=0 --group=0 --numeric-owner -cf - $exclude . | tar -C $root_dir -xpf -
+    # Where the boot partition can be mounted.
+    [ $image_layout = single ] || mkdir $root_dir/boot
     # The mode that systemd-tmpfiles gives the root directory at boot (root.conf), which a read-only
     # root could not take then.
     chmod 555 $root_dir
@@ -230,7 +217,7 @@ assemble_image() {
     truncate -s $((start + ($(wc -c < $base_device) + 1048575) / 1048576))M "$image_file"
     create_partitions "$image_file"
     # The image starts out as zeros, which the file systems' own zeros need not be written over.
-    if [ "${image_layout:-pi}" != single ]; then
+    if [ $image_layout != single ]; then
         dd if=$boot_device of="$image_file" bs=1M seek=1 conv=notrunc,sparse status=none
     fi
     dd if=$base_device of="$image_file" bs=1M seek=$start conv=notrunc,sparse status=none
