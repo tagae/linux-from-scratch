@@ -16,6 +16,9 @@ This page tells what to know before using the system. How to use it is in its ma
 Privacy
 -------
 
+The system is meant to keep secret keys, their passphrases and the YubiKey's PINs from malware on
+the networked computers that it exchanges files with.
+
 * The system is on no network: its kernel has no TCP/IP, no network devices, no Wi-Fi and no
   Bluetooth, and the Zero (unlike the Zero W) has no radio. What goes in or out goes over USB, or
   over the serial console.
@@ -27,6 +30,13 @@ Privacy
 It does not encrypt storage (there is no LUKS), nor check at boot that the SD card holds what was
 written to it ([Checking the Card](#checking-the-card)). Its kernel reads what is plugged into it,
 and a device or a file system made to attack it can exploit a flaw in that code.
+
+The USB stick for the keys holds the secret key encrypted with its passphrase, hashed as many times
+as OpenPGP can encode. Whoever gets the stick has to guess the passphrase: choose a long one.
+
+Beyond its reach are attacks on the hardware, such as probing or freezing the memory, or measuring
+its power and radiation; Broadcom's boot firmware, which nothing on the Pi Zero can check; and a
+compromised computer that builds the image, which therefore has to be trusted.
 
 
 What You Need
