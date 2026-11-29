@@ -8,36 +8,18 @@ services:
     environment:
       LFS_PROFILE:
     volumes:
-      - type: bind
-        source: lfs
-        target: /mnt/lfs/lfs
-      - type: bind
-        source: lib
-        target: /mnt/lfs/lib
-      - type: bind
-        source: package
-        target: /mnt/lfs/package
-      - type: bind
-        source: platform
-        target: /mnt/lfs/platform
-      - type: bind
-        source: profile
-        target: /mnt/lfs/profile
-      - type: bind
-        source: download
-        target: /mnt/lfs/download
-      - type: volume
-        source: work
-        target: /mnt/lfs/work
-      - type: volume
-        source: tools
-        target: /mnt/lfs/tools
-      - type: bind # So that built archives can be consumed where needed outside the container.
-        source: archive
-        target: /mnt/lfs/archive
-      - type: bind # Holds artefacts Dockerfile.scratch needs to COPY at image build time.
-        source: work/bootstrap
-        target: /mnt/lfs/work/bootstrap
+      - ./lfs:/mnt/lfs/lfs
+      - ./lib:/mnt/lfs/lib
+      - ./package:/mnt/lfs/package
+      - ./platform:/mnt/lfs/platform
+      - ./profile:/mnt/lfs/profile
+      - ./download:/mnt/lfs/download
+      - work:/mnt/lfs/work
+      - tools:/mnt/lfs/tools
+      # So that built archives can be consumed where needed outside the container.
+      - ./archive:/mnt/lfs/archive
+      # Holds artefacts Dockerfile.scratch needs to COPY at image build time.
+      - ./work/bootstrap:/mnt/lfs/work/bootstrap
 
   scratch:
     build:
@@ -54,39 +36,20 @@ services:
       LFS_ROOT_PASSWORD:
       LFS_RELEASE:
     volumes:
-      - type: bind
-        source: lfs
-        target: /mnt/lfs/lfs
-      - type: bind
-        source: lib
-        target: /mnt/lfs/lib
-      - type: bind
-        source: package
-        target: /mnt/lfs/package
-      - type: bind
-        source: platform
-        target: /mnt/lfs/platform
-      - type: bind
-        source: profile
-        target: /mnt/lfs/profile
-      - type: bind
-        source: download
-        target: /mnt/lfs/download
-      - type: volume
-        source: work
-        target: /mnt/lfs/work
-      - type: bind # So that the kernel lands on the host for consumption by QEMU.
-        source: work/boot
-        target: /mnt/lfs/work/boot
-      - type: volume
-        source: tools
-        target: /mnt/lfs/tools
-      - type: bind # So that built images are available on the host (e.g., for QEMU to run).
-        source: image
-        target: /mnt/lfs/image
-      - type: bind # So that built archives can be consumed where needed outside the container.
-        source: archive
-        target: /mnt/lfs/archive
+      - ./lfs:/mnt/lfs/lfs
+      - ./lib:/mnt/lfs/lib
+      - ./package:/mnt/lfs/package
+      - ./platform:/mnt/lfs/platform
+      - ./profile:/mnt/lfs/profile
+      - ./download:/mnt/lfs/download
+      - work:/mnt/lfs/work
+      # So that the kernel lands on the host for consumption by QEMU.
+      - ./work/boot:/mnt/lfs/work/boot
+      - tools:/mnt/lfs/tools
+      # So that built images are available on the host (e.g., for QEMU to run).
+      - ./image:/mnt/lfs/image
+      # So that built archives can be consumed where needed outside the container.
+      - ./archive:/mnt/lfs/archive
 
   dev:
     build:
@@ -98,25 +61,15 @@ services:
     stdin_open: true
     privileged: true
     volumes:
-      - type: bind
-        source: .
-        target: /mnt/lfs
-      - type: volume
-        source: work
-        target: /mnt/lfs/work
+      - .:/mnt/lfs
+      - work:/mnt/lfs/work
       # The work volume holds a root-owned mount point for this when the scratch service ran first,
       # which the lfs user could not write the kernel to.
-      - type: bind
-        source: work/boot
-        target: /mnt/lfs/work/boot
-      - type: volume
-        source: tools
-        target: /mnt/lfs/tools
+      - ./work/boot:/mnt/lfs/work/boot
+      - tools:/mnt/lfs/tools
       # The home of the user, so that its shell history and configuration outlast the container.
       # Only docker-pristine removes it: it is not a build product.
-      - type: volume
-        source: home
-        target: /home/lfs
+      - home:/home/lfs
 
 volumes:
   work:

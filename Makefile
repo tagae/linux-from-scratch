@@ -161,6 +161,8 @@ docker-%-test: docker-image/%.img
 	check/test $*
 
 docker-dev: .env
+	# Directories mounted by Docker Compose, which would make a missing one as root's on Linux.
+	mkdir -p work/boot
 	docker compose run --rm --build dev
 
 # The same, for the archives of the build through Docker Compose, whose containers are inputs too.
