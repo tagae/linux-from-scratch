@@ -43,5 +43,7 @@ build() {
 }
 
 install() {
-    make install DESTDIR=$package_install_dir
+    # Not the manual pages too: with no directory configured for them, installman writes them into
+    # DESTDIR itself.
+    make install.perl DESTDIR=$package_install_dir
 }
