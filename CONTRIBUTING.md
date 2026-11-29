@@ -367,7 +367,8 @@ systemd
   shipped). Where a profile has a policy of its own, it is a drop-in of the unit, and one that the
   service's own settings (a runtime directory is chowned to its user, sockets in it with it) do not
   undo. Prefer socket activation (`--auto-exit`).
-* The `sysctl.d` file `50-default.conf` is rewritten in `package/systemd.sh`.
+* The `sysctl.d` file `50-default.conf` is the project's, in place of upstream's
+  (`package/systemd/usr/lib/sysctl.d`).
 * A new service leaves `is-system-running` at `running`, `--failed` empty, and nothing new at
   warning level.
 

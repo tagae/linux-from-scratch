@@ -133,23 +133,11 @@ install() {
         systemd)
             DESTDIR=$package_install_dir env PATH=$LFS_TOOL_DIR/usr/bin:$PATH ninja install
 
-            # The static accounts (root, locked, and systemd's own users), and the hardening of the
-            # BPF compiler, which the kernel has for systemd.
+            # The static accounts (root, locked, and systemd's own users), the hardening of the BPF
+            # compiler, which the kernel has for systemd, and the kernel settings, in place of
+            # systemd's own.
             cp -rv $package_files_dir/etc $package_files_dir/usr $package_install_dir/
             chmod -v 0600 $package_install_dir/etc/shadow
-
-            cat > $package_install_dir$prefix/lib/sysctl.d/50-default.conf <<'EOF'
-# systemd's own 50-default.conf, without the settings for what these kernels lack: SysRq, core
-# dumps and an IPv4 stack. Applying them would fail at every boot.
-
-# Enable hard and soft link protection
-fs.protected_hardlinks = 1
-fs.protected_symlinks = 1
-
-# Enable regular file and FIFO protection
-fs.protected_regular = 1
-fs.protected_fifos = 1
-EOF
 
             # X11's xinit script and socket directories are installed unconditionally; nothing here
             # uses X11.
