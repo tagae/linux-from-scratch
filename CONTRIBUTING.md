@@ -1,25 +1,50 @@
 Contributing To This Project
 ============================
 
+Fixes are welcome as pull requests against `main`, and problems as issues that name the profile,
+the host and the step that failed. A new profile, a new package or a change to the framework starts
+as an issue, with its design where it changes the framework
+([Framework Changes](#framework-changes)).
+
+Before a pull request, run:
+
+```shell
+make lint commit-lint    # shell code, recipes, profiles and commit messages (dash, shellcheck)
+make invalidate          # drops the archives that the change makes stale
+make <profile>-test      # for each profile that the change touches: build, boot, test
+```
+
+Through Docker, the last two are `make docker-invalidate` and `make docker-<profile>-test`. Commit
+messages follow [docs/commit-messages.md](docs/commit-messages.md) (`fix: ...`), and
+[Before Calling a Change Done](#before-calling-a-change-done) is the full checklist. The rest of this
+file explains how the framework is put together, and its conventions.
+
 Overview
 --------
 
-* `lfs`: CLI frontend
-* `lib/`: framework implementation; contains the `lfs` subcommands
-* `platform/`: platform definitions
-* `profile/`: system recipes, the files of each system (`profile/<profile>/files/`), its tests
-  (`profile/<profile>/test/`), and the documentation of a profile (`profile/<profile>.md`)
-* `package/`: package recipes
-* `download/`: fetched artefacts
-* `work/`: per profile (e.g., `work/virt`) and for the tools (`work/tools`): unpacked sources
-  (`source/`), build dirs, the system tree (`system/`) and the sysroot of the cross toolchain
-* `tools/`: built tools and cross toolchain for each platform
-* `archive/`: package tarballs and SHA-256 digests
-* `image/`: built disk images
-* `bin/`: project maintenance commands
-* `check/`: quality assurance utilities
-* `Makefile`: build rules
-* `Dockerfile.{bootstrap,scratch,dev}`: build and dev containers for reproducibility
+```text
+lfs                                  CLI frontend
+lib/                                 framework implementation; contains the lfs subcommands
+platform/                            platform definitions
+profile/                             the systems, with for each:
+  <profile>.sh                         its recipe
+  <profile>/files/                     the files of its system
+  <profile>/test/                      its tests
+  <profile>.md                         its documentation
+package/                             package recipes
+download/                            fetched artefacts
+work/                                per profile (work/virt) and for the tools (work/tools):
+  <key>/source/                        unpacked sources, next to the build directories
+  <profile>/system/                    the system tree
+  <profile>/sysroot/                   the sysroot of the cross toolchain
+tools/                               built tools and cross toolchain for each platform
+archive/                             package tarballs and SHA-256 digests
+image/                               built disk images
+bin/                                 project maintenance commands
+check/                               quality assurance utilities
+Makefile                             build rules
+Dockerfile.{bootstrap,scratch,dev}   build and dev containers for reproducibility
+```
 
 
 Building the Toolchain
@@ -134,7 +159,8 @@ Programs and libraries are stripped as they are linked.
 Conventions
 -----------
 
-All shell code should be POSIX compliant.
+All shell code should be POSIX compliant. In ash and dash, as in any POSIX shell, `A | B` does not
+fail when `A` fails.
 
 ### External API
 
@@ -472,12 +498,6 @@ Before Calling a Change Done
    `work/` or the repository; the README is updated when user-visible behaviour changed.
 6. The report names what was not verified (hardware, PINs, speed) and any framework change that it
    proposes.
-
-
-Gotchas
--------
-
-Mind that ash/dash's `A | B` does not fail the pipeline if `A` fails.
 
 
 Pointers
