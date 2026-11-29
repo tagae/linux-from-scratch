@@ -24,17 +24,17 @@ qemu() {
         done
         qemu-img create -q -f qcow2 -b "${image##*/}" -F raw "$overlay" ${size}M
     fi
-    # A system that has a kernel command line of its own (the boot package's) boots with it, and
-    # with what only QEMU needs; the others with the platform's and the subvolume that images boot.
+    # A system that has a kernel command line of its own (the boot package's) boots with it, and the
+    # others with the platform's, read-write, either with what only QEMU needs.
     local append
     if [ -f "$cmdline" ]; then
-        append="$(cat "$cmdline") ${qemu_append:-}"
+        append=$(cat "$cmdline")
     else
-        append="${qemu_append:-} rootfstype=btrfs rootflags=subvol=root/$root_volume rw rootwait"
+        append=$(root_cmdline rw)
     fi
     exec qemu-system-$target_arch -nodefaults -no-user-config ${qemu_flags:-} \
         "$@" \
-        -append "$append" \
+        -append "$append${qemu_append:+ $qemu_append}" \
         -drive "file=$overlay,format=qcow2,if=$qemu_disk_if" \
         ${LFS_QEMU_EXTRA:-}
 }

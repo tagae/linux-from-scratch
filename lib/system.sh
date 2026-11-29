@@ -61,6 +61,12 @@ lfs_system_build() {
     )
 }
 
+# Prints the kernel command line that boots an image, with its root subvolume mounted ro or rw: the
+# platform's own arguments, kernel_cmdline, and those that name the root file system.
+root_cmdline() {
+    echo "$kernel_cmdline rootfstype=btrfs rootflags=subvol=root/$root_volume $1 rootwait"
+}
+
 # Chapter 5: Compiling a Cross-Toolchain
 #
 # What a profile calls before it installs anything, which gives the C library of the system, `glibc`

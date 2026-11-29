@@ -34,8 +34,8 @@ readonly qemu_flags="\
     -device virtconsole,chardev=char0,id=console0 \
     -object monitor-hmp,id=mon0,chardev=char0"
 
-# Kernel command line fragment specific to this platform.
-readonly qemu_append="console=hvc0 root=/dev/vda1"
+# Kernel command line fragment specific to this platform: its console, and the disk of its root.
+readonly kernel_cmdline="console=hvc0 root=/dev/vda1"
 
 # Disk drive interface name.
 readonly qemu_disk_if=virtio

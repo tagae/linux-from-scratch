@@ -22,6 +22,5 @@ EOF
         yes) root_mode=ro ;;
         no) root_mode=rw ;;
     esac
-    echo "$kernel_cmdline rootfstype=btrfs rootflags=subvol=root/$root_volume $root_mode rootwait" \
-         > cmdline.txt
+    root_cmdline $root_mode > cmdline.txt
 }
