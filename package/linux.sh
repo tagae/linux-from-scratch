@@ -139,7 +139,9 @@ install() {
 }
 
 _make() {
-    make -C $package_source_dir O=$package_build_dir "$@"
+    # No Rust: the configuration would otherwise record the version of whichever rustc the build
+    # tools hold by then.
+    make -C $package_source_dir O=$package_build_dir RUSTC=false "$@"
 }
 
 # The headers describe the kernel interface to the libc of the host.
