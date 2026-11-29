@@ -63,10 +63,10 @@ lfs_system_build() {
 
 # Chapter 5: Compiling a Cross-Toolchain
 #
-# The first statement of a profile, which gives the C library of the system, `glibc` or `musl`: the
-# library names the ABI of the target triplet. Builds the cross toolchain into LFS_TOOL_DIR. Its C
-# library, which the final compiler links against, is the system's, installed into the system as
-# well as the sysroot.
+# What a profile calls before it installs anything, which gives the C library of the system, `glibc`
+# or `musl`: the library names the ABI of the target triplet. Builds the cross toolchain into
+# LFS_TOOL_DIR. Its C library, which the final compiler links against, is the system's, installed
+# into the system as well as the sysroot.
 lfs_system_toolchain() {
     local libc=$1 glibc_version=
     case $libc in

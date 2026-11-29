@@ -56,12 +56,12 @@ This command builds the system of the profile into its system tree, `work/$LFS_P
 
 It first builds a cross toolchain for the profile's platform: `binutils`, a first `gcc`, the Linux
 API headers and the C library, `glibc` or `musl`, then the full cross `gcc`. The profile asks for it
-in its first statement, `lfs_system_toolchain glibc|musl`, which gives the system's C library.
-Everything else comes from the profile, `profile/$LFS_PROFILE.sh` ([Profiles](#profiles)), compiled
-with that toolchain: the kernel, the init (`systemd` or `busybox`) and the other packages. Once the
-profile has run, the build copies the files of `profile/$LFS_PROFILE/files/` into the system tree,
-and indexes the manual and Info pages of a system that ships them (`man=yes`, `info=yes`: the pi0
-platform's default).
+before it installs anything, with `lfs_system_toolchain glibc|musl`, which gives the system's C
+library. Everything else comes from the profile, `profile/$LFS_PROFILE.sh` ([Profiles](#profiles)),
+compiled with that toolchain: the kernel, the init (`systemd` or `busybox`) and the other packages.
+Once the profile has run, the build copies the files of `profile/$LFS_PROFILE/files/` into the
+system tree, and indexes the manual and Info pages of a system that ships them (`man=yes`,
+`info=yes`, which the profile sets before its toolchain, as the C library has pages too).
 
 
 Images
@@ -296,12 +296,12 @@ name, `<platform>[-<name>]`, starts with the platform it runs on, and is the key
 for it: `archive/<profile>/`, `work/<profile>/system`, `work/<profile>/sysroot`,
 `work/<profile>/source` and the image.
 
-A profile installs in a subshell, and starts with its toolchain, `lfs_system_toolchain glibc|musl`,
-whose C library is the system's: the library gives the ABI of the target triplet
+A profile installs in a subshell, and installs its toolchain first, with `lfs_system_toolchain
+glibc|musl`, whose C library is the system's: the library gives the ABI of the target triplet
 (`aarch64-scratch-linux-musl`), which the platform's EABI follows (`eabihf`, for the pi0). It sets
-no kernel option itself: it names in the `capabilities` option of the linux package every
-capability it relies on, in alphabetical order, as capabilities do not build on each other. Every
-profile installs the kernel, which `lfs` then copies, with the platform's device tree, to
+no kernel option itself: it names in the `capabilities` option of the linux package every capability
+it relies on, in alphabetical order, as capabilities do not build on each other. Every profile
+installs the kernel, which `lfs` then copies, with the platform's device tree, to
 `work/boot/<profile>`.
 
 Profiles share nothing but the build tools: a package that two profiles install is built under each

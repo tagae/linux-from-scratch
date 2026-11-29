@@ -8,6 +8,11 @@
 # GnuPG's scdaemon reaches the key through pcscd as well, instead of through its own CCID driver
 # over libusb (etc/gnupg/scdaemon.conf of the profile), so that gpg and ykman can share it.
 
+# The system ships the manual and Info pages of its packages, the C library's among them, which the
+# toolchain installs, and programs to read them.
+man=yes
+info=yes
+
 lfs_system_toolchain glibc
 # glibc loads libgcc_s to unwind stacks.
 lfs_system_install gcc#runtime
@@ -144,8 +149,7 @@ lfs_system_install grep
 lfs_system_install sed
 lfs_system_install gawk
 
-# man and info, which read the manual and Info pages that the packages install (the platform has
-# `man=yes` and `info=yes`).
+# man and info, which read the manual and Info pages that the packages install.
 lfs_system_install mandoc
 lfs_system_install texinfo
 # The Linux man-pages: of the system calls, the C library, devices, file formats (the files of /etc
