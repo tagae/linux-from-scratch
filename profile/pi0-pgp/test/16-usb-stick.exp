@@ -4,12 +4,13 @@
 
 login user
 # The kernel finds the stick a while after the boot, and udev its label a while after it is made.
-run_ok {n=0; while [ ! -b /dev/sda ] && [ $n -lt 60 ]; do sleep 1; n=$((n + 1)); done; [ -b /dev/sda ]}
+wait_for {[ -b /dev/sda ]} 60
 run_ok {mkfs.fat -I -F 32 -n KEYS /dev/sda}
-run_ok {n=0; while ! ls /mnt/keys > /dev/null 2>&1 && [ $n -lt 30 ]; do sleep 1; n=$((n + 1)); done; ls /mnt/keys}
+wait_for {ls /mnt/keys > /dev/null 2>&1}
 # mkfs.fat gives the whole device a partition table too, so the kernel makes /dev/sda1, which the
 # account reaches once udev is done with it.
-expect_match [run_ok {n=0; while ! blkid -t LABEL=KEYS > /dev/null && [ $n -lt 30 ]; do sleep 1; n=$((n + 1)); done; blkid -t LABEL=KEYS}] {^/dev/sda1?: [^\n]* LABEL="KEYS" [^\n]*$} "the one stick labelled KEYS"
+wait_for {blkid -t LABEL=KEYS > /dev/null}
+expect_match [run_ok {blkid -t LABEL=KEYS}] {^/dev/sda1?: [^\n]* LABEL="KEYS" [^\n]*$} "the one stick labelled KEYS"
 run_ok {[ ! -e /dev/usb-storage ]}
 run_ok {echo probe > /mnt/keys/probe.txt}
 expect_equal [run_ok {cat /mnt/keys/probe.txt}] probe "what was written to the stick"

@@ -3,9 +3,7 @@
 # The regular account is refused to mount one, and finds the drive's file systems sound afterwards.
 
 login user
-lassign [run {mount /dev/sdb2 /tmp}] output status
-expect_match $output {must be superuser} "mounting ext4 as the regular account"
-if {$status == 0} { fail "mounting ext4 as the regular account succeeded" }
+expect_refused {mount /dev/sdb2 /tmp} {must be superuser} "mounting ext4 as the regular account"
 logout
 
 # The stick, then the drive's FAT, ext4 and btrfs file systems.

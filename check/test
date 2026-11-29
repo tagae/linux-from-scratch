@@ -93,18 +93,25 @@ proc expect_lines_of {text file what} {
     }
 }
 
-# QEMU arguments that attach a USB stick, for `boot`: an image of 128 MB with nothing on it, in the
-# directory of the run.
+# Makes the image of a disk with nothing on it, of the size in MiB, in the directory of the run, and
+# returns its path.
+proc blank_disk {name mib} {
+    global work
+    set image $work/$name.img
+    set out [open $image w]
+    fconfigure $out -translation binary
+    seek $out [expr {$mib * 1024 * 1024 - 1}]
+    puts -nonewline $out "\0"
+    close $out
+    return $image
+}
+
+# QEMU arguments that attach a USB stick, for `boot`: a disk of 128 MiB, made blank once, which then
+# keeps what is written to it.
 proc stick {} {
     global work
     set image $work/stick.img
-    if {![file exists $image]} {
-        set out [open $image w]
-        fconfigure $out -translation binary
-        seek $out [expr {128 * 1024 * 1024 - 1}]
-        puts -nonewline $out "\0"
-        close $out
-    }
+    if {![file exists $image]} { blank_disk stick 128 }
     return "-drive if=none,id=stick,file=$image,format=raw -device usb-storage,drive=stick"
 }
 
@@ -194,6 +201,19 @@ proc run_ok {line {expected 0}} {
         fail "'$line' exited with $status, not $expected, saying: $output"
     }
     return $output
+}
+
+# Fails unless the line fails, saying what matches the regular expression.
+proc expect_refused {line pattern what} {
+    lassign [run $line] output status
+    expect_match $output $pattern $what
+    if {$status == 0} { fail "$what succeeded" }
+}
+
+# Waits in the shell until the condition, a command, succeeds, trying it every second, and fails if it
+# has not after the seconds.
+proc wait_for {condition {seconds 30}} {
+    run_ok "n=0; until $condition || \[ \$n -ge $seconds \]; do sleep 1; n=\$((n + 1)); done; $condition"
 }
 
 # Logs out, back to the login prompt, and returns the console up to there (the issue).

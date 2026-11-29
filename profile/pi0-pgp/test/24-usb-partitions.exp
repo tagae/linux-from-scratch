@@ -22,33 +22,26 @@ proc monitor {command} {
 }
 
 # Plugs a blank drive of 512 MiB into the machine, which has a stick already: it is /dev/sdb.
-set drive $work/drive.img
-set out [open $drive w]
-fconfigure $out -translation binary
-seek $out [expr {512 * 1024 * 1024 - 1}]
-puts -nonewline $out "\0"
-close $out
+set drive [blank_disk drive 512]
 expect_match [monitor "drive_add 0 if=none,id=drive,file=$drive,format=raw"] {OK} "the drive for QEMU"
 expect_equal [regexp {Error} [monitor "device_add usb-storage,id=drive,drive=drive"]] 0 "plugging the drive in"
 
 login user
 # udev gives the drive to the group a while after the kernel finds it.
-run_ok {n=0; while [ "$(stat -c %G /dev/sdb 2> /dev/null)" != users ] && [ $n -lt 60 ]; do sleep 1; n=$((n + 1)); done; [ "$(stat -c %G /dev/sdb)" = users ]}
+wait_for {[ "$(stat -c %G /dev/sdb 2> /dev/null)" = users ]} 60
 
 # A GPT with a partition for each of the file systems: FAT (a "basic data" partition), ext4 and
 # btrfs (Linux's), the last taking the rest.
 run_ok {printf '%s\n' 'label: gpt' 'size=64MiB, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7' 'size=64MiB, type=L' 'type=L' | sfdisk --wipe always --wipe-partitions always /dev/sdb}
 # udev has the kernel read the new table when sfdisk closes the drive.
-run_ok {n=0; while [ "$(stat -c %G /dev/sdb3 2> /dev/null)" != users ] && [ $n -lt 30 ]; do sleep 1; n=$((n + 1)); done; [ -b /dev/sdb3 ]}
+wait_for {[ "$(stat -c %G /dev/sdb3 2> /dev/null)" = users ]}
 expect_equal [run_ok {stat -c %G /dev/sdb1 /dev/sdb2 /dev/sdb3}] "users\nusers\nusers" "the group of the partitions"
 set table [run_ok {fdisk -l /dev/sdb}]
 expect_match $table {Disklabel type: gpt} "the partition table that fdisk lists"
 expect_match $table {/dev/sdb1 .* Microsoft basic data} "the first partition that fdisk lists"
 expect_match $table {/dev/sdb3 .* Linux filesystem} "the last partition that fdisk lists"
 
-lassign [run {sfdisk --dump /dev/mmcblk0}] output status
-expect_match $output {Permission denied} "reading the SD card's partition table"
-if {$status == 0} { fail "reading the SD card's partition table succeeded" }
+expect_refused {sfdisk --dump /dev/mmcblk0} {Permission denied} "reading the SD card's partition table"
 run_ok {[ ! -r /dev/mmcblk0 ] && [ ! -w /dev/mmcblk0 ]}
 
 send -- "cfdisk /dev/sdb\r"

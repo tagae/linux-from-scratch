@@ -7,9 +7,7 @@
 
 login root
 expect_match [run_ok {awk '$5 == "/"' /proc/self/mountinfo}] { ro,.* - btrfs } "the mount of the root file system"
-lassign [run {touch /etc/probe}] output status
-expect_match $output {Read-only file system} "writing to the root file system as root"
-if {$status == 0} { fail "writing to the root file system succeeded" }
+expect_refused {touch /etc/probe} {Read-only file system} "writing to the root file system as root"
 expect_equal [run_ok {awk '$5 == "/boot"' /proc/self/mountinfo}] "" "the mount of the boot partition"
 set memory [run_ok {awk '$5 == "/run/memory"' /proc/self/mountinfo}]
 foreach option {nosuid nodev { - tmpfs } noswap mode=700} {
