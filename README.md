@@ -1,12 +1,93 @@
 Linux From Scratch
 ==================
 
+[![CI](https://github.com/tagae/linux-from-scratch/actions/workflows/ci.yaml/badge.svg)](https://github.com/tagae/linux-from-scratch/actions/workflows/ci.yaml)
 [![Vulnerability scan](https://github.com/tagae/linux-from-scratch/actions/workflows/vulnerabilities.yaml/badge.svg)](https://github.com/tagae/linux-from-scratch/actions/workflows/vulnerabilities.yaml)
 
-Build [Linux From Scratch](https://www.linuxfromscratch.org/lfs/view/systemd/)
-and [additional packages](https://www.linuxfromscratch.org/blfs/view/stable-systemd/).
+Complete Linux systems built from source by a POSIX shell framework, after the [Linux From Scratch]
+and [Beyond Linux From Scratch] books. From a host's compiler, it builds its own tools, then a cross
+toolchain, then the kernel, the init system and the programs of a system. The result is a disk image
+that boots on a Raspberry Pi Zero or in QEMU, with an SPDX bill of materials.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for how the project is put together.
+A system is one shell file, its *profile*. Three come with the framework:
+
+| Profile        | Runs on                   | What it is                     |
+|----------------|---------------------------|--------------------------------|
+| [virt-busybox] | QEMU                      | BusyBox on musl                |
+| [virt]         | QEMU                      | systemd on glibc, minimal      |
+| [pi0-pgp]      | Raspberry Pi Zero (ARMv6) | Air-gapped OpenPGP workstation |
+
+QEMU runs the `virt` profiles with the host's architecture, aarch64 or x86_64. `virt` is the
+default.
+
+[virt-busybox]: profile/virt-busybox.md
+[virt]: profile/virt.md
+[pi0-pgp]: profile/pi0-pgp.md
+[Linux From Scratch]: https://www.linuxfromscratch.org/lfs/view/systemd/
+[Beyond Linux From Scratch]: https://www.linuxfromscratch.org/blfs/view/stable-systemd/
+
+
+Quick Start
+-----------
+
+On Linux or macOS, you need Docker Compose to build, and QEMU and `expect` to boot and test (see
+[Requirements](#requirements)). Then run:
+
+```shell
+make docker-test
+```
+
+This builds the tools in containers, then the `virt` system and its image, boots the image in QEMU
+and runs the profile's tests. The first run compiles everything; later runs reuse the archives of
+the packages already built. `make docker-pi0-pgp-test` does the same for the Pi system, in QEMU's
+emulation of the Zero, and [its page](profile/pi0-pgp.md#quick-start) tells how to write the image
+to an SD card. On a Linux host that meets the requirements, `make test` builds without containers.
+
+
+How It Works
+------------
+
+```text
+host's compiler, or the container of Dockerfile.bootstrap
+  │  lfs tools bootstrap    native toolchain, temporary tools
+  ▼
+the built tools alone: nothing of the host is on PATH any more
+  │  lfs tools build        Python, Perl, CMake...            → tools/
+  │  lfs system build       cross toolchain                   → tools/
+  │                         each package of profile/<p>.sh    → archive/<p>/
+  │                         unpacked into the system tree     → work/<p>/system
+  │  lfs image build        disk image                        → image/<p>.img
+  │                         bill of materials                 → image/<p>.spdx.json
+  ▼
+check/test <p>              boots the image in QEMU and runs its tests
+```
+
+A profile lists the packages of its system in the order they are installed, each with its options.
+Three lines of `virt-busybox`:
+
+```shell
+lfs_system_toolchain musl
+( capabilities="btrfs console devtmpfs hardening"; lfs_system_install linux )
+lfs_system_set_root
+```
+
+* **Nothing of the host.** `lfs` restarts itself in an environment that holds only `PATH`, `TMPDIR`
+  and a few variables of its own. After the bootstrap, `PATH` holds only the tools it built.
+* **Pinned sources.** Every source that a build downloads has its hash in a recipe or in a lock
+  file, and every patch is in the repository.
+* **Kernels from nothing.** Each kernel starts from `allnoconfig`, and takes its options from the
+  files of `package/linux/`, which say why.
+* **Accounted for.** Each image comes with its [bill of materials](#software-bill-of-materials) and
+  lists of its files. CI scans the bills for known vulnerabilities.
+* **Tested by booting.** CI builds each profile on a Linux runner and through Docker Compose, boots
+  each image in QEMU and runs the profile's tests.
+
+This is not a distribution: there is no package manager and nothing updates in place, so a system
+changes by being rebuilt. Two parts of the Pi's image are not built from source: Broadcom's boot
+firmware, and Rust's standard library, which comes prebuilt with the compiler and is linked into the
+`cryptography` Python module.
+
+[CONTRIBUTING.md](CONTRIBUTING.md) tells how the project is put together.
 
 
 Requirements
@@ -29,42 +110,12 @@ Through Docker (`make docker-test`), containers build the tools and the images: 
 not, needs Docker Compose instead of the first two, and the others to boot, test, sign and version.
 
 
-Quick Start
------------
-
-Build a toolchain, use it to build a disk image, boot it, and run the tests of the profile (log in,
-power off...):
-
-```shell
-make test
-```
-
-Or, through Docker:
-
-```shell
-make docker-test
-```
-
-
-Supported Platforms
--------------------
-
-| Platform | Hardware             | Architecture |
-|----------|----------------------|--------------|
-| `virt`   | QEMU virtual machine | host         |
-| `pi0`    | Raspberry Pi Zero    | ARMv6 (arm)  |
-
-
 Profiles
 --------
 
-A *profile* is a whole system: kernel, init system and installed packages. It is named
+The profile `<profile>` is `profile/<profile>.sh`, documented in `profile/<profile>.md`. It is named
 `<platform>[-<name>]`, after the platform it runs on (`pi0-pgp` runs on `pi0`), and its name is the
 key of everything built for it: package archives, system tree, boot files and image.
-
-The profiles are `profile/<profile>.sh`, each documented in `profile/<profile>.md`:
-[`virt`](profile/virt.md), the default, [`virt-busybox`](profile/virt-busybox.md) and
-[`pi0-pgp`](profile/pi0-pgp.md).
 
 Systems of different profiles can be built at once:
 
