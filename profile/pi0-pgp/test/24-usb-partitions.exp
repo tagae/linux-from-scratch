@@ -33,8 +33,9 @@ wait_for {[ "$(stat -c %G /dev/sdb 2> /dev/null)" = users ]} 60
 # A GPT with a partition for each of the file systems: FAT (a "basic data" partition), ext4 and
 # btrfs (Linux's), the last taking the rest.
 run_ok {printf '%s\n' 'label: gpt' 'size=64MiB, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7' 'size=64MiB, type=L' 'type=L' | sfdisk --wipe always --wipe-partitions always /dev/sdb}
-# udev has the kernel read the new table when sfdisk closes the drive.
-wait_for {[ "$(stat -c %G /dev/sdb3 2> /dev/null)" = users ]}
+# udev has the kernel read the new table when sfdisk closes the drive, and gives the partitions to
+# the group one at a time.
+wait_for {[ "$(stat -c %G /dev/sdb[123] 2> /dev/null | grep -c -x users)" = 3 ]}
 expect_equal [run_ok {stat -c %G /dev/sdb1 /dev/sdb2 /dev/sdb3}] "users\nusers\nusers" "the group of the partitions"
 set table [run_ok {fdisk -l /dev/sdb}]
 expect_match $table {Disklabel type: gpt} "the partition table that fdisk lists"
