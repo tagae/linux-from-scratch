@@ -306,9 +306,6 @@ Choices for Later
 
 - **Suppliers.** NTIA's minimum elements also ask for each component's supplier. A
   `package_supplier` (e.g. `Organization: GNU Project`), or `NOASSERTION` until then.
-- **Build tools.** The cross toolchain and the tools that built the system could be added with
-  `BUILD_TOOL_OF` relationships. That makes the SBOM describe how the image was built, not only what
-  it contains, which is most of what SPDX 3.0's build profile is for.
 - **Reproducible builds.** `created` could then be `SOURCE_DATE_EPOCH`, and per-file SHA-256s of
   the tree (`hasFiles`) would let a device check its own files against the SBOM, at the cost of a
   much larger document.
