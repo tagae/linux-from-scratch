@@ -1,0 +1,136 @@
+# The certificate authority of the page of the system, pi0-pgp(7), typed as it gives it, on the
+# stick of the tests, made the stick of the keys again, with requests and certificates on the drive.
+# The X.509 certificates hold what openssl.cnf of the profile says, whatever a request asks for, and
+# a revoked one is on the revocation list; SSH certificates are signed and revoked.
+
+# Runs a line as run_ok does, typing the passphrase at each prompt for one, and y at each question.
+proc run_answering {line} {
+    global commands passphrase
+    incr commands
+    set id Q$commands
+    set output ""
+    send -- "echo BEGIN''_$id; $line; echo END''_$id=\$?\r"
+    expect {
+        -re {(Password|pass phrase for [^\r\n]*|passphrase[^\r\n:]*): ?} {
+            append output $expect_out(buffer)
+            send -- "$passphrase\r"
+            exp_continue
+        }
+        -re {\[y/n\]:? ?} {
+            append output $expect_out(buffer)
+            send -- "y\r"
+            exp_continue
+        }
+        -re "END_$id=(\[0-9\]+)" {
+            append output $expect_out(buffer)
+            set status $expect_out(1,string)
+        }
+        timeout { fail "the command did not finish: $line" }
+        eof     { fail "QEMU exited during the command: $line" }
+    }
+    if {$status != 0} { fail "'$line' exited with $status, saying: [clean $output]" }
+    return [clean $output]
+}
+
+# The extensions of a certificate that say what it can do, on one line.
+proc powers {certificate} {
+    run_ok "openssl x509 -in $certificate -noout -ext basicConstraints,keyUsage,extendedKeyUsage,subjectAltName | xargs"
+}
+
+# The date of a certificate's last day.
+proc last_day {certificate} {
+    run_ok "openssl x509 -in $certificate -noout -enddate -dateopt iso_8601 | cut -c10-19"
+}
+
+# A request as another computer would send it, which asks to be an authority besides.
+proc request {name} {
+    run_ok "openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -noenc -keyout /tmp/$name.key -subj /CN=$name.example.org -addext basicConstraints=CA:TRUE -addext nsComment=asked -out /mnt/usb-storage/$name.csr"
+}
+
+login user
+set passphrase {a passphrase of 2 words}
+wait_for {! grep -qE ' /mnt/(keys|usb-storage) .* vfat ' /proc/self/mountinfo}
+run_ok {mkfs.fat -I -F 32 -n KEYS /dev/sda}
+run_ok {mkfs.fat -I -F 32 -n CERTS /dev/sdb}
+# The drive's earlier partitions are gone once the kernel has read it anew.
+wait_for {[ ! -e /dev/sdb2 ]}
+wait_for {blkid -t LABEL=KEYS > /dev/null}
+wait_for {blkid -t LABEL=CERTS > /dev/null}
+wait_for {[ -e /dev/usb-storage ]}
+wait_for {ls /mnt/keys > /dev/null 2>&1}
+wait_for {ls /mnt/usb-storage > /dev/null 2>&1}
+run_ok {timedatectl set-time '2032-05-06 07:08:09 UTC'}
+
+#===[ The X.509 authority ]===
+
+run_ok {export CA_DIR=/mnt/keys/ca}
+run_ok {mkdir -p $CA_DIR}
+run_ok {mkdir $CA_DIR/certs}
+run_ok {touch $CA_DIR/index.txt}
+run_ok {echo 01 > $CA_DIR/crlnumber}
+run_answering {openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 | openssl pkcs8 -topk8 -scrypt -scrypt_p 5 -out $CA_DIR/ca.key}
+run_ok {head -n 1 $CA_DIR/ca.key | grep -q 'BEGIN ENCRYPTED PRIVATE KEY'}
+run_ok {openssl asn1parse -in $CA_DIR/ca.key | grep -q ':scrypt'}
+run_answering {openssl req -x509 -new -days 7305 -subj '/O=Example/CN=Example Root CA' -key $CA_DIR/ca.key -out $CA_DIR/ca.crt}
+run_ok {cp $CA_DIR/ca.crt /mnt/usb-storage/}
+expect_equal [powers {$CA_DIR/ca.crt}] "X509v3 Basic Constraints: critical CA:TRUE X509v3 Key Usage: critical Certificate Sign, CRL Sign" "what the authority's certificate can do"
+expect_equal [last_day {$CA_DIR/ca.crt}] 2052-05-06 "the last day of the authority's certificate"
+expect_match [run_ok {openssl x509 -in $CA_DIR/ca.crt -noout -text}] {Signature Algorithm: ecdsa-with-SHA384.*NIST CURVE: P-384} "the key and the signature of the authority"
+
+# A server's certificate, which needs the names from the signer. openssl asks for the passphrase
+# before it finds what is missing, so the refused lines are given it.
+request www
+expect_match [run_ok {openssl req -in /mnt/usb-storage/www.csr -noout -text -verify}] {CA:TRUE} "what the request asks for"
+expect_refused {openssl ca -name server -batch -passin 'pass:a passphrase of 2 words' -in /mnt/usb-storage/www.csr} {server_extensions} "signing a server's certificate without SAN"
+# Without -name, there is no type of certificate to sign.
+expect_refused {openssl ca -batch -passin 'pass:a passphrase of 2 words' -in /mnt/usb-storage/www.csr} {policy} "signing without a type"
+run_answering {SAN=DNS:www.example.org,DNS:example.org openssl ca -name server -notext -in /mnt/usb-storage/www.csr -out /mnt/usb-storage/www.crt}
+expect_equal [powers /mnt/usb-storage/www.crt] "X509v3 Basic Constraints: critical CA:FALSE X509v3 Key Usage: critical Digital Signature X509v3 Extended Key Usage: TLS Web Server Authentication X509v3 Subject Alternative Name: DNS:www.example.org, DNS:example.org" "what the server's certificate can do"
+run_ok {! openssl x509 -in /mnt/usb-storage/www.crt -noout -text | grep -q asked}
+expect_equal [last_day /mnt/usb-storage/www.crt] 2033-06-07 "the last day of the server's certificate"
+run_ok {openssl verify -x509_strict -purpose sslserver -CAfile $CA_DIR/ca.crt /mnt/usb-storage/www.crt}
+
+request client
+run_answering {openssl ca -name client -notext -in /mnt/usb-storage/client.csr -out /mnt/usb-storage/client.crt}
+expect_equal [powers /mnt/usb-storage/client.crt] "X509v3 Basic Constraints: critical CA:FALSE X509v3 Key Usage: critical Digital Signature X509v3 Extended Key Usage: TLS Web Client Authentication" "what the client's certificate can do"
+expect_equal [last_day /mnt/usb-storage/client.crt] 2033-06-07 "the last day of the client's certificate"
+run_ok {openssl verify -x509_strict -purpose sslclient -CAfile $CA_DIR/ca.crt /mnt/usb-storage/client.crt}
+
+request issuing
+run_answering {openssl ca -name intermediate -notext -in /mnt/usb-storage/issuing.csr -out /mnt/usb-storage/issuing.crt}
+expect_equal [powers /mnt/usb-storage/issuing.crt] "X509v3 Basic Constraints: critical CA:TRUE, pathlen:0 X509v3 Key Usage: critical Certificate Sign, CRL Sign" "what the intermediate authority's certificate can do"
+expect_equal [last_day /mnt/usb-storage/issuing.crt] 2037-05-06 "the last day of the intermediate authority's certificate"
+run_ok {openssl verify -x509_strict -CAfile $CA_DIR/ca.crt /mnt/usb-storage/issuing.crt}
+expect_equal [run_ok {ls $CA_DIR/certs | wc -l}] 3 "the copies of the certificates signed"
+
+# The server's certificate is revoked, and the list says so for 180 days.
+run_ok {serial=$(openssl x509 -in /mnt/usb-storage/www.crt -noout -serial | cut -d= -f2)}
+run_answering {openssl ca -revoke $CA_DIR/certs/$serial.pem}
+run_answering {openssl ca -gencrl -out /mnt/usb-storage/ca.crl}
+expect_equal [run_ok {openssl crl -in /mnt/usb-storage/ca.crl -noout -nextupdate -dateopt iso_8601 | cut -c12-21}] 2032-11-02 "the day the revocation list expires"
+expect_match [run_ok {openssl verify -crl_check -CAfile $CA_DIR/ca.crt -CRLfile /mnt/usb-storage/ca.crl /mnt/usb-storage/www.crt 2>&1} 2] {certificate revoked} "the revoked certificate"
+run_ok {openssl verify -crl_check -CAfile $CA_DIR/ca.crt -CRLfile /mnt/usb-storage/ca.crl /mnt/usb-storage/client.crt}
+
+#===[ The SSH authority ]===
+
+run_ok {mkdir -p $CA_DIR}
+run_answering {ssh-keygen -t ed25519 -a 100 -C 'Example SSH CA' -f $CA_DIR/ssh_ca}
+run_ok {cp $CA_DIR/ssh_ca.pub /mnt/usb-storage/}
+run_ok {ssh-keygen -q -t ed25519 -N '' -f /tmp/id_ed25519 && cp /tmp/id_ed25519.pub /mnt/usb-storage/}
+run_ok {ssh-keygen -q -t ed25519 -N '' -f /tmp/ssh_host_ed25519_key && cp /tmp/ssh_host_ed25519_key.pub /mnt/usb-storage/}
+run_answering {ssh-keygen -s $CA_DIR/ssh_ca -I alice -n alice -V +52w /mnt/usb-storage/id_ed25519.pub}
+run_answering {ssh-keygen -s $CA_DIR/ssh_ca -I www -h -n www.example.org -V +52w /mnt/usb-storage/ssh_host_ed25519_key.pub}
+set user [run_ok {ssh-keygen -L -f /mnt/usb-storage/id_ed25519-cert.pub}]
+expect_match $user {Type: ssh-ed25519-cert-v01@openssh.com user certificate} "the type of the user's certificate"
+expect_match $user {Key ID: "alice"\s+Serial: 0\s+Valid: from 2032-05-0\S+ to 2033-05-0\S+\s+Principals:\s+alice\s} "who the user's certificate is for, and when"
+expect_match [run_ok {ssh-keygen -L -f /mnt/usb-storage/ssh_host_ed25519_key-cert.pub}] {host certificate.*Principals:\s+www\.example\.org\s} "the host's certificate"
+
+run_ok {cp /mnt/usb-storage/id_ed25519-cert.pub $CA_DIR/alice-cert.pub}
+run_ok {ssh-keygen -k -f $CA_DIR/revoked.krl -s $CA_DIR/ssh_ca.pub $CA_DIR/alice-cert.pub}
+expect_match [run_ok {ssh-keygen -Q -f $CA_DIR/revoked.krl $CA_DIR/alice-cert.pub} 1] {REVOKED} "the revoked SSH certificate"
+run_ok {cp /mnt/usb-storage/ssh_host_ed25519_key-cert.pub $CA_DIR/www-cert.pub}
+run_ok {ssh-keygen -k -u -f $CA_DIR/revoked.krl -s $CA_DIR/ssh_ca.pub $CA_DIR/www-cert.pub}
+run_ok {! ssh-keygen -Q -f $CA_DIR/revoked.krl $CA_DIR/alice-cert.pub $CA_DIR/www-cert.pub > /tmp/revoked}
+expect_equal [run_ok {grep -c REVOKED /tmp/revoked}] 2 "the certificates on the list that was added to"
+run_ok {unset CA_DIR serial; rm /tmp/revoked /tmp/*.key /tmp/id_ed25519* /tmp/ssh_host_ed25519_key*}
+logout

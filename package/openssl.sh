@@ -54,9 +54,14 @@ install() {
             case ${man:-no} in
                 yes)
                     make DESTDIR=$package_install_dir MANSUFFIX=ssl install_man_docs
-                    # The pages of the programs that were left out.
+                    # The pages of the programs that were left out: all of them without `apps`, and
+                    # without `ssldirs` those of the scripts that install with the directories.
+                    local pages=$package_install_dir$prefix/share/man/man1
                     case " ${disable:-} " in
-                        *" apps "*) rm -rf $package_install_dir$prefix/share/man/man1 ;;
+                        *" apps "*) rm -rf $pages ;;
+                    esac
+                    case ${ssldirs:-yes} in
+                        no) rm -f $pages/CA.pl.1ssl $pages/tsget.1ssl ;;
                     esac
                     ;;
             esac

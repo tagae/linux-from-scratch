@@ -1,9 +1,9 @@
-.Dd November 28, 2026
+.Dd November 29, 2026
 .Dt PI0-PGP 7
 .Os
 .Sh NAME
 .Nm pi0-pgp
-.Nd air-gapped system for private work on OpenPGP keys and USB storage
+.Nd air-gapped system for private work on OpenPGP keys, certificates and USB storage
 .Sh DESCRIPTION
 The SD card of this Raspberry Pi Zero is read-only: whatever is not written to
 a USB device or a security key is in memory, which never swaps, and is gone
@@ -314,6 +314,157 @@ terminal is:
 export GPG_TTY=$(tty)
 echo hi | gpg --clearsign
 .Ed
+.Ss A certificate authority
+.Xr openssl 1
+signs X.509 certificates, such as those of web servers, and
+.Xr ssh-keygen 1
+signs SSH certificates.
+The Pi keeps nothing, so the authority is the folder
+.Pa ca
+of the KEYS stick: its keys, encrypted with their passphrases, and its records.
+Keep a copy of the folder on another stick, as without it the authority is lost.
+.Pp
+Set the clock before you make keys or sign, as certificates take their dates
+from it, as in step 2 of
+.Sx Making an OpenPGP key .
+Before you make keys, add the randomness of a YubiKey, if you have one, as in
+step 3.
+.Pp
+The commands for the authority find its folder in CA_DIR, so set it first.
+An authority kept elsewhere, such as an intermediate one on a stick of its own,
+has its folder there.
+.Bd -literal -offset indent
+export CA_DIR=/mnt/keys/ca
+.Ed
+.Ss Making an X.509 authority
+.Bl -enum -width 2n
+.It
+Make the folder and its records.
+The second mkdir fails if the folder holds an X.509 authority already, which the
+next steps would overwrite: stop then.
+.Bd -literal
+mkdir -p $CA_DIR
+mkdir $CA_DIR/certs
+touch $CA_DIR/index.txt
+echo 01 > $CA_DIR/crlnumber
+.Ed
+.It
+Make the authority's key, an ECDSA key on the curve P-384.
+openssl asks twice for the passphrase that encrypts it.
+.Bd -literal
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 |
+    openssl pkcs8 -topk8 -scrypt -scrypt_p 5 -out $CA_DIR/ca.key
+.Ed
+.It
+Make the authority's certificate, which lasts 20 years, with the names of your
+own organisation and authority, and copy it to another stick, for whoever is to
+trust it:
+.Bd -literal
+openssl req -x509 -new -days 7305 \e
+    -subj '/O=Example/CN=Example Root CA' \e
+    -key $CA_DIR/ca.key -out $CA_DIR/ca.crt
+cp $CA_DIR/ca.crt /mnt/usb-storage/
+.Ed
+.El
+.Ss Signing certificates
+A request for a certificate, or CSR, comes on a stick, here as
+.Pa /mnt/usb-storage/www.csr .
+Read it first.
+A certificate takes the request's public key and its subject, the name,
+organisation and place, and nothing else of it.
+.Bd -literal -offset indent
+openssl req -in /mnt/usb-storage/www.csr -noout -text -verify
+.Ed
+.Pp
+Sign it with
+.Fl name
+and its type: server, client or intermediate.
+For a server, SAN gives the names that the certificate is for, which are yours
+to check:
+.Bd -literal -offset indent
+SAN=DNS:www.example.org,DNS:example.org openssl ca \e
+    -name server -notext -in /mnt/usb-storage/www.csr \e
+    -out /mnt/usb-storage/www.crt
+.Ed
+.Pp
+openssl asks for the passphrase of the authority's key, shows the certificate,
+and asks twice to confirm.
+It refuses to sign a server's without SAN.
+Server and client certificates last 397 days, and an intermediate authority's 5
+years, which
+.Fl days
+changes.
+An intermediate authority signs certificates, but no further authorities.
+.Pa /etc/ssl/openssl.cnf
+says what each type holds.
+Give the certificate, and
+.Pa ca.crt ,
+to whoever asked for it.
+.Ss Revoking certificates
+.Pa index.txt
+in the authority's folder lists what it signed, with serial numbers and
+subjects, and
+.Pa certs
+holds a copy of each, named after its serial number.
+Revoke one with that number in place of SERIAL:
+.Bd -literal -offset indent
+cat $CA_DIR/index.txt
+openssl ca -revoke $CA_DIR/certs/SERIAL.pem
+.Ed
+.Pp
+Then make the revocation list, and give it to whoever checks the certificates:
+.Bd -literal -offset indent
+openssl ca -gencrl -out /mnt/usb-storage/ca.crl
+.Ed
+.Pp
+The list expires after 180 days, and programs that check it then reject every
+certificate of the authority.
+Make a new one before that, whether or not you have revoked any.
+.Ss SSH certificates
+The authority signs the SSH keys of users and hosts with a key of its own.
+Make it once; ssh-keygen asks twice for its passphrase.
+Its public key, copied to another stick, is what SSH servers trust to sign the
+keys of users
+.Pq Cm TrustedUserCAKeys No in sshd_config ,
+and clients the keys of hosts.
+.Bd -literal -offset indent
+mkdir -p $CA_DIR
+ssh-keygen -t ed25519 -a 100 -C 'Example SSH CA' -f $CA_DIR/ssh_ca
+cp $CA_DIR/ssh_ca.pub /mnt/usb-storage/
+.Ed
+.Pp
+These sign a user's key, for the account alice, and a host's, for
+www.example.org, for 52 weeks, and write each certificate next to its key, as
+NAME-cert.pub:
+.Bd -literal -offset indent
+ssh-keygen -s $CA_DIR/ssh_ca -I alice -n alice -V +52w \e
+    /mnt/usb-storage/id_ed25519.pub
+ssh-keygen -s $CA_DIR/ssh_ca -I www -h -n www.example.org -V +52w \e
+    /mnt/usb-storage/ssh_host_ed25519_key.pub
+.Ed
+.Pp
+.Fl n
+names the accounts or hosts that the certificate is for, which are yours to
+check, and
+.Fl I
+names it in the logs of servers.
+This shows a certificate:
+.Bd -literal -offset indent
+ssh-keygen -L -f /mnt/usb-storage/id_ed25519-cert.pub
+.Ed
+.Pp
+Revoking a certificate takes a copy of it, so keep one of each.
+These put one on a revocation list, which SSH servers read
+.Pq Cm RevokedKeys No in sshd_config :
+.Bd -literal -offset indent
+cp /mnt/usb-storage/id_ed25519-cert.pub $CA_DIR/alice-cert.pub
+ssh-keygen -k -f $CA_DIR/revoked.krl -s $CA_DIR/ssh_ca.pub \e
+    $CA_DIR/alice-cert.pub
+.Ed
+.Pp
+To add to a list that exists, which ssh-keygen otherwise replaces, give
+.Fl u
+too.
 .Ss Several shells on the console
 .Ic tmux
 gives each shell a window or a pane of its own.
@@ -349,6 +500,10 @@ at the other end of the console, which hold what the session showed.
 .Xr gpg 1 ,
 .Xr gpg-connect-agent 1 ,
 .Xr gpgconf 1 ,
+.Xr openssl 1 ,
+.Xr openssl-ca 1 ,
+.Xr openssl-req 1 ,
+.Xr ssh-keygen 1 ,
 .Xr systemctl 1 ,
 .Xr timedatectl 1 ,
 .Xr tmux 1 ,

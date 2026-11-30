@@ -1,0 +1,39 @@
+The notices of the sources in the public domain, as each file has it:
+
+rijndael.c, rijndael.h:
+This code is hereby placed in the public domain.
+
+chacha.c, chacha.h, openbsd-compat/chacha_private.h:
+Public domain.
+
+poly1305.c, poly1305.h:
+Public Domain poly1305 from Andrew Moon
+
+sntrup761.c:
+Public Domain, Authors:
+- Daniel J. Bernstein
+- Chitchanok Chuengsatiansup
+- Tanja Lange
+- Christine van Vredendaal
+
+smult_curve25519_ref.c:
+Public domain.
+Derived from public domain code by D. J. Bernstein.
+
+crypto_api.h:
+Placed in the public domain.
+
+openbsd-compat/charclass.h:
+Public domain, 2008, Todd C. Miller <Todd.Miller@courtesan.com>
+
+openbsd-compat/md5.c, openbsd-compat/md5.h:
+This code is in the public domain; do with it what you wish.
+
+openbsd-compat/sha1.c, openbsd-compat/sha1.h:
+100% Public Domain
+
+openbsd-compat/explicit_bzero.c:
+Public domain.
+
+openbsd-compat/bsd-getpagesize.c, openbsd-compat/kludge-fd_set.c:
+Placed in the public domain.

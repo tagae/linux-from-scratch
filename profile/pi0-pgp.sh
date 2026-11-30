@@ -1,7 +1,7 @@
 # A Raspberry Pi Zero as an air-gapped computer for private, sensitive work (profile/pi0-pgp.md):
-# OpenPGP keys and YubiKeys, and USB sticks and drives. There is no network, no key server, and no
-# X.509; the system keeps nothing across boots; and what goes in or out of it goes over USB or the
-# serial console.
+# OpenPGP keys and YubiKeys, certificate authorities, and USB sticks and drives. There is no network
+# and no key server; the system keeps nothing across boots; and what goes in or out of it goes over
+# USB or the serial console.
 #
 # The key's smart card interface is reached through pcscd (pcsc-lite with the CCID driver), started
 # by systemd when a program connects to it, and its FIDO2 and OTP interfaces through hidraw.
@@ -157,13 +157,20 @@ lfs_system_install texinfo
 lfs_system_install man-pages
 
 (
-    # Only libcrypto is wanted, which libfido2 and cryptography link: not the openssl program or the
-    # legacy provider, nor the directories for certificates and configuration. The manual pages are
-    # the library's.
-    disable="apps legacy" ssldirs=no
+    # libcrypto, which libfido2, cryptography and ssh-keygen link, and the openssl program, which
+    # runs the certificate authority (below): not the legacy provider, nor the directories for
+    # certificates and configuration, whose openssl.cnf is the profile's.
+    disable=legacy ssldirs=no
     lfs_system_install openssl
     lfs_sysroot_install openssl#dev
 )
+
+#===[ Certificate authority ]===
+
+# The openssl program (above) runs an X.509 authority, as etc/ssl/openssl.cnf of the profile
+# configures it, and OpenSSH's ssh-keygen, which links libcrypto, signs SSH certificates.
+# pi0-pgp(7) has the steps.
+lfs_system_install openssh
 
 #===[ FIDO2 security keys ]===
 

@@ -11,11 +11,11 @@ that boots on a Raspberry Pi Zero or in QEMU, with an SPDX bill of materials.
 
 A system is one shell file, its *profile*. Three come with the framework:
 
-| Profile        | Runs on                   | What it is                     |
-|----------------|---------------------------|--------------------------------|
-| [virt-busybox] | QEMU                      | BusyBox on musl                |
-| [virt]         | QEMU                      | systemd on glibc, minimal      |
-| [pi0-pgp]      | Raspberry Pi Zero (ARMv6) | Air-gapped OpenPGP workstation |
+| Profile        | Runs on                   | What it is                       |
+|----------------|---------------------------|----------------------------------|
+| [virt-busybox] | QEMU                      | BusyBox on musl                  |
+| [virt]         | QEMU                      | systemd on glibc, minimal        |
+| [pi0-pgp]      | Raspberry Pi Zero (ARMv6) | Air-gapped keys and certificates |
 
 QEMU runs the `virt` profiles with the host's architecture, aarch64 or x86_64. `virt` is the
 default.

@@ -6,6 +6,8 @@ expect_match [run_ok {man ls | head -n 3}] {LS\(1\)} "the page of ls"
 expect_match [run_ok {man -w gpg}] {/gpg\.1$} "the file of the page of gpg"
 expect_match [run_ok {man -w sfdisk}] {/sfdisk\.8$} "the file of the page of sfdisk"
 expect_match [run_ok {man -w mkfs.ext4}] {/mke2fs\.8$} "the file of the page of mkfs.ext4"
+expect_match [run_ok {man -w openssl-ca}] {/openssl-ca\.1ssl$} "the file of the page of openssl ca"
+expect_match [run_ok {man -w ssh-keygen}] {/ssh-keygen\.1$} "the file of the page of ssh-keygen"
 expect_match [run_ok {whatis ls}] {ls\(1\) - list directory contents} "whatis"
 expect_match [run_ok {apropos pcscd}] {pcscd\(8\) - PC/SC Smart Card Daemon} "apropos"
 expect_match [run_ok {cat /etc/motd}] {man pi0-pgp$} "the page that the message of the day names"
@@ -19,5 +21,5 @@ expect_equal [run_ok {for f in /usr/bin/* /usr/sbin/*; do n=${f##*/}; set -- /us
 # The Linux man-pages are indexed, those of the files of /etc and of the subsections among them.
 expect_equal [run_ok {for p in 2:open 3:malloc 3type:size_t 4:null 5:group 5:hosts 5:shells 5:issue 5:motd 5:rpc 7:signal 8:ldconfig; do man -w -s "${p%:*}" "${p#*:}" > /dev/null || echo "$p"; done}] "" "the pages that are missing"
 # A program that the system lacks has no page either.
-expect_equal [run_ok {for n in bashbug dirmngr gawkbug gpgsm iconv pcsc-spy systemd-inhibit tic zic; do set -- /usr/share/man/man[18]/"$n".[18]*; [ ! -e "$1" ] || printf '%s ' "$n"; done}] "" "the pages of programs that the system lacks"
+expect_equal [run_ok {for n in CA.pl bashbug dirmngr gawkbug gpgsm iconv pcsc-spy systemd-inhibit tic tsget zic; do set -- /usr/share/man/man[18]/"$n".[18]*; [ ! -e "$1" ] || printf '%s ' "$n"; done}] "" "the pages of programs that the system lacks"
 logout

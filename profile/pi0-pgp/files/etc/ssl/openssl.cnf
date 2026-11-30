@@ -1,0 +1,100 @@
+# The configuration of the openssl program, for the certificate authority of pi0-pgp(7), which
+# `openssl req` makes and `openssl ca` runs. One directory holds one authority: its key (ca.key) and certificate (ca.crt), the
+# certificates that it signed (certs/), their database (index.txt) and the number of its next
+# revocation list (crlnumber). It is the one that CA_DIR names in the environment, or else the
+# folder `ca` of the KEYS stick.
+CA_DIR = /mnt/keys/ca
+# The names that a server certificate is for (DNS:www.example.org), from SAN in the environment:
+# without them, signing one fails.
+SAN =
+
+# openssl takes from here the settings that a section lacks.
+database = ${ENV::CA_DIR}/index.txt
+new_certs_dir = ${ENV::CA_DIR}/certs
+certificate = ${ENV::CA_DIR}/ca.crt
+private_key = ${ENV::CA_DIR}/ca.key
+crlnumber = ${ENV::CA_DIR}/crlnumber
+default_md = sha384
+# Random serial numbers, which need no file to count them.
+rand_serial = yes
+# A subject can be certified again, to renew its certificate before it expires.
+unique_subject = no
+default_crl_days = 180
+crl_extensions = crl_extensions
+# Of a request, only its public key and the parts of its subject that the policy names go into a
+# certificate: the extensions that it asks for are dropped.
+copy_extensions = none
+
+[ca]
+# What revocations and revocation lists use. A certificate is signed with the section of its type
+# (-name server), as only those have the policy that signing needs.
+default_ca = authority
+
+[authority]
+
+#===[ Types of certificate ]===
+
+[intermediate]
+x509_extensions = intermediate_extensions
+default_days = 1826
+policy = subject
+
+[server]
+x509_extensions = server_extensions
+default_days = 397
+policy = subject
+
+[client]
+x509_extensions = client_extensions
+default_days = 397
+policy = subject
+
+[subject]
+countryName = optional
+stateOrProvinceName = optional
+localityName = optional
+organizationName = optional
+organizationalUnitName = optional
+commonName = supplied
+
+#===[ The authority's own certificate ]===
+
+# `openssl req -x509`, which takes its days from -days (7305 are 20 years).
+[req]
+distinguished_name = req_subject
+x509_extensions = root_extensions
+utf8 = yes
+
+[req_subject]
+
+#===[ Extensions ]===
+
+[root_extensions]
+basicConstraints = critical, CA:true
+keyUsage = critical, keyCertSign, cRLSign
+subjectKeyIdentifier = hash
+
+[intermediate_extensions]
+# It signs certificates, but no further authorities.
+basicConstraints = critical, CA:true, pathlen:0
+keyUsage = critical, keyCertSign, cRLSign
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid:always
+
+[server_extensions]
+basicConstraints = critical, CA:false
+keyUsage = critical, digitalSignature
+extendedKeyUsage = serverAuth
+subjectAltName = ${ENV::SAN}
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid:always
+
+[client_extensions]
+basicConstraints = critical, CA:false
+keyUsage = critical, digitalSignature
+extendedKeyUsage = clientAuth
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid:always
+
+[crl_extensions]
+authorityKeyIdentifier = keyid:always
