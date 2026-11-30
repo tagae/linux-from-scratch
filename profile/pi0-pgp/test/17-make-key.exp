@@ -1,7 +1,7 @@
 # The key procedure of the page of the system, pi0-pgp(7), typed as it gives it: a key made in
-# memory, whose passphrase pinentry asks for on the console, and written to the stick. QEMU has no
-# YubiKey to add randomness to the Pi's, so the first command answers ERR, and there is nothing to
-# wait for.
+# memory, whose passphrase pinentry asks for on the console, and written to the stick, with its
+# copy for paper. QEMU has no YubiKey to add randomness to the Pi's, so the first command answers
+# ERR, and there is nothing to wait for.
 
 # Runs a line as run_ok does, typing the passphrase at each of pinentry's prompts for it.
 proc run_asking {line passphrase} {
@@ -44,6 +44,11 @@ run_ok {backup=/mnt/keys/test@example.org}
 run_asking {gpg -a --export-secret-keys $fpr > $backup-secret.asc} $passphrase
 run_ok {gpg -a --export $fpr > $backup-public.asc}
 run_ok {cp ~/.gnupg/openpgp-revocs.d/$fpr.rev $backup-revoke.asc}
+# The copy for paper, made from the secret key on the stick, with no passphrase.
+run_ok {gpg --dearmor < $backup-secret.asc | paperkey -o $backup-paper.txt}
+run_ok {gpg --dearmor < $backup-secret.asc | paperkey --output-type raw | base64 -w 0 | qrencode -t SVG -l M -o $backup-paper.svg}
+run_ok {grep -q "Secret portions of key $fpr" $backup-paper.txt}
+run_ok {grep -q '<svg' $backup-paper.svg}
 run_ok {sync; gpgconf --kill gpg-agent}
 run_ok {[ -s $backup-secret.asc ] && [ -s $backup-public.asc ] && [ -s $backup-revoke.asc ]}
 expect_equal [run_ok {gpg --list-packets $backup-secret.asc | grep -c 'protect count: 65011712'}] 4 "the keys on the stick with the most iterations"

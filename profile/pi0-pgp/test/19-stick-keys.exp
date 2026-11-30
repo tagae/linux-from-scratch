@@ -1,4 +1,5 @@
-# After the restart, the keys are gone from memory, and are on the stick, whose secret key works.
+# After the restart, the keys are gone from memory, and are on the stick, whose secret key works, as
+# does the one that the copy on paper and the public key rebuild.
 
 login user
 run_ok {gpg --list-secret-keys test@example.org} 2
@@ -8,4 +9,18 @@ expect_match [run_ok {head -n 1 /mnt/keys/test@example.org-secret.asc}] {BEGIN P
 # the machine.
 run_ok {printf '%s\n' 'a passphrase of 2 words' | gpg --batch --pinentry-mode loopback --passphrase-fd 0 --ignore-time-conflict --import /mnt/keys/test@example.org-secret.asc}
 expect_match [run_ok {gpg --list-secret-keys test@example.org}] {test@example\.org} "the key imported from the stick"
+# The text of the copy, typed again, with a mistake on a line and without. QEMU cannot scan the QR
+# code: its text, made as the code's was, rebuilds the same key.
+run_ok {gpg --dearmor < /mnt/keys/test@example.org-public.asc > /tmp/public.gpg}
+run_ok {cp /mnt/keys/test@example.org-paper.txt /tmp/paper.txt}
+run_ok {sed '/^ *3: /{s/: FF/: 00/;t;s/: ../: FF/}' /tmp/paper.txt > /tmp/mistyped.txt}
+expect_match [run_ok {paperkey --pubring /tmp/public.gpg --secrets /tmp/mistyped.txt -o /tmp/mistyped.gpg 2>&1} 1] {CRC on line 3 does not match} "the line typed wrong"
+run_ok {mkdir -m 700 /tmp/paper-home}
+run_ok {paperkey --pubring /tmp/public.gpg --secrets /tmp/paper.txt | GNUPGHOME=/tmp/paper-home gpg --batch --pinentry-mode loopback --passphrase 'a passphrase of 2 words' --ignore-time-conflict --import}
+expect_equal [run_ok {GNUPGHOME=/tmp/paper-home gpg --list-secret-keys --with-colons 2> /dev/null | grep -c '^ssb:'}] 3 "the subkeys rebuilt from paper"
+expect_match [run_ok {echo hi | GNUPGHOME=/tmp/paper-home gpg --batch --pinentry-mode loopback --passphrase 'a passphrase of 2 words' --ignore-time-conflict --ignore-valid-from --clearsign}] {BEGIN PGP SIGNATURE} "signing with the key rebuilt from paper"
+run_ok {gpg --dearmor < /mnt/keys/test@example.org-secret.asc | paperkey --output-type raw | base64 -w 0 > /tmp/scan.txt}
+run_ok {paperkey --pubring /tmp/public.gpg --secrets /tmp/paper.txt -o /tmp/from-text.gpg}
+run_ok {[ "$(base64 -d /tmp/scan.txt | paperkey --pubring /tmp/public.gpg | sha256sum)" = "$(sha256sum < /tmp/from-text.gpg)" ]}
+run_ok {GNUPGHOME=/tmp/paper-home gpgconf --kill all && rm -rf /tmp/paper-home /tmp/public.gpg /tmp/paper.txt /tmp/mistyped.* /tmp/scan.txt /tmp/from-text.gpg}
 logout

@@ -4,8 +4,8 @@ Air-gapped Privacy System for Raspberry Pi Zero
 A Raspberry Pi Zero Linux for private, sensitive work, on a computer that is on no network and keeps
 nothing of what is done on it. Its uses, the first of which names the profile:
 
-* making OpenPGP keys, keeping them on USB storage and moving their subkeys to a YubiKey, which
-  `ykman` also manages;
+* making OpenPGP keys, keeping them on USB storage and on paper, and moving their subkeys to a
+  YubiKey, which `ykman` also manages;
 * running a certificate authority kept on a USB stick, for X.509 and SSH certificates;
 * partitioning USB sticks and drives, making and checking FAT, ext4 and BTRFS file systems on them,
   moving files between them, and copying them whole.
@@ -36,7 +36,8 @@ and a device or a file system made to attack it can exploit a flaw in that code.
 The USB stick for the keys holds secret keys encrypted with passphrases, which are hashed to slow
 down guessing: as many times as OpenPGP can encode for OpenPGP keys, and with scrypt (X.509) or
 bcrypt (SSH) for the keys of certificate authorities. Whoever gets the stick has to guess the
-passphrases: choose long ones.
+passphrases: choose long ones. A copy of an OpenPGP key on paper is protected by the same
+passphrase.
 
 Beyond its reach are attacks on the hardware, such as probing or freezing the memory, or measuring
 its power and radiation; Broadcom's boot firmware, which nothing on the Pi Zero can check; and a
@@ -53,7 +54,9 @@ What You Need
   is on no network, or booted from a live system with its networking off.
 * To plug several USB devices into the Zero's one data port, an OTG adapter and a USB hub. A hard
   disk may draw more power than the Zero gives: it needs a powered hub, or a supply of its own.
-* For OpenPGP keys, a USB stick, and a YubiKey to take their subkeys.
+* For OpenPGP keys, a USB stick, and a YubiKey to take their subkeys. A copy on paper takes a
+  printer that a cable connects to a computer on no network, or a pen. To read its QR code back
+  with a Pi camera, the system has to be enhanced and rebuilt to support one.
 * For a certificate authority, a USB stick for it, and another to carry requests and certificates.
 
 

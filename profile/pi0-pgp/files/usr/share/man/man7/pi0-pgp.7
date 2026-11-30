@@ -1,4 +1,4 @@
-.Dd November 29, 2026
+.Dd November 30, 2026
 .Dt PI0-PGP 7
 .Os
 .Sh NAME
@@ -255,6 +255,50 @@ and import the secret key, whose passphrase gpg asks for:
 .Bd -literal -offset indent
 gpg --import /mnt/keys/you@example.org-secret.asc
 .Ed
+.Ss A copy of the key on paper
+.Xr paperkey 1
+takes the secret parts of a secret key, still encrypted with its passphrase, and
+writes them as text with checksums, short enough to type in again.
+.Xr qrencode 1
+makes a QR code of them.
+These make both from the secret key on the stick:
+.Bd -literal -offset indent
+backup=/mnt/keys/you@example.org
+gpg --dearmor < $backup-secret.asc |
+    paperkey -o $backup-paper.txt
+gpg --dearmor < $backup-secret.asc |
+    paperkey --output-type raw | base64 -w 0 |
+    qrencode -t SVG -l M -o $backup-paper.svg
+sync
+.Ed
+.Pp
+An RSA key is too long for one QR code: keep its text alone.
+.Pp
+Print the files from a computer that is on no network, on a printer that a cable
+connects to it, or copy the text by hand.
+Whoever gets the paper, like whoever gets the stick, has to guess the
+passphrase.
+Getting the key back takes the public key too, which is not secret: keep copies
+of it apart from the paper.
+.Ss Getting the key back from paper
+Set the clock as in step 2 of
+.Sx Making an OpenPGP key .
+Type the text on the console's computer, then paste it after the first command
+and end it with Ctrl-D.
+With the public key on the stick, the last command rebuilds the secret key and
+imports it; gpg asks for its passphrase:
+.Bd -literal -offset indent
+cat > /tmp/paper.txt
+gpg --dearmor < /mnt/keys/you@example.org-public.asc > /tmp/public.gpg
+paperkey --pubring /tmp/public.gpg --secrets /tmp/paper.txt |
+    gpg --import
+.Ed
+.Pp
+paperkey names a line that was typed wrong.
+.Pp
+Never scan the QR code with a phone.
+To scan it with a Pi camera, the system has to be enhanced and rebuilt to
+support one.
 .Ss Moving the subkeys to the YubiKey
 At the
 .Ql gpg>
@@ -495,6 +539,7 @@ and unplug the Pi.
 Then discard the log and the scrollback of the terminal program on the computer
 at the other end of the console, which hold what the session showed.
 .Sh SEE ALSO
+.Xr base64 1 ,
 .Xr date 1 ,
 .Xr dd 1 ,
 .Xr gpg 1 ,
@@ -503,6 +548,8 @@ at the other end of the console, which hold what the session showed.
 .Xr openssl 1 ,
 .Xr openssl-ca 1 ,
 .Xr openssl-req 1 ,
+.Xr paperkey 1 ,
+.Xr qrencode 1 ,
 .Xr ssh-keygen 1 ,
 .Xr systemctl 1 ,
 .Xr timedatectl 1 ,

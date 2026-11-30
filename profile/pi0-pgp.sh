@@ -218,6 +218,11 @@ lfs_sysroot_install libusb#dev
     )
 )
 
+# A copy of a secret key on paper: paperkey takes its secret parts alone, as text, and qrencode makes
+# a QR code of them. pi0-pgp(7) has the steps.
+lfs_system_install paperkey
+lfs_system_install qrencode
+
 #===[ USB storage ]===
 
 # util-linux's fdisk, sfdisk and cfdisk (above) partition sticks and drives. mkfs.fat, mkfs.ext4

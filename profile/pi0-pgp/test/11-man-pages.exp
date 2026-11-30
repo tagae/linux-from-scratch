@@ -8,6 +8,8 @@ expect_match [run_ok {man -w sfdisk}] {/sfdisk\.8$} "the file of the page of sfd
 expect_match [run_ok {man -w mkfs.ext4}] {/mke2fs\.8$} "the file of the page of mkfs.ext4"
 expect_match [run_ok {man -w openssl-ca}] {/openssl-ca\.1ssl$} "the file of the page of openssl ca"
 expect_match [run_ok {man -w ssh-keygen}] {/ssh-keygen\.1$} "the file of the page of ssh-keygen"
+expect_match [run_ok {man -w paperkey}] {/paperkey\.1$} "the file of the page of paperkey"
+expect_match [run_ok {man -w qrencode}] {/qrencode\.1$} "the file of the page of qrencode"
 expect_match [run_ok {whatis ls}] {ls\(1\) - list directory contents} "whatis"
 expect_match [run_ok {apropos pcscd}] {pcscd\(8\) - PC/SC Smart Card Daemon} "apropos"
 expect_match [run_ok {cat /etc/motd}] {man pi0-pgp$} "the page that the message of the day names"
