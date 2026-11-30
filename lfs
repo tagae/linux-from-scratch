@@ -129,6 +129,12 @@ readonly root_volume=1
 
 #===[ Command Execution ]===
 
+# The builds need Linux, as they run the programs that they build.
+case "${1:-} ${2:-}" in
+    "tools bootstrap"|"tools build"|"system build"|"image build")
+        [ "$(uname -s)" = Linux ] || bail "'$1 $2' needs a Linux host" ;;
+esac
+
 if [ "${1:-} ${2:-}" = "tools bootstrap" ]; then
     # The bootstrap builds the first tools with the host's toolchain, which takes precedence over
     # the tools being built.
