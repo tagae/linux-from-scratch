@@ -4,8 +4,8 @@ Image Software Bill of Materials
 **Status:** implemented in `lib/sbom.sh`, validated with `pyspdxtools`, scanned by Grype in CI
 (`.github/workflows/vulnerabilities.yaml`), and signed on request with `make sign`
 ([Signing](#signing)). The document names the upstream packages, with the CPEs and PyPI purls that
-scanners match ([What Scanners Find](#what-scanners-find)). It leaves out suppliers and the patches
-applied to the sources ([Choices for Later](#choices-for-later)).
+scanners match ([What Scanners Find](#what-scanners-find)), and the patches applied to their
+sources. It leaves out suppliers ([Choices for Later](#choices-for-later)).
 
 **Question:** how should each image get a Software Bill of Materials (SBOM), and can it be SPDX?
 
@@ -46,7 +46,11 @@ One document per image, `image/<profile>.spdx.json`, next to the image:
   source's file name), `checksums` (`package_source_hash`), `downloadLocation` (`package_source`),
   `licenseDeclared` and `licenseConcluded` (`package_license`), `description`, and `externalRefs`:
   purl and CPEs ([Identifiers](#identifiers)).
-- **Relationships:** the image `CONTAINS` each package.
+- **A package for each patch** applied to a source, which the recipe lists in `package_patches`
+  and the framework applies: its file's name, path in this tree (`packageFileName`) and digest.
+- **Relationships:** the image `CONTAINS` each package, and each patch is `PATCH_APPLIED` to the
+  package whose source it changes. Scanners do not read this: a vulnerability that a patch fixes
+  is reported all the same.
 - **Extracted licences:** the text of each `LicenseRef-*` (the Pi firmware's, the time zone
   database's), kept in the declaring package's files directory as `LicenseRef-<name>.txt`, as the
   source is not unpacked when the archive comes from a cache.
@@ -130,9 +134,9 @@ How It Is Produced
 
 1. **Record what goes in.** `lfs_system_install` appends each package to a list for the system,
    `$LFS_WORK_DIR/sbom/$LFS_PROFILE`, which the system build empties first. A line holds what the
-   recipe says: name, version, licence, source, source digest, CPEs and description. It is taken
-   when the package is installed, because only then does the recipe see the variables it was built
-   with (the package key, the Python version).
+   recipe says: name, version, licence, source, source digest, CPEs, patches with their digests
+   and description. It is taken when the package is installed, because only then does the recipe
+   see the variables it was built with (the package key, the Python version).
 2. **Write the document.** `lib/sbom.sh` writes it from that list, in plain shell, at the end of
    `./lfs image build`, which knows the image's digest. The SBOM goes into place before the image,
    which tells that both are complete.
@@ -302,11 +306,6 @@ Choices for Later
 
 - **Suppliers.** NTIA's minimum elements also ask for each component's supplier. A
   `package_supplier` (e.g. `Organization: GNU Project`), or `NOASSERTION` until then.
-- **Patches.** The patches applied to a source are files of the package, `package/<name>/*.patch`,
-  that `apply_patch` applies in a recipe's `prepare`, which does not run when the archive comes from
-  the cache, so nothing records them. They would need to be declared by the recipe (a list that
-  `prepare` applies and the SBOM reads), so that each becomes a package, with the digest of its
-  file, and a `PATCH_APPLIED` relationship to its source.
 - **Build tools.** The cross toolchain and the tools that built the system could be added with
   `BUILD_TOOL_OF` relationships. That makes the SBOM describe how the image was built, not only what
   it contains, which is most of what SPDX 3.0's build profile is for.

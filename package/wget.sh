@@ -3,10 +3,9 @@
 : ${package_source_hash:=sha256:766e48423e79359ea31e41db9e5c289675947a7fcf2efdcedb726ac9d0da3784}
 : ${package_description:=GNU non-interactive network downloader.}
 : ${package_license:=GPL-3.0-or-later}
+: ${package_patches:=no-sslv3.patch}
 
 prepare() {
-    apply_patch $package_files_dir/no-sslv3.patch
-
     $package_source_dir/configure \
         ${host:+--host=$host} \
         ${build:+--build=$build} \

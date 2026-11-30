@@ -6,10 +6,7 @@
 : ${package_source_hash:=sha256:98c7e6fded1938b972d0177b5d5e925d318be87f84ee9e4cad680656a8c29414}
 : ${package_description:=CA trust store generation script.}
 : ${package_license:=MIT OR GPL-3.0-only}
-
-prepare() {
-    apply_patch $package_files_dir/mktemp-without-t.patch
-}
+: ${package_patches:=mktemp-without-t.patch}
 
 install() {
     make -C $package_source_dir \

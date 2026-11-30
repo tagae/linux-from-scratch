@@ -5,16 +5,14 @@ readonly package_source=https://ftp.gnu.org/gnu/glibc/glibc-$package_version.tar
 readonly package_source_hash=sha256:37f600f2bef3c5e8300147059568b2a2e40a7ad6ccc65ce942556d49429cc667
 readonly package_description='GNU C Library.'
 readonly package_license='LGPL-2.1-or-later AND GPL-2.0-or-later'
+# Both patches come from the LFS book's patches, 13.1: the first moves what glibc keeps in /var/db
+# to where the FHS puts it, the second brings upstream's fixes of the release branch. The second is
+# for this release: a new glibc needs the book's own.
+readonly package_patches="glibc-fhs-1.patch glibc-$package_version-upstream_fixes-1.patch"
 
 prepare() {
     case $package_component in
         glibc)
-            # Both patches come from the LFS book's patches, 13.1: the first moves what glibc keeps
-            # in /var/db to where the FHS puts it, the second brings upstream's fixes of the release
-            # branch. The second is for this release: a new glibc needs the book's own.
-            apply_patch $package_files_dir/glibc-fhs-1.patch
-            apply_patch $package_files_dir/glibc-${package_version}-upstream_fixes-1.patch
-
             : ${prefix:=/usr}
             : ${nscd:=no}
 

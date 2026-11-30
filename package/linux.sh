@@ -17,6 +17,12 @@ case $platform in
         ;;
 esac
 
+# Overrides of the platform's board file, for a platform that has one: a host-only USB controller,
+# no SD write-protect switch, and the peripherals in the DMA ranges.
+if [ -n "${dev_tree_blob:-}" ]; then
+    : ${package_patches:=$(basename $dev_tree_blob .dtb).patch}
+fi
+
 # Where the kernel builds its image, whose name is also the make target for it.
 case $kernel_arch in
     arm)    kernel_image=arch/arm/boot/zImage ;;
@@ -28,13 +34,6 @@ esac
 prepare() {
     case $package_component in
         linux)
-            # Overrides of the platform's board file: a host-only USB controller, no SD
-            # write-protect switch, and the peripherals in the DMA ranges.
-            if [ -n "${dev_tree_blob:-}" ]; then
-                local board=${dev_tree_blob##*/}
-                apply_patch $package_files_dir/${board%.dtb}.patch
-            fi
-
             # A misspelled capability in a profile fails here, instead of configuring a kernel
             # without it.
             local capability

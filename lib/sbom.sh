@@ -4,8 +4,8 @@
 # An image gets an SPDX 2.3 document in JSON next to it, <image>.spdx.json. It names the upstream
 # packages that the image holds, each with its version, licence, and the URL and digest of the
 # source it was built from, and with the identifiers that vulnerability scanners match: its CPE, as
-# the NVD names it, and its package URL. docs/sbom-design.md has the reasoning, and the rules of the
-# identifiers.
+# the NVD names it, and its package URL. It also names the patches applied to each source, with
+# their digests. docs/sbom-design.md has the reasoning, and the rules of the identifiers.
 #
 # The system build lists the packages as it installs them (lfs_sbom_record_package), and the image
 # build writes the document from that list and the image's digest (lfs_sbom_document). A package
@@ -13,8 +13,9 @@
 # project's own files, which the image stands for: it is not in the document.
 #
 # A line of the list holds, separated by tabs: the package's recipe, and its name, version, licence,
-# source, source digest, CPEs and description. Only the description may be empty, as `read` drops an
-# empty field that is not the last; a package without a digest or a CPE has `none`.
+# source, source digest, CPEs, patches (each as file=algo:hexdigest) and description. Only the
+# description may be empty, as `read` drops an empty field that is not the last; a package without a
+# digest, a CPE or a patch has `none`.
 
 readonly sbom_pypi_sources=https://files.pythonhosted.org/packages/source
 
@@ -49,10 +50,15 @@ lfs_sbom_record_package() (
             ;;
     esac
     [ "$cpes" = none ] || version=$(echo "${cpes%% *}" | cut -d: -f4)
-    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+    local file digest patches=
+    for file in ${package_patches:-}; do
+        digest=$(sha256sum < $package_files_dir/$file | cut -d' ' -f1)
+        patches="$patches${patches:+ }$file=sha256:$digest"
+    done
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
         "$package_name" "$name" "$version" "$package_license" \
-        "$package_source" "${package_source_hash:-none}" "$cpes" "${package_description:-}" \
-        >> $(_sbom_packages_file)
+        "$package_source" "${package_source_hash:-none}" "$cpes" "${patches:-none}" \
+        "${package_description:-}" >> $(_sbom_packages_file)
 )
 
 # Prints the CPE that the package of the sourced recipe has by default, part:vendor:product:version,
@@ -79,8 +85,8 @@ lfs_sbom_document() {
     local name=$1 digest=$2
     local packages=$(_sbom_packages_file)
     local tab=$(printf '\t')
-    local recipe package version license source source_hash cpes description
-    local id refs ref seen=
+    local recipe package version license source source_hash cpes patches description
+    local id patch patch_id refs ref seen= applied=
 
     [ -s $packages ] || bail "No list of packages at $packages: build the system again"
 
@@ -98,13 +104,21 @@ lfs_sbom_document() {
   "packages": [
 EOF
     _sbom_image_package "$name" "$digest"
-    while IFS=$tab read -r recipe package version license source source_hash cpes description; do
+    while IFS=$tab read -r recipe package version license source source_hash cpes patches \
+        description; do
         id=$(_sbom_package_id "$package" "$version")
         case " $seen " in *" $id "*) continue ;; esac
         seen="$seen $id"
         printf ',\n'
         _sbom_package "$id" "$package" "$version" "$license" "$source" "$source_hash" "$cpes" \
             "$description"
+        [ "$patches" != none ] || continue
+        for patch in $patches; do
+            patch_id=$(_sbom_patch_id "$recipe" "${patch%%=*}")
+            printf ',\n'
+            _sbom_patch "$patch_id" "$recipe" "${patch%%=*}" "${patch#*=}"
+            applied="$applied $patch_id=$id"
+        done
     done < $packages
 
     printf '\n  ],\n  "relationships": [\n'
@@ -113,6 +127,11 @@ EOF
     for id in $seen; do
         printf ',\n    { "spdxElementId": "SPDXRef-Image", "relationshipType": "CONTAINS", '
         printf '"relatedSpdxElement": "%s" }' "$id"
+    done
+    for patch in $applied; do
+        printf ',\n    { "spdxElementId": "%s", "relationshipType": "PATCH_APPLIED", ' \
+            "${patch%%=*}"
+        printf '"relatedSpdxElement": "%s" }' "${patch#*=}"
     done
     printf '\n  ]'
 
@@ -190,6 +209,25 @@ EOF
     printf '      }]\n    }'
 }
 
+# Prints a patch applied to the source of a package, a file of the recipe's directory of this
+# project, which the document names by its path in the tree.
+_sbom_patch() {
+    cat <<EOF
+    {
+      "SPDXID": "$1",
+      "name": $(_sbom_string "$3"),
+      "packageFileName": $(_sbom_string "package/$2/$3"),
+      $(_sbom_checksums "$4")
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "FILE"
+    }
+EOF
+}
+
 # Prints a `<LicenseRef> <recipe>` line for each LicenseRef of the packages' licences, once.
 _sbom_license_refs() {
     local tab=$(printf '\t')
@@ -208,6 +246,11 @@ _sbom_license_refs() {
 # Prints the identifier of a package in the document: letters, digits, dots and hyphens.
 _sbom_package_id() {
     echo SPDXRef-Package-$(printf '%s' "$1-$2" | tr -c 'A-Za-z0-9.-' '-')
+}
+
+# Prints the identifier of a patch of a recipe in the document, as that of a package.
+_sbom_patch_id() {
+    echo SPDXRef-Patch-$(printf '%s' "$1-$2" | tr -c 'A-Za-z0-9.-' '-')
 }
 
 # Prints the package URL of a package: a PyPI one for a package from PyPI, else of type `generic`,

@@ -3,6 +3,9 @@
 : ${package_source_hash:=sha256:de414a57119abef52784d8993e341d53aed635fc2b05c2607d9f98a2c5b72032}
 : ${package_description:=Python programming language.}
 : ${package_license:=Python-2.0.1}
+# OpenSSL 4 support, from the LFS book's patches, 13.1, which names it for the Python of the book,
+# 3.14.7. It is several patches in a row and applies, with offsets, to the later releases of 3.14.
+: ${package_patches:=Python-3.14.7-openssl_4-1.patch}
 
 package_source_dir=$source_dir/Python-$package_version
 
@@ -14,11 +17,6 @@ prepare() {
             : ${shared:=yes}
             : ${optimizations:=no} ${ensurepip:=no} ${test_modules:=no}
             : ${static_libpython:=no}
-
-            # OpenSSL 4 support, from the LFS book's patches, 13.1, which names it for the Python of
-            # the book, 3.14.7. It is several patches in a row and applies, with offsets, to the
-            # later releases of 3.14.
-            apply_patch $package_files_dir/Python-3.14.7-openssl_4-1.patch
 
             # When cross-compiling, configure cannot look at the platform's device files: it has
             # /dev/ptmx, and /dev/ptc belongs to AIX. Nor can it tell whether getaddrinfo works,

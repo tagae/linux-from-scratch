@@ -54,7 +54,7 @@ Paths are from the repo root; `B=.claude/skills/lfs-build-iteration/scripts`.
   overridden from `package/system-files`; change it in that package.
 - Sources (`work/<profile>/source`, `work/tools/source`) and `work/` build directories persist: meson reconfigures a configured directory with its OLD options
   and compilers (the meson recipes wipe theirs in `prepare`). A source whose `.patched-*` stamp does not match
-  its patch file is unpacked afresh, and the package's build directories go with it.
+  its patch file, or its recipe's `package_patches`, is unpacked afresh, and the package's build directories go with it.
 - The kernel `.config` is regenerated from `allnoconfig` + layers and capabilities at every `prepare`; allnoconfig drops options
   that default to y (KUSER_HELPERS, COMPAT_32BIT_TIME, ...): set them, then confirm with `$B/kernel-config KEY
   OPTION...` (the resolved lines, from the volume).

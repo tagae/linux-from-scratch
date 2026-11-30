@@ -279,7 +279,8 @@ Where Code Goes
   use for, with their options and the category's reasons. `base.config` has the options that every
   system gets.
 * **A change to an upstream source file** (a device tree included): a patch in `package/<name>/`,
-  applied by `apply_patch` in `prepare`; a recipe never edits a source file with `sed` or `cat >>`.
+  listed in the recipe's `package_patches`, which the framework applies before `prepare` and the
+  SBOM names; a recipe never edits a source file with `sed` or `cat >>`.
   The Pi's device tree is `package/linux/<board>.patch`, which appends override nodes (later
   definitions win).
 * **A profile's tests**: `profile/<profile>/test/<number>-<what>.exp`, Tcl scripts that `check/test`

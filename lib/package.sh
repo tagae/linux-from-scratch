@@ -17,6 +17,7 @@ lfs_archive_package() (
 
     lfs_discard_outdated_source
     fetch
+    lfs_apply_patches
 
     mkdir -pv $package_build_dir
     cd $package_build_dir
@@ -86,18 +87,41 @@ lfs_discard_source() {
     rm -rf "${package_source_dir:?}" "${package_work_dir:?}/build"
 }
 
-# Discards the source of the package if the file of a patch applied to it differs from what was
-# applied, or is missing: patch(1) applies a patch to the pristine source.
+# Discards the source of the package if a patch applied to it is no longer one that the recipe
+# lists, or its file differs from what was applied, or is missing: patch(1) applies a patch to the
+# pristine source.
 lfs_discard_outdated_source() {
     local stamp
     for stamp in $package_source_dir/.patched-*; do
         # A pattern that matches nothing stays as it is.
         [ -f $stamp ] || continue
-        sha256sum --check --status $stamp 2> /dev/null || {
-            echo "$package_product: discarding $package_source_dir, whose patches are outdated"
+        case " ${package_patches:-} " in
+            *" ${stamp##*/.patched-} "*)
+                ! sha256sum --check --status $stamp 2> /dev/null || continue
+                ;;
+        esac
+        echo "$package_product: discarding $package_source_dir, whose patches are outdated"
+        lfs_discard_source
+        return 0
+    done
+}
+
+# Applies to the source of the package the patches that its recipe lists in `package_patches`, files
+# of the package's files directory, in that order. A recipe changes a source file with a patch,
+# never by editing the file, and the framework alone applies it, so that the SBOM, which reads the
+# same list, names every patch. The source's stamp of a patch holds the digest and the path of its
+# file, and tells that it is applied.
+lfs_apply_patches() {
+    local file stamp
+    for file in ${package_patches:-}; do
+        stamp=$package_source_dir/.patched-$file
+        ! [ -f $stamp ] || continue
+        ( cd $package_source_dir && patch -N -p 1 -i $package_files_dir/$file ) || {
+            # Discard half-patched source so that the next run re-extracts the pristine source.
             lfs_discard_source
-            return 0
+            bail "Failed to apply $file; discarded $package_source_dir"
         }
+        sha256sum $package_files_dir/$file > $stamp
     done
 }
 
@@ -199,21 +223,6 @@ lfs_source_package() {
             mkdir -p ${installed%/*}
             cp $archive.sha256 $installed
         fi
-    }
-
-    # Applies a patch kept in the package's files directory. A recipe changes a source file with a
-    # patch, never by editing the file. The source's stamp of the patch holds the digest and the
-    # path of its file.
-    apply_patch() {
-        local file=${1##*/}
-        local stamp=$package_source_dir/.patched-$file
-        ! [ -f $stamp ] || return 0
-        ( cd $package_source_dir && patch -N -p 1 -i $1 ) || {
-            # Discard half-patched source so that the next run re-extracts the pristine source.
-            lfs_discard_source
-            bail "Failed to apply $file; discarded $package_source_dir"
-        }
-        sha256sum $1 > $stamp
     }
 
     # The helpers of the package's category, lib/<category>.sh, if it has any, are for its recipes
