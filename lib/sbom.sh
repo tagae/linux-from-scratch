@@ -19,8 +19,8 @@
 
 readonly sbom_pypi_sources=https://files.pythonhosted.org/packages/source
 
-# The copyright of this project's own files, which the image stands for (LICENSE's first line; the
-# containers do not have the file).
+# The copyright of this project's own files, which the image stands for (LICENSE's first line; a
+# build can run without that file).
 readonly sbom_copyright='Copyright (c) 2024 Sebastián González Montesinos'
 
 # The list of the packages of the system being built.

@@ -104,8 +104,7 @@ partition_name() {
 }
 
 # The device of partition NUMBER, which the kernel makes once sfdisk has written the partition
-# table. A container's /dev holds only the devices that were there when it started: a node missing
-# from it is made after what sysfs says.
+# table. Where nothing adds its node to /dev, the node is made after what sysfs says.
 partition_device() {
     local name=$(partition_name ${device##*/} $1)
     [ -b /dev/$name ] || mknod /dev/$name b $(tr : ' ' < /sys/class/block/$name/dev)
@@ -188,8 +187,8 @@ stage_root() {
         tr -d - < /proc/sys/kernel/random/uuid > $root_dir/etc/machine-id
         chmod 444 $root_dir/etc/machine-id
     fi
-    # The release of this project the image is made as: the version of the tree (bin/version), which
-    # the Makefile computes, and which tells the images of one release apart. It is in no archive, as
+    # The release of this project the image is made as, LFS_RELEASE: a version of the tree, as
+    # bin/version prints it, which tells the images of one release apart. It is in no archive, as
     # archives are shared by every revision.
     local release=${LFS_RELEASE:-local}
     {

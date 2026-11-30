@@ -49,9 +49,9 @@ lfs_system_build() {
         lfs_system_index_documentation
     )
 
-    # QEMU runs on the host, which cannot see the system tree (in a Docker volume), but sees
-    # LFS_WORK_DIR/boot: the kernel that the profile installed, the platform's device tree, and the
-    # kernel command line of a system that has one (the boot package's).
+    # What QEMU boots with goes to LFS_WORK_DIR/boot, as the machine that runs it need not see the
+    # system tree: the kernel that the profile installed, the platform's device tree, and the kernel
+    # command line of a system that has one (the boot package's).
     rm -rf $LFS_WORK_DIR/boot/$LFS_PROFILE
     mkdir -pv $LFS_WORK_DIR/boot/$LFS_PROFILE
     (

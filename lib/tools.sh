@@ -28,8 +28,7 @@ lfs_tools_bootstrap() {
     package_install_dir=$LFS_TOOL_DIR
     package_key=$tools_key
 
-    # Where the programs built from here on find their dynamic linker and libraries, whether
-    # LFS_TOOL_DIR is mounted over /usr (the scratch container) or not (a Linux host).
+    # Where the programs built from here on find their dynamic linker and libraries.
     local rtld_dir=$LFS_TOOL_DIR/usr/lib
 
     lfs_install_package linux#headers
@@ -183,10 +182,9 @@ lfs_tools_install() (
 # Sets the environment that the tools are built in.
 #
 # They are built with the compiler that bootstrap staged, not with whatever `gcc` comes first in
-# PATH. The scratch container mounts LFS_TOOL_DIR over /usr, but on a Linux host /usr holds the
-# host's own toolchain, whose linker resolves the absolute /usr/lib paths in LFS_TOOL_DIR's linker
-# scripts (libc.so) against the host's libc. The bootstrapped gcc has LFS_TOOL_DIR as its sysroot,
-# and runs its own as and ld.
+# PATH. Where /usr holds a toolchain of its own, that toolchain's linker resolves the absolute
+# /usr/lib paths in LFS_TOOL_DIR's linker scripts (libc.so) against the libc in /usr. The
+# bootstrapped gcc has LFS_TOOL_DIR as its sysroot, and runs its own as and ld.
 lfs_tools_set_env() {
     export CC=$LFS_TOOL_DIR/usr/bin/gcc CXX=$LFS_TOOL_DIR/usr/bin/g++
 

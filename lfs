@@ -142,8 +142,8 @@ if [ "${1:-} ${2:-}" = "tools bootstrap" ]; then
     readonly PATH
 elif [ "${1:-} ${2:-}" = "tools build" ] || [ "${1:-}" = "system" ] || [ "${1:-}" = "image" ]; then
     # Once the tools are bootstrapped, everything else runs on our tools exclusively, the image
-    # step among them: the scratch container holds nothing but the tools to run its mkfs.fat and
-    # sfdisk.
+    # step among them: its mkfs.fat and sfdisk are tools too, so the build machine needs none of
+    # its own.
     export PATH=$LFS_TOOL_DIR/bin:$LFS_TOOL_DIR/usr/bin:$LFS_TOOL_DIR/usr/sbin
     readonly PATH
     # OpenSSL looks in the host's /etc/ssl, unless told otherwise.
