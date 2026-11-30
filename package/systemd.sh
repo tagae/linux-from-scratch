@@ -13,6 +13,10 @@ prepare() {
             # timedated sets the clock and the time zone over D-Bus (timedatectl), for root and for
             # whoever polkit lets.
             : ${timedated:=no} ${man:=no} ${bash_completion:=no}
+            # The devices of crypttab(5) (libcryptsetup), and the unlocking of them with FIDO2
+            # security keys (libfido2, which takes openssl too). The variant `libudev` builds
+            # that library alone, for what systemd is then built with.
+            : ${libcryptsetup:=no} ${libfido2:=no} ${openssl:=no}
 
             # Pinned because meson would otherwise take them from the build machine: libdir (a
             # multiarch directory), split-bin (whether /usr/sbin is a symlink) and the system
@@ -57,13 +61,14 @@ prepare() {
                 -Dbootloader=disabled \
                 -Dsysupdate=disabled \
                 -Drepart=disabled \
-                -Dopenssl=disabled \
+                -Dopenssl=$([ $openssl = yes ] && echo enabled || echo disabled) \
                 -Dtpm2=disabled \
                 -Dima=false \
                 -Dipe=false \
                 -Dsmack=false \
                 -Dp11kit=disabled \
-                -Dlibcryptsetup=disabled \
+                -Dlibcryptsetup=$([ $libcryptsetup = yes ] && echo enabled || echo disabled) \
+                -Dlibfido2=$([ $libfido2 = yes ] && echo enabled || echo disabled) \
                 -Dzlib=disabled \
                 -Dfdisk=disabled \
                 -Dnetworkd=false \
@@ -120,7 +125,14 @@ prepare() {
 build() {
     case $package_component in
         systemd)
-            env PATH=$LFS_TOOL_DIR/usr/bin:$PATH ninja
+            case ${package_variant:-} in
+                libudev)
+                    env PATH=$LFS_TOOL_DIR/usr/bin:$PATH ninja libudev src/libudev/libudev.pc
+                    ;;
+                *)
+                    env PATH=$LFS_TOOL_DIR/usr/bin:$PATH ninja
+                    ;;
+            esac
             ;;
         *)
             default_build
@@ -131,6 +143,19 @@ build() {
 install() {
     case $package_component in
         systemd)
+            if [ "${package_variant:-}" = libudev ]; then
+                local lib=$package_install_dir$prefix/lib
+                mkdir -pv $lib/pkgconfig $package_install_dir$prefix/include
+                # Beside the library and its links, meson keeps its objects in a directory.
+                local file
+                for file in libudev.so*; do
+                    [ -d $file ] || cp -Pv $file $lib/
+                done
+                cp -v src/libudev/libudev.pc $lib/pkgconfig/
+                cp -v $package_source_dir/src/libudev/libudev.h $package_install_dir$prefix/include/
+                return
+            fi
+
             DESTDIR=$package_install_dir env PATH=$LFS_TOOL_DIR/usr/bin:$PATH ninja install
 
             # The static accounts (root, locked, and systemd's own users), the hardening of the BPF
@@ -149,17 +174,18 @@ install() {
             rm -v $generators/systemd-gpt-auto-generator
 
             # Upstream installs some manual pages whatever the options: that of the generator
-            # above, and those of systemd-inhibit (logind), systemd-keyutil and systemd-sbsign
-            # (OpenSSL), the battery check, the generator of importd, sysusers and the volatile
-            # root.
+            # above, those of systemd-inhibit (logind), of systemd-keyutil and systemd-sbsign
+            # (which OpenSSL builds), the battery check, the generator of importd, sysusers and the
+            # volatile root.
             local pages=$package_install_dir$prefix/share/man
-            rm -fv $pages/man1/systemd-inhibit.1 $pages/man1/systemd-keyutil.1 \
-                $pages/man1/systemd-sbsign.1 \
+            rm -fv $pages/man1/systemd-inhibit.1 \
                 $pages/man8/systemd-battery-check.service.8 \
                 $pages/man8/systemd-gpt-auto-generator.8 \
                 $pages/man8/systemd-import-generator.8 \
                 $pages/man8/systemd-sysusers.8 $pages/man8/systemd-sysusers.service.8 \
                 $pages/man8/systemd-volatile-root.8 $pages/man8/systemd-volatile-root.service.8
+            [ "${openssl:-no}" = yes ] \
+                || rm -fv $pages/man1/systemd-keyutil.1 $pages/man1/systemd-sbsign.1
 
             # Empty directories for configuration and drop-ins (sysctl.d, system-shutdown...),
             # which systemd reads only when they exist: whoever adds a file creates its directory.

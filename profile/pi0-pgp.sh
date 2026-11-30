@@ -37,10 +37,7 @@ lfs_tools_install libxslt
 lfs_tools_install docbook-xml
 lfs_tools_install docbook-xsl
 
-#===[ systemd ]===
-
-# systemd, with the strict minimum it needs to boot the system and log root in on the console: it
-# mounts the file systems, and runs the services and the journal; and D-Bus, for its tools.
+#===[ Base ]===
 
 lfs_system_install dash
 
@@ -93,32 +90,21 @@ lfs_system_install bash-completion
 lfs_system_install libseccomp
 lfs_sysroot_install libseccomp#dev
 
-(
-    # timedatectl, with which the regular account sets the clock, as polkit lets it.
-    timedated=yes
-    lfs_system_install systemd
-)
-lfs_sysroot_install systemd#dev
-
-# D-Bus, which systemctl, timedatectl, busctl and systemd-run reach systemd through (systemctl, for
-# any user but root), started by its socket. There is no logind, and polkit (below) says what an
-# account other than root changes through it. It reads its configuration with expat, and links
-# systemd's libsystemd.
-lfs_system_install expat
-lfs_sysroot_install expat#dev
-lfs_system_install dbus
+# systemd's libudev alone, which libfido2 and the device mapper are built against, and systemd,
+# which installs it into the system (below), is built after them.
+( package_variant=libudev; lfs_sysroot_install systemd )
 
 #===[ Kernel and boot ]===
 
 # The kernel, with the serial console, btrfs (the root file system's, and that of sticks and drives),
-# ext4 and FAT file systems (sticks and drives), its self-protection, loadable modules, overlay file
-# systems (memory over the read-only root), the options that systemd relies on, USB devices (YubiKeys,
-# USB sticks, drives and card readers, also from user space through /dev/bus/usb), HID devices on USB
-# as /dev/hidraw*, and the zeroing of memory as it is freed, which keeps secrets from outliving the
-# programs that held them. The firmware's bootloader and configuration start it from the FAT partition
-# of the Pi layout.
+# ext4 and FAT file systems (sticks and drives), encrypted block devices (LUKS), its
+# self-protection, loadable modules, overlay file systems (memory over the read-only root), the
+# options that systemd relies on, USB devices (YubiKeys, USB sticks, drives and card readers, also
+# from user space through /dev/bus/usb), HID devices on USB as /dev/hidraw*, and the zeroing of
+# memory as it is freed, which keeps secrets from outliving the programs that held them. The
+# firmware's bootloader and configuration start it from the FAT partition of the Pi layout.
 (
-    capabilities="btrfs console ext4 fat hardening hidraw modules overlay serial-console systemd usb usb-storage zero-on-free"
+    capabilities="btrfs console dm-crypt ext4 fat hardening hidraw modules overlay serial-console systemd usb usb-storage zero-on-free"
     lfs_system_install linux
 )
 lfs_system_install firmware
@@ -134,7 +120,7 @@ lfs_system_install firmware
 
 #===[ Libraries and tools ]===
 
-# The compression library that GnuPG, libfido2 and Python link.
+# The compression library that GnuPG, libfido2, cryptsetup and Python link.
 lfs_system_install zlib
 lfs_sysroot_install zlib#dev
 
@@ -157,9 +143,9 @@ lfs_system_install texinfo
 lfs_system_install man-pages
 
 (
-    # libcrypto, which libfido2, cryptography and ssh-keygen link, and the openssl program, which
-    # runs the certificate authority (below): not the legacy provider, nor the directories for
-    # certificates and configuration, whose openssl.cnf is the profile's.
+    # libcrypto, which libfido2, cryptsetup, systemd, cryptography and ssh-keygen link, and the
+    # openssl program, which runs the certificate authority (below): not the legacy provider, nor
+    # the directories for certificates and configuration, whose openssl.cnf is the profile's.
     disable=legacy ssldirs=no
     lfs_system_install openssl
     lfs_sysroot_install openssl#dev
@@ -179,6 +165,47 @@ lfs_system_install openssh
 lfs_system_install libcbor
 lfs_sysroot_install libcbor#dev
 lfs_system_install libfido2
+lfs_sysroot_install libfido2#dev
+
+#===[ Encrypted sticks and drives ]===
+
+# cryptsetup sets up LUKS, with the device mapper's library and tool (LVM2), popt, which parses its
+# command line, and json-c, which reads the header. util-linux's libuuid and libblkid are under it
+# too. crypttab(5) of the profile names the device of the encrypted stick of the keys, which
+# systemd unlocks with a passphrase or a FIDO2 security key, as pi0-pgp(7) tells.
+lfs_system_install popt
+lfs_sysroot_install popt#dev
+lfs_system_install json-c
+lfs_sysroot_install json-c#dev
+lfs_system_install lvm2
+lfs_sysroot_install lvm2#dev
+lfs_system_install cryptsetup
+lfs_sysroot_install cryptsetup#dev
+# doas (OpenDoas), with which the regular account runs as root what etc/doas.conf of the profile
+# permits: opening and closing the encrypted stick, and nothing else. It is the only setuid
+# program of the system.
+lfs_system_install opendoas
+
+#===[ systemd ]===
+
+# systemd, with the strict minimum it needs to boot the system and log root in on the console: it
+# mounts the file systems, and runs the services and the journal; and D-Bus, for its tools. It also
+# unlocks encrypted devices, and systemd-cryptenroll enrols a FIDO2 security key for one.
+(
+    # timedatectl, with which the regular account sets the clock, as polkit lets it.
+    timedated=yes
+    libcryptsetup=yes libfido2=yes openssl=yes
+    lfs_system_install systemd
+)
+lfs_sysroot_install systemd#dev
+
+# D-Bus, which systemctl, timedatectl, busctl and systemd-run reach systemd through (systemctl, for
+# any user but root), started by its socket. There is no logind, and polkit (below) says what an
+# account other than root changes through it. It reads its configuration with expat, and links
+# systemd's libsystemd.
+lfs_system_install expat
+lfs_sysroot_install expat#dev
+lfs_system_install dbus
 
 #===[ GnuPG ]===
 
@@ -337,9 +364,10 @@ lfs_system_install polkit
 ( root_shell=/bin/bash; lfs_system_set_root )
 
 # A regular account besides root, for working with keys and USB storage without administrative
-# rights: LFS_USER, of the group `users`, with bash for shell. Its group reaches the security keys'
-# hidraw devices and the devices of USB sticks and drives (the profile's udev rules), and the files
-# of the sticks that mnt-keys.mount and mnt-usb\x2dstorage.mount mount.
+# rights, but for the opening and closing of the encrypted stick with doas (above): LFS_USER, of
+# the group `users`, with bash for shell. Its group reaches the security keys' hidraw devices and
+# the devices of USB sticks and drives (the profile's udev rules), and the files of the sticks
+# that mnt-keys.mount and mnt-usb\x2dstorage.mount mount.
 (
     user_shell=/bin/bash
     lfs_system_add_user

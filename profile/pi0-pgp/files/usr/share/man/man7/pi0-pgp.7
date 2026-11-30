@@ -158,6 +158,49 @@ from
 .Pa /mnt/keys
 to
 .Pa /mnt/usb-storage .
+.Ss An encrypted stick for the keys
+The stick for the keys can be encrypted with LUKS: whoever gets it then reads
+nothing of it without its passphrase, or a YubiKey enrolled for it.
+Opening and closing it takes root, which
+.Xr doas 1
+gives the regular account for these two commands alone, written as below.
+Making such a stick erases it, here /dev/sda, so check first with
+.Ic blkid
+that it is the stick:
+.Bd -literal
+cryptsetup luksFormat --label KEYS-LUKS --sector-size 4096 \e
+    --cipher xchacha12,aes-adiantum-plain64 /dev/sda
+doas systemctl start systemd-cryptsetup@keys
+mkfs.fat -I -n KEYS /dev/mapper/keys
+.Ed
+.Pp
+cryptsetup asks you to type YES, then twice for a new passphrase.
+Choose a long one, as whoever guesses it reads the stick.
+The second command opens the stick, and asks for the passphrase.
+The stick is then used as a plain one, as
+.Pa /mnt/keys .
+.Pp
+To open the stick with a YubiKey as well, enrol it, with the stick and the
+YubiKey plugged in.
+This asks for the passphrase, then for the PIN of the YubiKey's FIDO2
+application, which
+.Ic ykman fido access change-pin
+sets, and for touches:
+.Bd -literal -offset indent
+systemd-cryptenroll --fido2-device=auto /dev/sda
+.Ed
+.Pp
+Opening the stick then asks for the PIN and a touch if the YubiKey is plugged
+in, and for the passphrase if it is not.
+Keep the passphrase: it is the way in when the YubiKey is lost or broken.
+.Pp
+After a boot, and after the stick is plugged in again, open it with the first of
+these commands.
+Close it with the second, which unmounts it, before you pull it out:
+.Bd -literal -offset indent
+doas systemctl start systemd-cryptsetup@keys
+doas systemctl stop systemd-cryptsetup@keys
+.Ed
 .Ss Making an OpenPGP key
 For a security key such as a YubiKey, these steps make an OpenPGP key: a
 primary key that only certifies, and subkeys to sign, to encrypt and to
@@ -168,7 +211,8 @@ and put your own name and address in the commands.
 For RSA keys, give rsa4096 in place of ed25519 and of cv25519.
 .Bl -enum -width 2n
 .It
-Plug in the YubiKey and a USB stick with a FAT file system labelled KEYS.
+Plug in the YubiKey and a USB stick with a FAT file system labelled KEYS, or open
+an encrypted one.
 This lists what the stick holds, and fails without one:
 .Bd -literal
 ls /mnt/keys
@@ -542,6 +586,7 @@ at the other end of the console, which hold what the session showed.
 .Xr base64 1 ,
 .Xr date 1 ,
 .Xr dd 1 ,
+.Xr doas 1 ,
 .Xr gpg 1 ,
 .Xr gpg-connect-agent 1 ,
 .Xr gpgconf 1 ,
@@ -552,15 +597,19 @@ at the other end of the console, which hold what the session showed.
 .Xr qrencode 1 ,
 .Xr ssh-keygen 1 ,
 .Xr systemctl 1 ,
+.Xr systemd-cryptenroll 1 ,
 .Xr timedatectl 1 ,
 .Xr tmux 1 ,
 .Xr ykman 1 ,
+.Xr crypttab 5 ,
+.Xr doas.conf 5 ,
 .Xr blkid 8 ,
 .Xr btrfs 8 ,
 .Xr btrfs-check 8 ,
 .Xr btrfs-filesystem 8 ,
 .Xr btrfs-restore 8 ,
 .Xr cfdisk 8 ,
+.Xr cryptsetup 8 ,
 .Xr debugfs 8 ,
 .Xr dumpe2fs 8 ,
 .Xr e2fsck 8 ,

@@ -1,0 +1,74 @@
+# The encrypted stick for the keys of the page of the system, pi0-pgp(7), made from the stick of the
+# tests by the regular account as the page tells: opened with doas through systemd, whose systemctl
+# asks for the passphrase, mounted as the plain stick is, and closed. doas permits nothing else, and
+# is the only setuid program. QEMU has no security key to enrol, so systemd-cryptenroll adds a second
+# passphrase, and finds no FIDO2 key.
+
+# Runs a line as run_ok does, answering each question to go on, and typing the passphrase asked for
+# at each prompt for one.
+proc run_unlocking {line} {
+    global commands passphrase
+    incr commands
+    set id L$commands
+    set output ""
+    send -- "echo BEGIN''_$id; $line; echo END''_$id=\$?\r"
+    expect {
+        -re {Type 'yes' in capital letters\): ?} {
+            append output $expect_out(buffer)
+            send -- "YES\r"
+            exp_continue
+        }
+        -re {(?:nter|erify)[^\r\n]*pass(?:phrase|word)[^\r\n]*?: ?} {
+            append output $expect_out(buffer)
+            send -- "$passphrase\r"
+            exp_continue
+        }
+        -re "END_$id=(\[0-9\]+)" {
+            append output $expect_out(buffer)
+            set status $expect_out(1,string)
+        }
+        timeout { fail "the command did not finish: $line" }
+        eof     { fail "QEMU exited during the command: $line" }
+    }
+    if {$status != 0} { fail "'$line' exited with $status, saying: [clean $output]" }
+    return [clean $output]
+}
+
+set unmounted {! grep -qE ' /mnt/keys .* vfat ' /proc/self/mountinfo}
+set passphrase {a passphrase of 2 words}
+
+login user
+wait_for $unmounted
+run_unlocking {cryptsetup luksFormat --label KEYS-LUKS --sector-size 4096 --cipher xchacha12,aes-adiantum-plain64 /dev/sda}
+wait_for {blkid -t LABEL=KEYS-LUKS > /dev/null}
+run_unlocking {doas systemctl start systemd-cryptsetup@keys}
+wait_for {[ -w /dev/mapper/keys ]}
+run_ok {mkfs.fat -I -n KEYS /dev/mapper/keys}
+wait_for {[ /dev/disk/by-label/KEYS -ef /dev/mapper/keys ]}
+expect_equal [run_ok {blkid -t LABEL=KEYS | wc -l}] 1 "the devices labelled KEYS"
+wait_for {echo what-the-stick-holds > /mnt/keys/note}
+run_ok {grep -q ' /mnt/keys .* vfat ' /proc/self/mountinfo}
+expect_match [run_ok {cryptsetup luksDump /dev/sda}] {cipher:\s+xchacha12,aes-adiantum-plain64} "the cipher of the stick"
+
+# Closing a stick that is mounted unmounts it first, and then it holds nothing that can be read.
+run_ok {doas systemctl stop systemd-cryptsetup@keys}
+run_ok $unmounted
+run_ok {[ ! -e /dev/mapper/keys ]}
+run_ok {! grep -qa what-the-stick-holds /dev/sda}
+run_ok {! ls /mnt/keys/note 2> /dev/null}
+
+# A second passphrase, which opens the stick as well, and no security key to enrol.
+run_unlocking {systemd-cryptenroll --password /dev/sda}
+expect_match [run_ok {systemd-cryptenroll /dev/sda}] {0\s+password\s+1\s+password} "the passphrases of the stick"
+expect_match [run_ok {systemd-cryptenroll --fido2-device=auto /dev/sda 2>&1} 1] {No FIDO devices found} "enrolling with no security key"
+run_unlocking {doas systemctl start systemd-cryptsetup@keys}
+wait_for {grep -q what-the-stick-holds /mnt/keys/note}
+run_ok {doas systemctl stop systemd-cryptsetup@keys}
+
+# doas runs those two commands alone, written as the page writes them.
+expect_refused {doas systemctl stop systemd-udevd} {Operation not permitted} "stopping another unit"
+expect_refused {doas systemctl start systemd-cryptsetup@keys --root=/tmp} {Operation not permitted} "an option more"
+expect_refused {doas id} {Operation not permitted} "another command"
+expect_refused {systemctl --no-ask-password start systemd-cryptsetup@keys} {denied|authentication} "opening the stick without doas"
+expect_equal [run_ok {find /usr /etc -perm /6000 -type f 2> /dev/null}] /usr/bin/doas "the setuid programs"
+logout

@@ -54,6 +54,9 @@ install() {
             move_to_dev_component
             move_to_docs_component
             ;;
+        dev)
+            install_component
+            ;;
         *)
             default_install
             ;;

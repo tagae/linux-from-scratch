@@ -7,6 +7,7 @@ nothing of what is done on it. Its uses, the first of which names the profile:
 * making OpenPGP keys, keeping them on USB storage and on paper, and moving their subkeys to a
   YubiKey, which `ykman` also manages;
 * running a certificate authority kept on a USB stick, for X.509 and SSH certificates;
+* keeping keys on an encrypted USB stick (LUKS), which a passphrase or a YubiKey opens;
 * partitioning USB sticks and drives, making and checking FAT, ext4 and BTRFS file systems on them,
   moving files between them, and copying them whole.
 
@@ -29,15 +30,20 @@ computers ask it to: read each request before you sign it.
 * The steps that make keys draw on two random generators, the Pi's and the YubiKey's, either of
   which would make them unpredictable.
 
-It does not encrypt storage (there is no LUKS), nor check at boot that the SD card holds what was
-written to it ([Checking the Card](#checking-the-card)). Its kernel reads what is plugged into it,
-and a device or a file system made to attack it can exploit a flaw in that code.
+It does not encrypt the SD card, nor check at boot that the card holds what was written to it
+([Checking the Card](#checking-the-card)). Its kernel reads what is plugged into it, and a device
+or a file system made to attack it can exploit a flaw in that code.
 
 The USB stick for the keys holds secret keys encrypted with passphrases, which are hashed to slow
 down guessing: as many times as OpenPGP can encode for OpenPGP keys, and with scrypt (X.509) or
 bcrypt (SSH) for the keys of certificate authorities. Whoever gets the stick has to guess the
 passphrases: choose long ones. A copy of an OpenPGP key on paper is protected by the same
 passphrase.
+
+A stick for the keys may be encrypted as a whole, which also hides the rest of what it holds: public
+keys, revocation certificates and the records of certificate authorities. It opens with a
+passphrase, or with a YubiKey enrolled for it and its PIN. If both are lost, so is what it holds.
+The regular account makes it, and opens and closes it with `doas`.
 
 Beyond its reach are attacks on the hardware, such as probing or freezing the memory, or measuring
 its power and radiation; Broadcom's boot firmware, which nothing on the Pi Zero can check; and a
@@ -109,6 +115,10 @@ Neither has a password unless `LFS_ROOT_PASSWORD` or `LFS_PASSWORD`, respectivel
 the image is built, and an account without one is open to whoever is at the console. Set both if
 others can reach the console of a running Pi. A password guards the console, not the SD card, which
 holds its hash and which nothing checks at boot.
+
+The regular account runs two commands as root, without a password: those that open and close an
+encrypted stick for the keys. `doas` runs them for it, as `/etc/doas.conf` permits, and is the only
+setuid program of the system.
 
 
 Testing
