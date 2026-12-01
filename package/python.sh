@@ -63,6 +63,13 @@ install() {
                 local version=${package_version%.*}
                 local lib=$package_install_dir$prefix/lib/python$version
 
+                # The descriptions of the build, _sysconfigdata among them, name its tools and
+                # directories: the tools get their names alone, as they are on PATH, and the
+                # directories are relative to the work directory.
+                grep -rlIF -e $LFS_WORK_DIR -e $LFS_TOOL_DIR $package_install_dir \
+                    | xargs -r sed -i -e "s|$LFS_TOOL_DIR/usr/bin/||g" \
+                        -e "s|$LFS_WORK_DIR/$package_key/||g" -e "s|$LFS_WORK_DIR/||g"
+
                 # What building extension modules needs, besides the headers and libpython: the
                 # script and the descriptions of the build that tell how to compile and link them.
                 # _sysconfigdata stays, as the sysconfig module reads it at run time (zoneinfo
