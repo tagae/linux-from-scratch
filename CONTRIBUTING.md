@@ -145,13 +145,13 @@ that the list lacks is a `LicenseRef-<name>`, whose text, the source's own licen
 
 A package's install can set its development files aside with `move_to_dev_component`, for its `dev`
 component, which is installed only where wanted. The helper takes headers, static libraries,
-pkg-config files and the like by itself, where the install has any. A recipe names whatever else the
-component should hold as patterns of find(1)'s `-path`, relative to the install directory
-(`usr/lib/cmake`) and quoted if they have wildcards. Each pattern has to match, or the build fails,
-so a recipe names only what its install puts in place on every build machine. It names what an
-option adds under the condition that sets the option (`docs_wanted` in `libgpg-error.sh`), and pins
-what configure would otherwise take from the build machine (the format and names of man pages, in
-`ncurses.sh`).
+pkg-config files and the like by itself, where the install has any, and deletes libtool's `.la`
+files. A recipe names whatever else the component should hold as patterns of find(1)'s `-path`,
+relative to the install directory (`usr/lib/cmake`) and quoted if they have wildcards. Each pattern
+has to match, or the build fails, so a recipe names only what its install puts in place on every
+build machine. It names what an option adds under the condition that sets the option (`docs_wanted`
+in `libgpg-error.sh`), and pins what configure would otherwise take from the build machine (the
+format and names of man pages, in `ncurses.sh`).
 
 Programs and libraries are stripped as they are linked.
 
@@ -443,8 +443,8 @@ Cross-Compiling
 * autotools: `--host` and `--build`; cache values only for tests that cannot run. `*-config`
   scripts leak build paths (pass an absolute override, as `gnupg.sh` does with `GPGRT_CONFIG`); old
   configure tests break under C23 (`-std=gnu17` for gmp, gnupg, flex); libtool `.la` files in the
-  sysroot misdirect later builds (delete them); guard same-arch cross builds, where `build` equals
-  `host`.
+  sysroot misdirect later builds (`move_to_dev_component` deletes them, and a recipe that does not
+  call it deletes its own); guard same-arch cross builds, where `build` equals `host`.
 * Python (CPython 3.14, `python` and `dev` components): extensions and wheels are built by the
   `LFS_TOOL_DIR` Python against the target's sysconfigdata (`lib/python.sh`: `python_wheel` and
   `python_install_wheel` for a build backend, `python_install_modules` for pure Python,

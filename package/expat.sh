@@ -42,9 +42,6 @@ install() {
     case $package_component in
         expat)
             make install DESTDIR=$package_install_dir
-            # Its libtool archive makes libtool put the sysroot in the run-time path of the
-            # libraries that link against it.
-            rm -fv $package_install_dir$prefix/lib/libexpat.la
             move_to_dev_component usr/lib/cmake
             move_to_docs_component
             ;;

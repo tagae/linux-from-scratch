@@ -43,9 +43,6 @@ install() {
     case $package_component in
         libgpg-error)
             make install DESTDIR=$package_install_dir
-            # Its libtool archive makes libtool put the sysroot in the run-time path of the
-            # libraries that link against it.
-            rm -fv $package_install_dir$prefix/lib/libgpg-error.la
             # Plus the script that tells the flags for compiling against it. The build of the
             # documentation installs the script's manual page too, and the program that makes man
             # pages, built for the platform.

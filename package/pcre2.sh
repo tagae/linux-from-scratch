@@ -43,9 +43,7 @@ install() {
             make install DESTDIR=$package_install_dir
             cd $package_install_dir
 
-            # The libtool archives make libtool put the sysroot in the run-time path of what links
-            # against the libraries. The test program and the grep are of no use here.
-            rm -fv usr/lib/*.la
+            # The test program and the grep are of no use here.
             rm -v usr/bin/pcre2grep usr/bin/pcre2test \
                 usr/share/man/man1/pcre2grep.1 usr/share/man/man1/pcre2test.1
 

@@ -43,9 +43,6 @@ install() {
     case $package_component in
         libevent)
             make install DESTDIR=$package_install_dir
-            # Its libtool archives make libtool put the sysroot in the run-time path of the
-            # libraries that link against it.
-            rm -fv $package_install_dir$prefix/lib/libevent*.la
             # A system gets the core, the event loop and its buffers. The other libraries (the
             # whole, the network protocols and the support for POSIX threads) go with the
             # development files, as does the generator of RPC code, a Python script.

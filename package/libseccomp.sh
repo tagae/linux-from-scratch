@@ -37,9 +37,6 @@ install() {
     case $package_component in
         libseccomp)
             make install DESTDIR=$package_install_dir
-            # Its libtool archive makes libtool put the sysroot in the run-time path of the
-            # libraries that link against it.
-            rm -fv $package_install_dir$prefix/lib/libseccomp.la
             move_to_dev_component
             move_to_docs_component
             ;;

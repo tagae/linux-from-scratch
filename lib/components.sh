@@ -5,10 +5,13 @@
 
 # Moves aside the development files installed by the package, with what it installed at the paths
 # named, which are patterns of find(1)'s -path. Each of them has to match, as a file that the
-# install spells otherwise would stay in the package.
+# install spells otherwise would stay in the package. Libtool's archives are deleted: they name the
+# directory of the library on the platform, so libtool, which finds them elsewhere, in the sysroot,
+# puts that place in the run-time path of what links against the library.
 move_to_dev_component() {
     local pattern
     _require_installed "$@"
+    find $package_install_dir -name '*.la' -delete
     for pattern; do
         set -- "$@" -o -path "./$pattern"
         shift
@@ -16,7 +19,7 @@ move_to_dev_component() {
     _move_component_files dev \
         -path ./usr/include -o -path ./usr/share/aclocal \
         -o -path ./usr/lib/pkgconfig -o -path ./usr/share/pkgconfig \
-        -o -name '*.a' -o -name '*.la' -o -name '*.o' -o -path './usr/lib/lib*.so' "$@"
+        -o -name '*.a' -o -name '*.o' -o -path './usr/lib/lib*.so' "$@"
 }
 
 # Moves aside the documentation installed by the package: whatever it installs under /usr/share/doc,
