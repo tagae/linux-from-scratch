@@ -52,8 +52,8 @@ host's compiler, or the container of Dockerfile.bootstrap
   │  lfs tools bootstrap    native toolchain, temporary tools
   ▼
 the built tools alone: nothing of the host is on PATH any more
-  │  lfs tools build        Python, Perl, CMake...            → tools/
-  │  lfs system build       cross toolchain                   → tools/
+  │  lfs tools build        Python, Perl, CMake...            → tools/<arch>/
+  │  lfs system build       cross toolchain                   → tools/<arch>/
   │                         each package of profile/<p>.sh    → archive/<p>/
   │                         unpacked into the system tree     → work/<p>/system
   │  lfs image build        disk image                        → image/<p>.img

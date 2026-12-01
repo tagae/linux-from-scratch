@@ -1,4 +1,12 @@
-FROM scratch
+# The architecture as `uname -m` names it, which names the directory of the tools, for each of
+# Docker's names of it.
+FROM scratch AS arch-amd64
+ENV BUILD_ARCH=x86_64
+
+FROM scratch AS arch-arm64
+ENV BUILD_ARCH=aarch64
+
+FROM arch-$TARGETARCH
 
 ARG HOST_UID
 ARG HOST_GID
@@ -10,12 +18,12 @@ COPY work/bootstrap/bash /bin/bash
 COPY work/bootstrap/env /usr/bin/env
 
 ENV LC_ALL=POSIX
-ENV PATH=/mnt/lfs/tools/usr/bin
+ENV PATH=/mnt/lfs/tools/$BUILD_ARCH/usr/bin
 ENV HOME=/mnt/lfs
 
 # The from-scratch CA trust store built by bootstrap, in place of openssl's default /etc/ssl.
-ENV SSL_CERT_FILE=/mnt/lfs/tools/etc/ssl/cert.pem
-ENV SSL_CERT_DIR=/mnt/lfs/tools/etc/ssl/certs
+ENV SSL_CERT_FILE=/mnt/lfs/tools/$BUILD_ARCH/etc/ssl/cert.pem
+ENV SSL_CERT_DIR=/mnt/lfs/tools/$BUILD_ARCH/etc/ssl/certs
 
 # There is no /tmp in this image, and nothing can create one at build time, so TMPDIR is a
 # writable directory that exists.
@@ -27,4 +35,4 @@ USER $HOST_UID:$HOST_GID
 WORKDIR /mnt/lfs
 
 # Once the container starts, mounted paths can be used.
-CMD ["/mnt/lfs/tools/usr/bin/bash"]
+CMD ["bash"]

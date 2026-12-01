@@ -10,12 +10,13 @@
 # refs/lfs/archive keeps from being collected. The packages built against one that changed are not
 # dropped with it: the rules below name the package alone.
 #
-# Layout: archive/<key>/<package>[-<variant>]-<version>[-<revision>][-<component>].tar.xz, next to
-# a .tar.xz.sha256. <package> is the path of the recipe under package/ without .sh, so that
-# python/click is archive/<key>/python/click-<version>.tar.xz. The key is the name of the profile
-# (pi0-pgp) for the toolchain and everything that the profile installs. The key is tools for the
-# build tools, which every profile shares (-bootstrap- and -tools- in the name), except those that a
-# profile installs, which are filed under its key.
+# Layout: archive/<key>/<package>[-<variant>]-<version>[-<revision>][-<component>].<arch>.tar.xz,
+# next to a .tar.xz.sha256. <package> is the path of the recipe under package/ without .sh, so that
+# python/click is archive/<key>/python/click-<version>.<arch>.tar.xz. <arch> is the architecture of
+# the machine that runs what the archive holds: the rules take the archives of every architecture
+# alike. The key is the name of the profile (pi0-pgp) for the toolchain and everything that the
+# profile installs. The key is tools for the build tools, which every profile shares (-bootstrap- and
+# -tools- in the name), except those that a profile installs, which are filed under its key.
 #
 # Only the inputs of the build can make an archive stale: lfs, lib/, package/, profile/*.sh and
 # platform/. Every other path (the Makefile, documentation, profile/*.md, the files of a profile in

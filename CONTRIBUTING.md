@@ -37,7 +37,8 @@ work/                                per profile (work/virt) and for the tools (
   <key>/source/                        unpacked sources, next to the build directories
   <profile>/system/                    the system tree
   <profile>/sysroot/                   the sysroot of the cross toolchain
-tools/                               built tools and cross toolchain for each platform
+tools/<arch>/                        built tools and cross toolchain for each platform, for a
+                                     build machine of the architecture <arch>
 archive/                             package tarballs and SHA-256 digests
 image/                               built disk images
 bin/                                 project maintenance commands
@@ -53,7 +54,8 @@ Building the Toolchain
 ### Bootstrap
 
 This command builds, with the host's tools, a native toolchain and a set of temporary tools (bash,
-coreutils, make, wget, meson, ninja...) into the `tools` directory:
+coreutils, make, wget, meson, ninja...) into `tools/<arch>`, where `<arch>` is the build machine's
+architecture, as `uname -m` names it:
 
 ```shell
 ./lfs tools bootstrap
@@ -62,8 +64,7 @@ coreutils, make, wget, meson, ninja...) into the `tools` directory:
 ### Scratch
 
 This command builds, with the bootstrapped tools alone, the rest of the build machine's tools
-(Python, Perl, CMake, kmod, btrfs-progs...) into the `tools` directory, which can then build
-packages:
+(Python, Perl, CMake, kmod, btrfs-progs...) into the same directory, which can then build packages:
 
 ```shell
 ./lfs tools build
@@ -142,6 +143,11 @@ The framework fetches them before building the package, and exposes their locati
 `package_license` gives the package's licence as an [SPDX][SPDX License List] expression. A licence
 that the list lacks is a `LicenseRef-<name>`, whose text, the source's own licence file verbatim, is
 `package/<package>/LicenseRef-<name>.txt`, which the SBOM carries and `check/lint` looks for.
+
+An archive's name ends with an architecture, that of the machine that runs what it holds: the
+build machine's for a tool or a cross compiler (`bash-bootstrap-<version>.aarch64.tar.xz`), the
+platform's for a package of a system (`bash-<version>.arm.tar.xz` for the Pi). It is the first part
+of `host`, the target triplet, where that is set, and of the build machine's name where it is not.
 
 A package's install can set its development files aside with `move_to_dev_component`, for its `dev`
 component, which is installed only where wanted. The helper takes headers, static libraries,

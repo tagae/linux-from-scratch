@@ -21,11 +21,12 @@ Paths are from the repo root; `B=.claude/skills/lfs-build-iteration/scripts`.
   `lfs_system_set_root` (`LFS_ROOT_PASSWORD`): neither is in an archive, so changing them rebuilds no package.
 - Build: `make docker-image/<profile>.img` (Linux hosts: `make image/<profile>.img`); also `make image
   LFS_PROFILE=pi0-pgp`. Result: `image/<profile>.img` and `work/boot/<profile>/{kernel.img,*.dtb,cmdline.txt}` (`cmdline.txt` for the Pi layout, whose boot package makes it).
-- Packages are archived once: `archive/<profile>/<name>-<version>[-component].tar.xz` + `.sha256`: the
-  toolchain, the kernel and every package of the profile under one key, so profiles share no archive. The build
-  tools (`<name>-bootstrap-<version>`, `<name>-tools-<version>`) are under the key `tools`, built once for every
-  system; those a profile installs with `lfs_tools_install` stay under the profile's key, as `rust` depends on
-  the platform.
+- Packages are archived once: `archive/<profile>/<name>-<version>[-component].<arch>.tar.xz` + `.sha256`,
+  `<arch>` being that of the machine that runs what it holds (`aarch64` for the tools on the Mac, `arm` for
+  the Pi's packages): the toolchain, the kernel and every package of the profile under one key, so profiles
+  share no archive. The build tools (`<name>-bootstrap-<version>`, `<name>-tools-<version>`) are under the
+  key `tools`, built once for every system; those a profile installs with `lfs_tools_install` stay under the
+  profile's key, as `rust` depends on the platform.
 - A recipe re-runs ONLY when its archive is missing. After editing a recipe, patch, kernel capability, installed
   file or framework file, run `make docker-invalidate` (Linux hosts: `make invalidate`) before the build: it deletes
   the archives that what changed since its last run makes stale, uncommitted edits included, and says why. Its first
@@ -47,7 +48,7 @@ Paths are from the repo root; `B=.claude/skills/lfs-build-iteration/scripts`.
   `pi0-pgp`'s `cryptography`): they overwrite each other's files in `tools`. Builds started apart on a cold state both build
   the tools: run `make docker-tools` first. `build-image` refuses while any build runs: for several, use make.
   Check with `ps aux | grep -E '[m]ake docker|[d]ocker compose run'`. A tool is extracted into `tools` only when
-  the digest recorded in `tools/.installed/<archive name>` differs, so a build never rewrites what another runs
+  the digest recorded in `tools/<arch>/.installed/<archive name>` differs, so a build never rewrites what another runs
   (the old failure: `Bus error (core dumped)` in `rm`/`sed` during a configure, silently failing tests, nonsense
   follow-on errors); after deleting a tool's archive the rebuilt one is extracted again.
 - `system-files` is merged BEFORE the other packages and the last file wins: a file a package installs cannot be
@@ -96,7 +97,7 @@ user's YubiKey touch).
 - `readelf -A` (pi0: ARM v6KZ + VFP; `objdump -d | grep -E 'movw|movt|dmb|sdiv|ubfx'` must be empty), `readelf -d`.
 - Inside an image, nothing booted: the scratch container is not privileged, the dev container is. As root in dev,
   `losetup -r -f --show -o $((START * 512)) --sizelimit $((SIZE * 512)) image/<key>.img` with START and SIZE from
-  `sfdisk -d` (the tools' `/mnt/lfs/tools/usr/sbin/sfdisk`: dev has none), then `mount -o ro`. A read-only
+  `sfdisk -d` (the tools' `tools/aarch64/usr/sbin/sfdisk`: dev has none), then `mount -o ro`. A read-only
   mount of a shrunk btrfs reports 0 available: `df` in the booted system is the real figure.
 - Boot: qemu-image-testing.
 

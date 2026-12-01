@@ -21,7 +21,8 @@ case $dir in "$HOME"/*) ;; *) echo "make-fat-stick: $dir is not under \$HOME" >&
 docker run --rm -v linux-from-scratch_tools:/mnt/lfs/tools:ro -v "$dir":/img \
     -e NAME="$name" -e SIZE="$size" -e LABEL="${LABEL:-STICK}" -e PARTITIONED="${PARTITIONED:-1}" \
     linux-from-scratch-scratch:latest sh -c '
-        export PATH=/mnt/lfs/tools/bin:/mnt/lfs/tools/usr/bin:/mnt/lfs/tools/usr/sbin:$PATH
+        tools=${PATH%/usr/bin}
+        export PATH=$tools/bin:$tools/usr/bin:$tools/usr/sbin
         rm -f /img/$NAME
         truncate -s $SIZE /img/$NAME
         if [ "$PARTITIONED" = 1 ]; then

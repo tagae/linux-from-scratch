@@ -34,8 +34,11 @@ readonly profile_dir=$project_dir/profile
 # Fetched artefacts, which allow offline work once fetched.
 : ${LFS_DOWNLOAD_DIR:=$LFS_STATE_DIR/download}
 
-# Build toolchains.
-: ${LFS_TOOL_DIR:=$LFS_STATE_DIR/tools}
+# The architecture of the build machine, which the build tools run on.
+readonly build_arch=$(uname -m)
+
+# Build toolchains, those of each architecture of the build machine apart.
+: ${LFS_TOOL_DIR:=$LFS_STATE_DIR/tools/$build_arch}
 
 # Built package archives.
 : ${LFS_ARCHIVE_DIR:=$LFS_STATE_DIR/archive}

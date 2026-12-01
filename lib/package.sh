@@ -249,7 +249,11 @@ lfs_source_package() {
         : ${package_product:=$package_name#$package_component}
         : ${package_deliverable=$package_release-$package_component}
     fi
-    : ${package_archive=$package_deliverable.tar.xz}
+    # An archive holds code for the machine that runs what it installs, the platform that `host`
+    # names, or else the build machine. Its name ends with that machine's architecture, so that no
+    # build takes an archive of another architecture for its own.
+    local machine=${host:-$build_arch}
+    : ${package_archive=$package_deliverable.${machine%%-*}.tar.xz}
 
     # `package_install_dir` is the only writable var from the package API.
     readonly package_name package_component package_category \
