@@ -20,6 +20,9 @@ proc run_unlocking {line} {
         }
         -re {(?:nter|erify)[^\r\n]*pass(?:phrase|word)[^\r\n]*?: ?} {
             append output $expect_out(buffer)
+            # cryptsetup writes its prompt, and only then turns the echo off, which discards what
+            # has arrived by then: the answer follows the prompt by a moment.
+            after 1000
             send -- "$passphrase\r"
             exp_continue
         }
