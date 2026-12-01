@@ -76,8 +76,9 @@ This command builds, with the bootstrapped tools alone, the rest of the build ma
 that it has on the host (`PWD` in `docker-compose.yaml`), with volumes over `work/` and `tools/`.
 Archives record the paths of their build, those of the build tools above all, so a build through
 Docker Compose and one on a Linux host of the same architecture can use each other's. For the same
-reason, a checkout that moves has to be built anew, which `make invalidate` does not notice: remove
-`archive/`, and `work/` and `tools/` or their volumes.
+reason, a checkout that moves has to be built anew: `make invalidate` notices, as it records the
+location with the commit, and drops the archives of the build machine's code, but `work/` and
+`tools/` (or their volumes) have to go too.
 
 
 Building the System

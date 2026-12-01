@@ -50,14 +50,21 @@
 #    8  Any other input (lfs, lib/base.sh, lib/package.sh, lib/components.sh, lib/tools.sh, other
 #       paths of profile/, platform/ and lib/): every archive, which makes a build from scratch.
 #
+# The record also holds the location of the checkout, on a second line. The archives that hold the
+# build machine's code (-bootstrap-, -tools-, -cross- and -pass1- in the name) record the paths of
+# their build, so a checkout that has moved drops them. What a system holds names none, which the
+# system build checks. What the move leaves in work/ and tools/ is no archive: the script says to
+# remove it. A record that holds the commit alone says nothing of the location.
+#
 # A pattern like archive/*/make-* also drops make-ca-*, as a rebuild of a few archives too many is
 # cheaper than a stale one. download/ is never touched, as what it holds is checked by hash.
 #
 # Without archive/<key>/.commit, or with one that names a commit that this clone lacks (a shallow
 # clone, or rewritten history), nothing says what the key's archives were built from: they all go.
 # A CI checkout therefore fetches the whole history. Leftover *.tmp files of an interrupted archive
-# step go in any case. The script ends by recording the state of the tree in the .commit of every
-# key (the tools', each profile's, and any other directory of archive/), for the next run.
+# step go in any case. The script ends by recording the state of the tree and the location in the
+# .commit of every key (the tools', each profile's, and any other directory of archive/), for the
+# next run.
 
 set -o errexit -o nounset
 
@@ -76,6 +83,10 @@ cd "$(dirname "$0")/.."
 export GIT_CONFIG_GLOBAL=$PWD/bin/gitconfig GIT_CONFIG_SYSTEM=/dev/null
 
 readonly archive_dir=archive
+
+# Where the checkout is, as lfs spells it.
+location=$(pwd -P)
+readonly location
 
 # Prints the state of the tree: HEAD, or a commit of the working tree when that differs from it. The
 # tree is made in an index of its own, which `add -A` fills as the working tree is, leaving out what
@@ -101,9 +112,10 @@ state=$(tree_state)
 readonly state
 
 # The archives to delete, as lines of "<kind> <argument>" that stale() reads: all, package <recipe>,
-# category <name>, profile <name>, profile_package <name> <recipe> and system.
+# category <name>, profile <name>, profile_package <name> <recipe>, system and machine.
 selectors=
 removed=0
+moved=
 
 # Runs a command on each line of the standard input, with the line as its last argument. The input
 # comes from a here-document, as the commands run in this shell and set variables: both sides of a
@@ -158,6 +170,11 @@ stale() {
             case ${name##*/} in
             *-bootstrap-*|*-tools-*) ;;
             *) return 0 ;;
+            esac
+            ;;
+        machine)
+            case ${name##*/} in
+            *-bootstrap-*|*-tools-*|*-cross-*|*-pass1-*) return 0 ;;
             esac
             ;;
         esac
@@ -308,7 +325,7 @@ EOF
 # of the tree as theirs. What the key's archives were built from decides, so the selection is the
 # key's alone.
 invalidate_key() {
-    local key=$1 files built= changed commit_file
+    local key=$1 files built= built_at= changed commit_file
     commit_file=$archive_dir/$key/.commit
     mkdir -p "$archive_dir/$key"
     selectors=
@@ -316,7 +333,10 @@ invalidate_key() {
     if [ -z "$files" ]; then
         echo "$archive_dir/$key holds no archive"
     else
-        [ ! -f "$commit_file" ] || built=$(cat "$commit_file")
+        if [ -f "$commit_file" ]; then
+            built=$(sed -n 1p "$commit_file")
+            built_at=$(sed -n 2p "$commit_file")
+        fi
         case $built in
         '')
             select_archives "$commit_file is missing: every archive of $key" all
@@ -337,13 +357,17 @@ EOF
             fi
             ;;
         esac
+        if [ -n "$built_at" ] && [ "$built_at" != "$location" ]; then
+            select_archives "the checkout was at $built_at: build machine code of $key" machine
+            moved=yes
+        fi
         if [ -n "$selectors" ]; then
             each remove_if_stale <<EOF
 $files
 EOF
         fi
     fi
-    echo "$state" > "$commit_file"
+    printf '%s\n%s\n' "$state" "$location" > "$commit_file"
 }
 
 mkdir -p "$archive_dir"
@@ -371,5 +395,9 @@ $keys
 EOF
 
 echo "deleted $removed files"
+if [ -n "$moved" ]; then
+    echo "The checkout moved: work/ and tools/ still name its old location,"
+    echo "so remove them (make ${docker:+docker-}distclean)."
+fi
 
 git update-ref refs/lfs/archive "$state"
