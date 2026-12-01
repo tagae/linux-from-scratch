@@ -249,6 +249,11 @@ lfs_toolchain_install() (
     target=$target_triplet
     arch=${target_gcc_arch:-} tune=${target_gcc_tune:-} abi=${target_gcc_abi:-}
     fpu=${target_gcc_fpu:-} float=${target_gcc_float:-}
+    # The compiler adds the option to every command, whatever flags a package compiles with: what
+    # it compiles names its sources relative to the key's work directory, which says nothing of
+    # where the build ran. In CFLAGS, the option, with the path in it, would be among what packages
+    # record of their build.
+    specs=-ffile-prefix-map=$LFS_WORK_DIR/$package_key/=
 
     : ${package_variant:=cross}
     package_install_dir=$LFS_TOOL_DIR

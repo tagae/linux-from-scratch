@@ -38,6 +38,7 @@ prepare() {
                 ${headers:+--with-headers=$headers} \
                 ${ld:+--with-ld=$ld} \
                 ${as:+--with-as=$as} \
+                ${specs:+--with-specs=$specs} \
                 ${default_pie:+--enable-$default_pie} \
                 ${default_ssp:+--enable-$default_ssp} \
                 ${fixincludes:+--enable-fixincludes=$fixincludes} \
