@@ -14,7 +14,9 @@ prepare() {
             # that has one keeps it, whatever the descriptions asked for.
             find . -mindepth 1 -delete
 
-            $package_source_dir/configure \
+            # What is generated names the sources by the path that configure is run by, curses.h
+            # and terminfo.5 among it: a relative one says nothing of where the build ran.
+            $(realpath --relative-to=. $package_source_dir)/configure \
                 ${host:+--host=$host} \
                 ${build:+--build=$build} \
                 ${prefix:+--prefix=$prefix} \

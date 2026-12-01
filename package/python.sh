@@ -20,8 +20,10 @@ prepare() {
 
             # When cross-compiling, configure cannot look at the platform's device files: it has
             # /dev/ptmx, and /dev/ptc belongs to AIX. Nor can it tell whether getaddrinfo works,
-            # unless told whether the platform has IPv6 (`ipv6`).
-            $package_source_dir/configure \
+            # unless told whether the platform has IPv6 (`ipv6`). The library holds the path of
+            # the sources by which configure is run: a relative one says nothing of where the
+            # build ran.
+            $(realpath --relative-to=. $package_source_dir)/configure \
                 ${host:+--host=$host} \
                 ${build:+--build=$build} \
                 ${prefix:+--prefix=$prefix} \
