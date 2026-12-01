@@ -49,7 +49,9 @@ build() {
 install() {
     case $package_component in
         lvm2)
-            make install_device-mapper DESTDIR=$package_install_dir
+            # The install builds dmsetup, with more than one make in its directory: one job at a
+            # time, so that they do not write its files at once.
+            make -j1 install_device-mapper DESTDIR=$package_install_dir
             move_to_dev_component
             move_to_docs_component
             ;;
