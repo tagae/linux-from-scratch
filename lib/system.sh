@@ -48,6 +48,7 @@ lfs_system_build() {
         lfs_system_add_profile_files
         lfs_system_index_documentation
     )
+    _system_check_paths
 
     # What QEMU boots with goes to LFS_WORK_DIR/boot, as the machine that runs it need not see the
     # system tree: the kernel that the profile installed, the platform's device tree, and the kernel
@@ -184,6 +185,20 @@ lfs_system_index_documentation() {
             install-info --dir-file=$system_dir/usr/share/info/dir $file || :
         done
     fi
+}
+
+# Fails the build where a file or a link of the system, or of the sysroot, which holds the dev
+# components too, names the work or the tool directory: it would tell where it was built, and could
+# have the system, or what is compiled for it, look there. Compressed files are not looked into.
+_system_check_paths() {
+    local status=0 files links
+    files=$(grep -rlF -e $LFS_WORK_DIR -e $LFS_TOOL_DIR $system_dir $sysroot) || status=$?
+    # grep exits with 1 where nothing matches, and with more where it fails.
+    [ $status -le 1 ] \
+        || bail "Cannot search $system_dir and $sysroot for the directories of the build"
+    links=$(find $system_dir $sysroot -type l \
+        \( -lname "$LFS_WORK_DIR/*" -o -lname "$LFS_TOOL_DIR/*" \))
+    [ -z "$files$links" ] || bail "Files and links that name directories of the build:" $files $links
 }
 
 # Runs an account tool of the build machine (useradd, usermod, chpasswd) on the system tree. The tools

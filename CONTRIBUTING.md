@@ -461,7 +461,13 @@ Cross-Compiling
 * ARMv6: no `-march` or `-mcpu` overrides from a build system's guesses (`readelf -A` shows no
   v7-only instructions); 32-bit atomics are inline, 64-bit ones go through libatomic (shipped by
   `gcc#runtime`).
-* An ELF file that carries a build-machine path (RPATH, debug sections, panic strings) is a defect.
+* A file of a system that carries a build-machine path (an RPATH, debug sections, panic strings,
+  the record that a package keeps of its build) is a defect, as is such a file of its sysroot,
+  which holds the `dev` components too. The cross compilers name sources relative to the work
+  directory (`-ffile-prefix-map`, built in), a configure that records the path it is run by gets a
+  relative one (`ncurses.sh`), what a package records otherwise is rewritten (`python.sh`), and the
+  system build fails where a file or a link of the system or the sysroot names the work or the tool
+  directory. It does not look into compressed files.
 
 ### Platforms with the Build Machine's Own Triple
 
