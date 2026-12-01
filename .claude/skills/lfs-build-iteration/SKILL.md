@@ -91,8 +91,8 @@ user's YubiKey touch).
 
 ## Check what a build produced
 
-- `$B/missing-libs KEY`: needed-but-unshipped libraries and RPATHs outside /usr/lib. Only NEW lines matter: the
-  header lists the known base ones (shadow and util-linux build-path RPATHs). Dlopened libraries are invisible.
+- `$B/missing-libs KEY`: needed-but-unshipped libraries and RPATHs outside /usr/lib. A clean tree prints
+  nothing, bar the line that the header explains for musl. Dlopened libraries are invisible.
 - `readelf -A` (pi0: ARM v6KZ + VFP; `objdump -d | grep -E 'movw|movt|dmb|sdiv|ubfx'` must be empty), `readelf -d`.
 - Inside an image, nothing booted: the scratch container is not privileged, the dev container is. As root in dev,
   `losetup -r -f --show -o $((START * 512)) --sizelimit $((SIZE * 512)) image/<key>.img` with START and SIZE from
