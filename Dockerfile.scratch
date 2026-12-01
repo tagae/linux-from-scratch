@@ -10,6 +10,8 @@ FROM arch-$TARGETARCH
 
 ARG HOST_UID
 ARG HOST_GID
+# The path of the checkout on the host, which it has in the container too.
+ARG CHECKOUT_DIR
 
 # Enable execution of the #!/bin/sh and #!/bin/bash shebangs.
 COPY work/bootstrap/bash /bin/sh
@@ -18,21 +20,21 @@ COPY work/bootstrap/bash /bin/bash
 COPY work/bootstrap/env /usr/bin/env
 
 ENV LC_ALL=POSIX
-ENV PATH=/mnt/lfs/tools/$BUILD_ARCH/usr/bin
-ENV HOME=/mnt/lfs
+ENV PATH=$CHECKOUT_DIR/tools/$BUILD_ARCH/usr/bin
+ENV HOME=$CHECKOUT_DIR
 
 # The from-scratch CA trust store built by bootstrap, in place of openssl's default /etc/ssl.
-ENV SSL_CERT_FILE=/mnt/lfs/tools/$BUILD_ARCH/etc/ssl/cert.pem
-ENV SSL_CERT_DIR=/mnt/lfs/tools/$BUILD_ARCH/etc/ssl/certs
+ENV SSL_CERT_FILE=$CHECKOUT_DIR/tools/$BUILD_ARCH/etc/ssl/cert.pem
+ENV SSL_CERT_DIR=$CHECKOUT_DIR/tools/$BUILD_ARCH/etc/ssl/certs
 
 # There is no /tmp in this image, and nothing can create one at build time, so TMPDIR is a
 # writable directory that exists.
-ENV TMPDIR=/mnt/lfs/work/tmp
+ENV TMPDIR=$CHECKOUT_DIR/work/tmp
 
 # No /etc/passwd exists in this image, so USER must be numeric: a name would need a passwd lookup.
 # It is the bootstrap user's UID and GID, so that the files on the shared volumes have one owner.
 USER $HOST_UID:$HOST_GID
-WORKDIR /mnt/lfs
+WORKDIR $CHECKOUT_DIR
 
 # Once the container starts, mounted paths can be used.
 CMD ["bash"]

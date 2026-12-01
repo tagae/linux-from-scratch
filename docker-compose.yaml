@@ -1,3 +1,7 @@
+# The containers hold the checkout at the path that it has on the host, which PWD gives. Archives
+# record the paths of their build, so that those of a build through Docker Compose serve one on the
+# host, and the other way round.
+
 services:
   bootstrap:
     build:
@@ -5,21 +9,22 @@ services:
       args:
         HOST_UID:
         HOST_GID:
+        CHECKOUT_DIR: ${PWD}
     environment:
       LFS_PROFILE:
     volumes:
-      - ./lfs:/mnt/lfs/lfs
-      - ./lib:/mnt/lfs/lib
-      - ./package:/mnt/lfs/package
-      - ./platform:/mnt/lfs/platform
-      - ./profile:/mnt/lfs/profile
-      - ./download:/mnt/lfs/download
-      - work:/mnt/lfs/work
-      - tools:/mnt/lfs/tools
+      - ./lfs:${PWD}/lfs
+      - ./lib:${PWD}/lib
+      - ./package:${PWD}/package
+      - ./platform:${PWD}/platform
+      - ./profile:${PWD}/profile
+      - ./download:${PWD}/download
+      - work:${PWD}/work
+      - tools:${PWD}/tools
       # So that built archives can be consumed where needed outside the container.
-      - ./archive:/mnt/lfs/archive
+      - ./archive:${PWD}/archive
       # Holds artefacts Dockerfile.scratch needs to COPY at image build time.
-      - ./work/bootstrap:/mnt/lfs/work/bootstrap
+      - ./work/bootstrap:${PWD}/work/bootstrap
 
   scratch:
     build:
@@ -27,6 +32,7 @@ services:
       args:
         HOST_UID:
         HOST_GID:
+        CHECKOUT_DIR: ${PWD}
     environment:
       LFS_PROFILE:
       LFS_ERASE:
@@ -36,20 +42,20 @@ services:
       LFS_ROOT_PASSWORD:
       LFS_RELEASE:
     volumes:
-      - ./lfs:/mnt/lfs/lfs
-      - ./lib:/mnt/lfs/lib
-      - ./package:/mnt/lfs/package
-      - ./platform:/mnt/lfs/platform
-      - ./profile:/mnt/lfs/profile
-      - ./download:/mnt/lfs/download
-      - work:/mnt/lfs/work
+      - ./lfs:${PWD}/lfs
+      - ./lib:${PWD}/lib
+      - ./package:${PWD}/package
+      - ./platform:${PWD}/platform
+      - ./profile:${PWD}/profile
+      - ./download:${PWD}/download
+      - work:${PWD}/work
       # So that the kernel lands on the host for consumption by QEMU.
-      - ./work/boot:/mnt/lfs/work/boot
-      - tools:/mnt/lfs/tools
+      - ./work/boot:${PWD}/work/boot
+      - tools:${PWD}/tools
       # So that built images are available on the host (e.g., for QEMU to run).
-      - ./image:/mnt/lfs/image
+      - ./image:${PWD}/image
       # So that built archives can be consumed where needed outside the container.
-      - ./archive:/mnt/lfs/archive
+      - ./archive:${PWD}/archive
 
   dev:
     build:
@@ -57,16 +63,17 @@ services:
       args:
         HOST_UID:
         HOST_GID:
+        CHECKOUT_DIR: ${PWD}
     tty: true
     stdin_open: true
     privileged: true
     volumes:
-      - .:/mnt/lfs
-      - work:/mnt/lfs/work
+      - .:${PWD}
+      - work:${PWD}/work
       # The work volume holds a root-owned mount point for this when the scratch service ran first,
       # which the lfs user could not write the kernel to.
-      - ./work/boot:/mnt/lfs/work/boot
-      - tools:/mnt/lfs/tools
+      - ./work/boot:${PWD}/work/boot
+      - tools:${PWD}/tools
       # The home of the user, so that its shell history and configuration outlast the container.
       # Only docker-pristine removes it: it is not a build product.
       - home:/home/lfs

@@ -70,6 +70,15 @@ This command builds, with the bootstrapped tools alone, the rest of the build ma
 ./lfs tools build
 ```
 
+### Through Docker Compose
+
+`make docker-tools` runs the same two commands in containers, which see the checkout at the path
+that it has on the host (`PWD` in `docker-compose.yaml`), with volumes over `work/` and `tools/`.
+Archives record the paths of their build, those of the build tools above all, so a build through
+Docker Compose and one on a Linux host of the same architecture can use each other's. For the same
+reason, a checkout that moves has to be built anew, which `make invalidate` does not notice: remove
+`archive/`, and `work/` and `tools/` or their volumes.
+
 
 Building the System
 -------------------

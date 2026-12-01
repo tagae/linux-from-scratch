@@ -4,11 +4,14 @@ FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad
 
 ARG HOST_UID
 ARG HOST_GID
+# The path of the checkout on the host, which it has in the container too.
+ARG CHECKOUT_DIR
 
 # Provision user.
 RUN groupdel dialout # Conflicts with macOS.
 RUN groupadd --gid $HOST_GID lfs
-RUN useradd --uid $HOST_UID --no-user-group --groups lfs --home-dir /mnt/lfs --no-create-home lfs
+RUN useradd --uid $HOST_UID --no-user-group --groups lfs --home-dir "$CHECKOUT_DIR" \
+    --no-create-home lfs
 
 # Provision build tools.
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -25,15 +28,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # Create the mount points. Docker copies their ownership into newly created named volumes.
 RUN install -d -o lfs -g lfs \
-    /mnt/lfs \
-    /mnt/lfs/download \
-    /mnt/lfs/image \
-    /mnt/lfs/lib \
-    /mnt/lfs/package \
-    /mnt/lfs/platform \
-    /mnt/lfs/profile \
-    /mnt/lfs/tools \
-    /mnt/lfs/work
+    "$CHECKOUT_DIR" \
+    "$CHECKOUT_DIR/download" \
+    "$CHECKOUT_DIR/image" \
+    "$CHECKOUT_DIR/lib" \
+    "$CHECKOUT_DIR/package" \
+    "$CHECKOUT_DIR/platform" \
+    "$CHECKOUT_DIR/profile" \
+    "$CHECKOUT_DIR/tools" \
+    "$CHECKOUT_DIR/work"
 
 USER lfs
-WORKDIR /mnt/lfs
+WORKDIR $CHECKOUT_DIR

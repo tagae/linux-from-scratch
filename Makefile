@@ -120,6 +120,10 @@ pristine: distclean
 
 #---===[ Docker ]===---
 
+# docker-compose.yaml puts the checkout in the containers at the path that it has here, which it
+# takes from PWD. A shell sets that, but `make -C` leaves it the caller's.
+export PWD := $(CURDIR)
+
 # Default Docker targets.
 docker-system: docker-$(LFS_PROFILE)-system
 docker-image: docker-image/$(LFS_PROFILE).img

@@ -78,6 +78,8 @@ user's YubiKey touch).
   project's volumes and images: plain `make docker-...` and `docker ...`, no profile of its own, no
   `DOCKER_CONTEXT` or `--context`. The user's other profile (`collibra`) is not for this project. With 16 GiB, run
   one build at a time.
+- The containers see the checkout at its host path, with the volumes `work` and `tools` over `work/` and
+  `tools/`: archives record paths, so a checkout that moves needs `make docker-distclean` and no archives.
 - Colima shares only `$HOME`: `docker run -v /tmp/x:/x` mounts an EMPTY directory. Keep files in the repo or pipe
   a script: `docker run --rm -i IMG sh -s -- args < script`.
 - Volumes `linux-from-scratch_{work,tools}` (and `home`, the dev user's, which only `make docker-pristine` removes); images `linux-from-scratch-dev` (Debian: readelf,

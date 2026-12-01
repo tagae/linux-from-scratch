@@ -17,8 +17,10 @@ mkdir -p "$(dirname "$path")"
 dir=$(cd "$(dirname "$path")" && pwd)
 name=$(basename "$path")
 case $dir in "$HOME"/*) ;; *) echo "make-fat-stick: $dir is not under \$HOME" >&2; exit 1 ;; esac
+# The tools run where they were built for, the checkout's path, which the image's PATH names.
+tools=$(cd "$(dirname "$0")/../../../.." && pwd -P)/tools
 
-docker run --rm -v linux-from-scratch_tools:/mnt/lfs/tools:ro -v "$dir":/img \
+docker run --rm -v linux-from-scratch_tools:"$tools":ro -v "$dir":/img \
     -e NAME="$name" -e SIZE="$size" -e LABEL="${LABEL:-STICK}" -e PARTITIONED="${PARTITIONED:-1}" \
     linux-from-scratch-scratch:latest sh -c '
         tools=${PATH%/usr/bin}

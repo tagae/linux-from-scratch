@@ -101,11 +101,11 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           ls -l /dev/kvm || echo "::warning::The runner has no /dev/kvm: virt cannot boot"
 
-      # The archives of a build through Docker Compose record the containers' paths, those of a
-      # build on the runner its own: neither can use the other's. The runner's architecture is part
-      # of their names, as the tools and the cross toolchains in them run on the build machine. The
-      # downloads are the same files for all, checked by hash. No prefix begins another, as a cache
-      # is restored by the prefix of its key.
+      # The two ways of building, on the runner and through Docker Compose, have archives of their
+      # own, as each proves that it builds from nothing. The runner's architecture is part of the
+      # caches' names, as the tools and the cross toolchains in the archives run on the build
+      # machine. The downloads are the same files for all, checked by hash. No prefix begins another,
+      # as a cache is restored by the prefix of its key.
       - name: Name the caches
         id: cache
         env:

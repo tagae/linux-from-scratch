@@ -136,6 +136,12 @@ different profiles can be built at once:
 make -j docker-test docker-pi0-pgp-test
 ```
 
+Archives are named after the architecture that their programs run on, and the build tools hold the
+path of the checkout, which must have no spaces. The containers see the checkout at that same path,
+so builds through Docker and on a Linux host of one architecture can share their archives. A
+checkout that moves has to be built anew: delete `archive/`, then run `make distclean`, or
+`make docker-distclean` through Docker.
+
 The settings are environment variables, which `make` also takes as arguments:
 
 | Setting             | Default | Gives                                                      |
