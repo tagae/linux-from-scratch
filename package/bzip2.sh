@@ -27,6 +27,11 @@ install() {
     cp -v bzip2-shared $package_install_dir$prefix/bin/bzip2
     ln -sfv bzip2 $package_install_dir$prefix/bin/bunzip2
     ln -sfv bzip2 $package_install_dir$prefix/bin/bzcat
+    # The Makefile links the other scripts to the one that they run by the path that it installs to,
+    # the staging directory's.
+    for script in bzcmp:bzdiff bzegrep:bzgrep bzfgrep:bzgrep bzless:bzmore; do
+        ln -sfv ${script#*:} $package_install_dir$prefix/bin/${script%:*}
+    done
     rm -fv $package_install_dir$prefix/lib/libbz2.a
 
     # The Makefile installs its manual pages unconditionally.
