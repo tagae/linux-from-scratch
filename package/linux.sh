@@ -100,6 +100,8 @@ install() {
 
                 # modules_install runs depmod *if* it can find a depmod on PATH.
                 _make_target INSTALL_MOD_PATH=$package_install_dir modules_install
+                # The link to the build directory, which the system does not have.
+                rm -v $package_install_dir/usr/lib/modules/*/build
             fi
             mkdir -pv $package_install_dir/boot
             cp -v $package_build_dir/$kernel_image \
