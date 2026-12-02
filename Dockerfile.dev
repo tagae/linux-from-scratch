@@ -30,6 +30,10 @@ RUN groupadd --gid $HOST_GID lfs
 RUN useradd --uid $HOST_UID --no-user-group --groups lfs --create-home lfs
 RUN printf '%s\n' 'lfs ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/lfs && chmod 0440 /etc/sudoers.d/lfs
 
+# The checkout can show as another user's in the container, and git refuses a repository that is,
+# unless told to trust it.
+RUN git config --system --add safe.directory "$CHECKOUT_DIR"
+
 # Create the mount points. Docker copies their ownership into newly created named volumes.
 RUN install -d -o lfs -g lfs \
     "$CHECKOUT_DIR" \
