@@ -4,18 +4,21 @@ Linux From Scratch
 [![CI](https://github.com/tagae/linux-from-scratch/actions/workflows/ci.yaml/badge.svg)](https://github.com/tagae/linux-from-scratch/actions/workflows/ci.yaml)
 [![Vulnerability scan](https://github.com/tagae/linux-from-scratch/actions/workflows/vulnerabilities.yaml/badge.svg)](https://github.com/tagae/linux-from-scratch/actions/workflows/vulnerabilities.yaml)
 
-Complete Linux systems built from source by a POSIX shell framework, after the [Linux From Scratch]
-and [Beyond Linux From Scratch] books. From a host's compiler, it builds its own tools, then a cross
-toolchain, then the kernel, the init system and the programs of a system. The result is a disk image
-that boots on a Raspberry Pi Zero or in QEMU, with an SPDX bill of materials.
+Build Linux systems à la carte.
 
-A system is one shell file, its *profile*. Three come with the framework:
+This project draws inspiration from [Linux From Scratch] and [Beyond Linux From Scratch].
+
+Starting from your host's compiler, LFS builds a cross toolchain, then the kernel, the init system
+and the programs for a Linux system of your design. The result is a disk image that boots on the
+targeted platform, with an accompanying bill of materials in SPDX format.
+
+A system is defined by a *profile*. Three are defined in this repo:
 
 | Profile        | Runs on                   | What it is                       |
 |----------------|---------------------------|----------------------------------|
+| [virt]         | QEMU                      | systemd on glibc                 |
 | [virt-busybox] | QEMU                      | BusyBox on musl                  |
-| [virt]         | QEMU                      | systemd on glibc, minimal        |
-| [pi0-pgp]      | Raspberry Pi Zero (ARMv6) | Air-gapped keys and certificates |
+| [pi0-pgp]      | Raspberry Pi Zero         | Air-gapped keys and certificates |
 
 QEMU runs the `virt` profiles with the host's architecture, aarch64 or x86_64. `virt` is the
 default.
