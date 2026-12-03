@@ -1,0 +1,17 @@
+# See https://rumdl.dev.
+
+[global]
+editorconfig = true         # the line length is that of .editorconfig
+
+[MD003]
+style = "setext-with-atx"   # underlined H1 and H2, ### below
+
+[MD004]
+style = "asterisk"
+
+[MD012]
+maximum = 2                 # two blank lines set sections apart
+
+[MD013]
+reflow = true               # formatting rewraps paragraphs
+reflow-mode = "normalize"   # and refills their short lines
