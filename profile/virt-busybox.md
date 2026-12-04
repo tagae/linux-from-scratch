@@ -51,8 +51,8 @@ How It Boots
 ------------
 
 The kernel mounts devtmpfs on `/dev` before it starts init (the `devtmpfs` capability), and starts
-`/sbin/init`, which is BusyBox's. Init reads
-[`/etc/inittab`](virt-busybox/files/etc/inittab), a file of the profile:
+`/sbin/init`, which is BusyBox's. Init reads [`/etc/inittab`](virt-busybox/files/etc/inittab), a
+file of the profile:
 
 * It mounts `proc`, `sysfs` and a `tmpfs` on `/run`, which the kernel does not mount.
 * It keeps a `getty` on `hvc0`, the virtio console, which runs `login`, which starts ash.
@@ -86,5 +86,5 @@ categories below, which makes some 200 applets:
 | `shell`         | `ash` (which is `/bin/sh`), `cttyhack`                                   |
 | `util-linux`    | `mount`, `umount`, `blkid`, `fdisk`, `dmesg`, `taskset`...               |
 
-An applet that needs a kernel option is added with a kernel capability for it (`package/linux/`)
-and the applet in the file of its category, in the same change.
+An applet that needs a kernel option is added with a kernel capability for it (`package/linux/`) and
+the applet in the file of its category, in the same change.

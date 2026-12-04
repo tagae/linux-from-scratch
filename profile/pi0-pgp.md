@@ -31,8 +31,8 @@ computers ask it to: read each request before you sign it.
   which would make them unpredictable.
 
 It does not encrypt the SD card, nor check at boot that the card holds what was written to it
-([Checking the Card](#checking-the-card)). Its kernel reads what is plugged into it, and a device
-or a file system made to attack it can exploit a flaw in that code.
+([Checking the Card](#checking-the-card)). Its kernel reads what is plugged into it, and a device or
+a file system made to attack it can exploit a flaw in that code.
 
 The USB stick for the keys holds secret keys encrypted with passphrases, which are hashed to slow
 down guessing: as many times as OpenPGP can encode for OpenPGP keys, and with scrypt (X.509) or
@@ -61,8 +61,8 @@ What You Need
 * To plug several USB devices into the Zero's one data port, an OTG adapter and a USB hub. A hard
   disk may draw more power than the Zero gives: it needs a powered hub, or a supply of its own.
 * For OpenPGP keys, a USB stick, and a YubiKey to take their subkeys. A copy on paper takes a
-  printer that a cable connects to a computer on no network, or a pen. To read its QR code back
-  with a Pi camera, the system has to be enhanced and rebuilt to support one.
+  printer that a cable connects to a computer on no network, or a pen. To read its QR code back with
+  a Pi camera, the system has to be enhanced and rebuilt to support one.
 * For a certificate authority, a USB stick for it, and another to carry requests and certificates.
 
 
@@ -111,10 +111,10 @@ Accounts
 --------
 
 The system has two accounts: `root`, and `$LFS_USER`, by default the user who built the image.
-Neither has a password unless `LFS_ROOT_PASSWORD` or `LFS_PASSWORD`, respectively, sets one when
-the image is built, and an account without one is open to whoever is at the console. Set both if
-others can reach the console of a running Pi. A password guards the console, not the SD card, which
-holds its hash and which nothing checks at boot.
+Neither has a password unless `LFS_ROOT_PASSWORD` or `LFS_PASSWORD`, respectively, sets one when the
+image is built, and an account without one is open to whoever is at the console. Set both if others
+can reach the console of a running Pi. A password guards the console, not the SD card, which holds
+its hash and which nothing checks at boot.
 
 The regular account runs two commands as root, without a password: those that open and close an
 encrypted stick for the keys. `doas` runs them for it, as `/etc/doas.conf` permits, and is the only

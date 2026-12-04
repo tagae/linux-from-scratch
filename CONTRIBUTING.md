@@ -1,9 +1,9 @@
 Contributing To This Project
 ============================
 
-Fixes are welcome as pull requests against `main`, and problems as issues that name the profile,
-the host and the step that failed. A new profile, a new package or a change to the framework starts
-as an issue, with its design where it changes the framework
+Fixes are welcome as pull requests against `main`, and problems as issues that name the profile, the
+host and the step that failed. A new profile, a new package or a change to the framework starts as
+an issue, with its design where it changes the framework
 ([Framework Changes](#framework-changes)).
 
 Before a pull request, run:
@@ -16,8 +16,8 @@ make <profile>-test      # for each profile that the change touches: build, boot
 
 Through Docker, the last two are `make docker-invalidate` and `make docker-<profile>-test`. Commit
 messages follow [docs/commit-messages.md](docs/commit-messages.md) (`fix: ...`), and
-[Before Calling a Change Done](#before-calling-a-change-done) is the full checklist. The rest of this
-file explains how the framework is put together, and its conventions.
+[Before Calling a Change Done](#before-calling-a-change-done) is the full checklist. The rest of
+this file explains how the framework is put together, and its conventions.
 
 Overview
 --------
@@ -129,12 +129,12 @@ Package Model
 Each `package/<name>.sh` runs in a fresh subshell that predefines the hooks
 `fetch`/`prepare`/`build`/`install`/`archive`/`unarchive` with sane defaults.
 
-A package's name is the path of its recipe under `package/`, without the `.sh`. The Python
-libraries live in `package/python/` and are named `python/<name>`, after their PyPI project without
-any `python-` prefix, e.g. `lfs_system_install python/click`.
+A package's name is the path of its recipe under `package/`, without the `.sh`. The Python libraries
+live in `package/python/` and are named `python/<name>`, after their PyPI project without any
+`python-` prefix, e.g. `lfs_system_install python/click`.
 
-The directory of a package's name is its category (`python` for `python/click`, `.` for `bash`).
-The framework puts everything of the package in the category's directory of `download/`,
+The directory of a package's name is its category (`python` for `python/click`, `.` for `bash`). The
+framework puts everything of the package in the category's directory of `download/`,
 `work/<key>/source/`, `work/<key>/` and `archive/<key>/`: its downloads and patches, its unpacked
 sources, its build, stage and component directories, and its archives. Packages of different
 categories therefore never share a path, so `python/foo` and `foo` can coexist. A category can have
@@ -154,10 +154,10 @@ The framework fetches them before building the package, and exposes their locati
 that the list lacks is a `LicenseRef-<name>`, whose text, the source's own licence file verbatim, is
 `package/<package>/LicenseRef-<name>.txt`, which the SBOM carries and `check/lint` looks for.
 
-An archive's name ends with an architecture, that of the machine that runs what it holds: the
-build machine's for a tool or a cross compiler (`bash-bootstrap-<version>.aarch64.tar.xz`), the
-platform's for a package of a system (`bash-<version>.arm.tar.xz` for the Pi). It is the first part
-of `host`, the target triplet, where that is set, and of the build machine's name where it is not.
+An archive's name ends with an architecture, that of the machine that runs what it holds: the build
+machine's for a tool or a cross compiler (`bash-bootstrap-<version>.aarch64.tar.xz`), the platform's
+for a package of a system (`bash-<version>.arm.tar.xz` for the Pi). It is the first part of `host`,
+the target triplet, where that is set, and of the build machine's name where it is not.
 
 A package's install can set its development files aside with `move_to_dev_component`, for its `dev`
 component, which is installed only where wanted. The helper takes headers, static libraries,
@@ -232,9 +232,9 @@ commit. The `r` keeps valid a hash of digits alone that starts with 0, which Sem
 in a number. (Build metadata, `+hash`, would not do: SemVer ignores it when it compares versions.)
 The next version is the tag's, raised by the summary lines of the commits since it: a `feat` after
 `0.1.0` makes `0.2.0`, and a `fix` on top of it changes the hash, not the version. `bin/release`
-tags the next version (`--dry-run` says which first), and `git push github X.Y.Z` publishes the
-tag. The Makefile gives an image its release (`LFS_RELEASE`, the output of `bin/version`: in
-os-release's `VERSION` and in the SBOM). No archive holds it, as every revision shares them.
+tags the next version (`--dry-run` says which first), and `git push github X.Y.Z` publishes the tag.
+The Makefile gives an image its release (`LFS_RELEASE`, the output of `bin/version`: in os-release's
+`VERSION` and in the SBOM). No archive holds it, as every revision shares them.
 
 Commit messages are semantic commits, `<type>: <subject>`, without scopes, as
 [docs/commit-messages.md](docs/commit-messages.md) says, with the bump that each type makes. The
@@ -274,15 +274,15 @@ Where Code Goes
   the rest.
 * **Files shipped verbatim**: `package/<name>/<path as installed>`, copied by `install`.
 * **What a system installs**: `profile/<profile>.sh` ([Profiles](#profiles)):
-  `lfs_system_toolchain <libc>`, then flat `lfs_system_install X` (+ `lfs_sysroot_install X#dev`
-  for build-time files), in dependency order, the options of a package at its call site, and the
-  kernel, `( capabilities="<capability>..."; lfs_system_install linux )`, among the packages.
+  `lfs_system_toolchain <libc>`, then flat `lfs_system_install X` (+ `lfs_sysroot_install X#dev` for
+  build-time files), in dependency order, the options of a package at its call site, and the kernel,
+  `( capabilities="<capability>..."; lfs_system_install linux )`, among the packages.
 * **Helpers of one profile**: in its file, for its own use: no package uses them (see
   Encapsulation).
 * **Helpers several recipes share**: `lib/<topic>.sh`, sourced in `lfs` (`lib/meson.sh`), or
   `lib/<category>.sh` for a package category ([Package Model](#package-model)). Recipe-facing names
-  are plain (`meson_prepare`, `move_to_dev_component`), framework functions are `lfs_*`, and
-  those that install a package are `lfs_<destination>_install` (`lfs_system_install`,
+  are plain (`meson_prepare`, `move_to_dev_component`), framework functions are `lfs_*`, and those
+  that install a package are `lfs_<destination>_install` (`lfs_system_install`,
   `lfs_sysroot_install`, `lfs_tools_install`, `lfs_toolchain_install`).
 * **Kernel options every system needs**: `package/linux/{base,<platform>,<arch>}.config`, each with
   its reason.
@@ -296,9 +296,8 @@ Where Code Goes
   system gets.
 * **A change to an upstream source file** (a device tree included): a patch in `package/<name>/`,
   listed in the recipe's `package_patches`, which the framework applies before `prepare` and the
-  SBOM names; a recipe never edits a source file with `sed` or `cat >>`.
-  The Pi's device tree is `package/linux/<board>.patch`, which appends override nodes (later
-  definitions win).
+  SBOM names; a recipe never edits a source file with `sed` or `cat >>`. The Pi's device tree is
+  `package/linux/<board>.patch`, which appends override nodes (later definitions win).
 * **A profile's tests**: `profile/<profile>/test/<number>-<what>.exp`, Tcl scripts that `check/test`
   (`make <profile>-test`) runs in the order of their names, on one boot of the image, with the
   procedures that it and `check/console.tcl` define (its header has the conventions). Every profile
@@ -313,12 +312,12 @@ Where Code Goes
   profile, the dotfiles of root and of the regular account (`home/$LFS_USER/`), the udev rules and
   systemd drop-ins that name its regular account or its devices, a script of its own with its
   units): `profile/<profile>/files/<path as installed>`, which the build copies after the profile's
-  packages, with `$LFS_USER` (the regular account's name) replaced, in the path and in the
-  contents, and nothing else. A path that a package installs is an error. Two profiles that want
-  one file each have a copy of it, as profiles share nothing.
+  packages, with `$LFS_USER` (the regular account's name) replaced, in the path and in the contents,
+  and nothing else. A path that a package installs is an error. Two profiles that want one file each
+  have a copy of it, as profiles share nothing.
 * **root's password and shell**: `( root_shell=/bin/bash; lfs_system_set_root )` in the profile,
-  after the packages. root has no password unless `LFS_ROOT_PASSWORD` sets one, which belongs to
-  the build, so no package ships it.
+  after the packages. root has no password unless `LFS_ROOT_PASSWORD` sets one, which belongs to the
+  build, so no package ships it.
 * **The regular account of a system**: `( user_shell=/bin/bash; lfs_system_add_user )` in the
   profile, after the packages. Its name is `LFS_USER`, and it has no password unless `LFS_PASSWORD`
   sets one; both belong to the build, so no package ships the account.
@@ -331,12 +330,12 @@ name, `<platform>[-<name>]`, starts with the platform it runs on, and is the key
 for it: `archive/<profile>/`, `work/<profile>/system`, `work/<profile>/sysroot`,
 `work/<profile>/source` and the image.
 
-A profile installs in a subshell, and installs its toolchain first, with `lfs_system_toolchain
-glibc|musl`, whose C library is the system's: the library gives the ABI of the target triplet
-(`aarch64-scratch-linux-musl`), which the platform's EABI follows (`eabihf`, for the pi0). It sets
-no kernel option itself: it names in the `capabilities` option of the linux package every capability
-it relies on, in alphabetical order, as capabilities do not build on each other. Every profile
-installs the kernel, which `lfs` then copies, with the platform's device tree, to
+A profile installs in a subshell, and installs its toolchain first, with
+`lfs_system_toolchain glibc|musl`, whose C library is the system's: the library gives the ABI of the
+target triplet (`aarch64-scratch-linux-musl`), which the platform's EABI follows (`eabihf`, for the
+pi0). It sets no kernel option itself: it names in the `capabilities` option of the linux package
+every capability it relies on, in alphabetical order, as capabilities do not build on each other.
+Every profile installs the kernel, which `lfs` then copies, with the platform's device tree, to
 `work/boot/<profile>`.
 
 Profiles share nothing but the build tools: a package that two profiles install is built under each
@@ -344,9 +343,9 @@ one's key, and the profiles of one platform build their toolchains apart. Build-
 system build needs (swig, the Rust seed, native Python modules) are installed into `LFS_TOOL_DIR`
 from the profile with `lfs_tools_install <package>`, archived `*-tools-*` under the profile's key,
 and never shipped. The tools that `lfs tools` builds are archived under the key `tools` instead, and
-every system shares them, so their recipes use nothing of the platform (`target_arch`,
-`kernel_arch` and the like are the platform's). A tool of a profile may: `rust` does. Its files in
-`LFS_TOOL_DIR` are then the platform's, and two systems with such a tool cannot be built at once.
+every system shares them, so their recipes use nothing of the platform (`target_arch`, `kernel_arch`
+and the like are the platform's). A tool of a profile may: `rust` does. Its files in `LFS_TOOL_DIR`
+are then the platform's, and two systems with such a tool cannot be built at once.
 
 
 Writing Recipes
@@ -354,12 +353,12 @@ Writing Recipes
 
 Read two recipes like yours before starting: copy idioms, not ideas.
 
-* Use the upstream's own targets and options (`headers_install`, meson options, `make install`)
-  over re-implementing them; add the missing tool rather than a workaround.
+* Use the upstream's own targets and options (`headers_install`, meson options, `make install`) over
+  re-implementing them; add the missing tool rather than a workaround.
 * Link dynamically; static only where dynamic complicates things (gcc's in-tree gmp, mpfr and mpc).
 * A feature a recipe lets the caller switch (`gpgsm`, `libgomp`, `python`) is off unless the caller
-  turns it on: the recipe says `: ${gpgsm:=no}`, and a profile or `lib/tools.sh` sets `=yes` for
-  the features it uses and `=no` for none. Options that take a value or a place (`hashes`, `bindir`)
+  turns it on: the recipe says `: ${gpgsm:=no}`, and a profile or `lib/tools.sh` sets `=yes` for the
+  features it uses and `=no` for none. Options that take a value or a place (`hashes`, `bindir`)
   have no such default, and neither has one that is no feature (`stripping`, `ssldirs`).
 * No documentation: no man (unless `man=yes`), info (unless `info=yes`), doc, locale or NLS files;
   the install calls `move_to_docs_component`.
@@ -368,8 +367,8 @@ Read two recipes like yours before starting: copy idioms, not ideas.
   flat device tree blob.
 * Pin everything: `package_source_hash=sha256:<hex>` of the tarball, checked against the upstream's
   digest or PyPI's JSON API; patches are kept in the repository.
-* `package_license` is in SPDX for every recipe, from the real LICENSE files, bundled code
-  included (Rust crates too).
+* `package_license` is in SPDX for every recipe, from the real LICENSE files, bundled code included
+  (Rust crates too).
 * A file that another package installs is changed in that package's install (`system-files` is
   merged first, and the last file wins). A profile's files come last, and never replace one.
 * Every program of a system has its interpreter in it: a script's shell (`/bin/sh` is `dash`, or
@@ -382,9 +381,9 @@ systemd
 -------
 
 * No presets run. A unit is enabled as `systemctl enable` does it: the recipe makes the symlink
-  under `/etc/systemd/system/<target>.wants/`, with an absolute target in
-  `/usr/lib/systemd/system`; a symlink under `/usr/lib` reads as "disabled" to `is-enabled`. A
-  profile ships regular files only, so it enables a unit with a drop-in that wants it
+  under `/etc/systemd/system/<target>.wants/`, with an absolute target in `/usr/lib/systemd/system`;
+  a symlink under `/usr/lib` reads as "disabled" to `is-enabled`. A profile ships regular files
+  only, so it enables a unit with a drop-in that wants it
   (`profile/<profile>/files/etc/systemd/system/<target>.target.d/<unit>.conf`, with `Wants=`).
 * The image bakes a machine ID (`lib/image.sh`): the first boot is ordinary, and a first-boot
   `preset-all` would only warn about generated units. Images are per build, not per card.
@@ -418,10 +417,10 @@ on, even the ones that default to y, and the parents that gate a menu (`USB_SUPP
 Kconfig, which `tar --include` extracts from the tarball, and verify the resolved `.config`, never
 the files of `package/linux/`.
 
-An option is a module (`=m`) wherever it can be. Built in (`=y`), with the reason, is only what
-the kernel needs before it can load modules from the root, as there is no initramfs, what its
-console takes, and what it would never load by itself. A kernel without the `modules` capability
-has every option built in.
+An option is a module (`=m`) wherever it can be. Built in (`=y`), with the reason, is only what the
+kernel needs before it can load modules from the root, as there is no initramfs, what its console
+takes, and what it would never load by itself. A kernel without the `modules` capability has every
+option built in.
 
 The console shows errors and worse (`CONFIG_CONSOLE_LOGLEVEL_DEFAULT=4`, in `base.config`, which
 says why). `dmesg` has every message; `loglevel=7` on the command line brings them back to the
@@ -456,8 +455,8 @@ Cross-Compiling
 * meson: `meson_prepare`, which empties the build directory and writes the cross file; pin what
   meson takes from the build machine (libdir, split-bin, uid ranges).
 * CMake: `cmake_toolchain_file`, which writes the toolchain file of a cross build.
-* autotools: `--host` and `--build`; cache values only for tests that cannot run. `*-config`
-  scripts leak build paths (pass an absolute override, as `gnupg.sh` does with `GPGRT_CONFIG`); old
+* autotools: `--host` and `--build`; cache values only for tests that cannot run. `*-config` scripts
+  leak build paths (pass an absolute override, as `gnupg.sh` does with `GPGRT_CONFIG`); old
   configure tests break under C23 (`-std=gnu17` for gmp, gnupg, flex); libtool `.la` files in the
   sysroot misdirect later builds (`move_to_dev_component` deletes them, and a recipe that does not
   call it deletes its own); guard same-arch cross builds, where `build` equals `host`.
@@ -466,10 +465,10 @@ Cross-Compiling
   `python_install_wheel` for a build backend, `python_install_modules` for pure Python,
   `python_site_packages`; templates `package/python/cffi.sh` and `package/python/pycparser.sh`).
   Recipes never mention `python_version`, which the framework sets. Bytecode is precompiled
-  unchecked-hash so that the Pi never writes `__pycache__`; no pip, and no dist-info unless
-  metadata is read at run time. The default `package_source_dir` is right unless the sdist's
-  directory is spelled differently from the name (`more_itertools-...`): then the recipe sets it,
-  with `python/` in it.
+  unchecked-hash so that the Pi never writes `__pycache__`; no pip, and no dist-info unless metadata
+  is read at run time. The default `package_source_dir` is right unless the sdist's directory is
+  spelled differently from the name (`more_itertools-...`): then the recipe sets it, with `python/`
+  in it.
 * Rust: the seed is in `LFS_TOOL_DIR` (`package/rust.sh`, `lfs_tools_install rust`); the triple is
   `$target_arch-unknown-$target_kernel-$target_abi`; crates are fetched at fetch time and built
   `--locked --offline`; `--remap-path-prefix` keeps build paths out of panics; binaries are
@@ -477,12 +476,12 @@ Cross-Compiling
 * ARMv6: no `-march` or `-mcpu` overrides from a build system's guesses (`readelf -A` shows no
   v7-only instructions); 32-bit atomics are inline, 64-bit ones go through libatomic (shipped by
   `gcc#runtime`).
-* A file of a system that carries a build-machine path (an RPATH, debug sections, panic strings,
-  the record that a package keeps of its build) is a defect, as is such a file of its sysroot,
-  which holds the `dev` components too. The cross compilers name sources relative to the work
-  directory (`-ffile-prefix-map`, built in), a configure that records the path it is run by gets a
-  relative one (`ncurses.sh`), what a package records otherwise is rewritten (`python.sh`), and the
-  system build fails where a file or a link of the system or the sysroot names the work or the tool
+* A file of a system that carries a build-machine path (an RPATH, debug sections, panic strings, the
+  record that a package keeps of its build) is a defect, as is such a file of its sysroot, which
+  holds the `dev` components too. The cross compilers name sources relative to the work directory
+  (`-ffile-prefix-map`, built in), a configure that records the path it is run by gets a relative
+  one (`ncurses.sh`), what a package records otherwise is rewritten (`python.sh`), and the system
+  build fails where a file or a link of the system or the sysroot names the work or the tool
   directory. It does not look into compressed files.
 
 ### Platforms with the Build Machine's Own Triple
@@ -493,9 +492,9 @@ compare triples see a native build. For `cryptography`:
 
 * cargo has one linker setting per triple, shared by build scripts and proc-macros (which run on the
   build machine; `rust.sh`'s `cargo` wrapper points them at the tools' compiler) and by the
-  platform's code. With equal triples the cross linker is silently replaced, and the extension
-  links against the tools' glibc with its RPATH. The cross linker goes to the single compilation
-  that links the platform's code: `cargo rustc ... --lib -- -C linker=$host-gcc`.
+  platform's code. With equal triples the cross linker is silently replaced, and the extension links
+  against the tools' glibc with its RPATH. The cross linker goes to the single compilation that
+  links the platform's code: `cargo rustc ... --lib -- -C linker=$host-gcc`.
 * The `cc` crate reads `CC_<triple_with_underscores>`, then `HOST_CC` if the triples are equal, else
   `TARGET_CC`, then `CC`: set `CC_<triple>` and `AR_<triple>`.
 * pyo3 detects cross builds by comparing triples: set `PYO3_CROSS=1` with `PYO3_CROSS_LIB_DIR`.
@@ -509,16 +508,16 @@ check the extension's `readelf -d` (RPATH, NEEDED).
 Before Calling a Change Done
 ----------------------------
 
-1. The package's archive is deleted and the package rebuilt, and the build log shows the rebuild
-   and no error.
+1. The package's archive is deleted and the package rebuilt, and the build log shows the rebuild and
+   no error.
 2. No library is newly needed but unshipped; `readelf -A` is right; licences and hashes are
    verified.
 3. The system boots in QEMU: the standard checks are clean, the profile's tests pass
    (`make <profile>-test`), and the change is exercised with emulated devices, by a test of the
    profile where it can be.
 4. The real build command, run again, is a no-op.
-5. Comments are timeless and nothing is duplicated; no test leftovers remain under `image/`,
-   `work/` or the repository; the README is updated when user-visible behaviour changed.
+5. Comments are timeless and nothing is duplicated; no test leftovers remain under `image/`, `work/`
+   or the repository; the README is updated when user-visible behaviour changed.
 6. The report names what was not verified (hardware, PINs, speed) and any framework change that it
    proposes.
 
@@ -526,10 +525,10 @@ Before Calling a Change Done
 Pointers
 --------
 
-- https://www.raspberrypi.com/documentation/computers/processors.html
-- http://www.dettus.net/detLFS/
-- https://www.linux-magazine.com/Issues/2021/245/detLFS
-- https://blog.jgosmann.de/posts/2021/02/07/a-guide-to-crosscompiling-applications/
+* <https://www.raspberrypi.com/documentation/computers/processors.html>
+* <http://www.dettus.net/detLFS/>
+* <https://www.linux-magazine.com/Issues/2021/245/detLFS>
+* <https://blog.jgosmann.de/posts/2021/02/07/a-guide-to-crosscompiling-applications/>
 
 
 [Linux Filesystem Hierarchy Standard]: https://refspecs.linuxfoundation.org/FHS_3.0/fhs-3.0.html

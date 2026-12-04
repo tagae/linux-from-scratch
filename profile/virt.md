@@ -91,8 +91,8 @@ made. The overlay lasts until the image is made anew.
 Kernel
 ------
 
-The kernel is configured from `allnoconfig`, the layers that every system gets, and the
-capabilities that the profile names, in `package/linux/`:
+The kernel is configured from `allnoconfig`, the layers that every system gets, and the capabilities
+that the profile names, in `package/linux/`:
 
 | Capability  | What it gives                                                                        |
 |-------------|--------------------------------------------------------------------------------------|

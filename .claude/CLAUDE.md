@@ -1,3 +1,6 @@
+Project Instructions
+====================
+
 Read CONTRIBUTING.md before changing anything.
 
 Never compromise on quality to spare on build time.

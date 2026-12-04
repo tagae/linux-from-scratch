@@ -171,8 +171,8 @@ Tests
 `profile/<profile>/test/`, in the order of their names (`01-boot.exp`, `02-console-quiet.exp`...).
 The first boots the machine and the last powers it off; each in between logs in on the console,
 checks one thing, and logs out. The suite stops at the first failure, and says which test failed,
-why, and what the console showed last. The tests boot the image through a temporary overlay, so
-they start from the image as built and leave it unchanged.
+why, and what the console showed last. The tests boot the image through a temporary overlay, so they
+start from the image as built and leave it unchanged.
 
 The tests log in with the accounts that the image was built with, so they read the same variables
 (`LFS_USER`, `LFS_PASSWORD`, `LFS_ROOT_PASSWORD`).
@@ -225,9 +225,9 @@ make sign              # signs every SBOM under image/ (a security key asks for 
 make signature-check   # checks every SBOM under image/: its signature and its image
 ```
 
-Both targets go by the SBOMs, so they skip an image without one, and they stop at the first
-failure. To act on some SBOMs alone, give them as arguments to the scripts that the targets run,
-`bin/sign` and `check/signature`.
+Both targets go by the SBOMs, so they skip an image without one, and they stop at the first failure.
+To act on some SBOMs alone, give them as arguments to the scripts that the targets run, `bin/sign`
+and `check/signature`.
 
 Signing and checking require each image to be next to its SBOM and to match the hash in it, and the
 SBOM to be named after the image as the image build names it: `<name>.spdx.json` for `<name>.img`
