@@ -9,7 +9,7 @@
 #
 # Exits non-zero if a finding of high or critical severity has a fixed version, in any SBOM.
 #
-# Usage, from the repository root: check/vulnerabilities GRYPE [SBOM...]
+# Usage, from the repository root: check/vulnerabilities [SBOM...]
 # The SBOMs are those of image/*.spdx.json by default. `make vulnerability-check` runs it.
 
 set -o errexit -o nounset
@@ -24,30 +24,21 @@ readonly out=work/check/vulnerabilities
     echo "Run $0 from the repository root" >&2
     exit 2
 }
-[ $# -ge 1 ] || {
-    echo "Usage: $0 GRYPE [SBOM...]" >&2
-    exit 2
-}
-command -v jq > /dev/null 2>&1 || {
-    echo "jq is needed" >&2
-    exit 2
-}
+for tool in grype jq; do
+    command -v $tool > /dev/null 2>&1 || {
+        echo "$tool is needed" >&2
+        exit 2
+    }
+done
 
-grype=$1
-shift
 [ $# -gt 0 ] || set -- image/*.spdx.json
 [ -e "$1" ] || {
     echo "No SBOM to scan: make an image" >&2
     exit 1
 }
 
-# The vulnerability data stays next to the program, rather than in the home directory.
-run_grype() {
-    GRYPE_DB_CACHE_DIR=$(dirname "$grype")/db "$grype" "$@"
-}
-
 mkdir -p $out
-run_grype db update
+grype db update
 
 failed=
 for sbom; do
@@ -56,7 +47,7 @@ for sbom; do
     # The findings of the kernel that its own CVE records show it does not have, as fixed in its line
     # or as in code that it is not built from, are left out, as an OpenVEX document tells
     # (check/kernel-vex), which stays with the findings.
-    run_grype --config check/grype.yaml -o json=$out/$name.raw.json "sbom:$sbom"
+    grype --config check/grype.yaml -o json=$out/$name.raw.json "sbom:$sbom"
     built=${sbom%.spdx.json}.kernel-files
     [ -f "$built" ] || built=
     check/kernel-vex "$name" $out/$name.raw.json $out/cve ${built:+"$built"} > $out/$name.openvex.json
@@ -64,7 +55,7 @@ for sbom; do
     vex=$(jq '.statements | length' $out/$name.openvex.json)
     vex_file=
     [ "$vex" -eq 0 ] || vex_file=$out/$name.openvex.json
-    run_grype --config check/grype.yaml ${vex_file:+--vex "$vex_file"} \
+    grype --config check/grype.yaml ${vex_file:+--vex "$vex_file"} \
         -o json=$out/$name.json -o sarif=$out/$name.sarif.tmp "sbom:$sbom"
 
     # Grype gives the findings of an SBOM no file, which code scanning requires: they are given

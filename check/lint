@@ -6,7 +6,7 @@
 #
 # Prints each finding, and exits non-zero if there is any.
 #
-# Usage, from the repository root: check/lint RUMDL (`make lint`)
+# Usage, from the repository root: check/lint (`make lint`)
 
 set -o errexit -o nounset
 
@@ -21,14 +21,8 @@ finding() {
     echo "Run $0 from the repository root" >&2
     exit 2
 }
-[ $# -eq 1 ] || {
-    echo "Usage: $0 RUMDL" >&2
-    exit 2
-}
-rumdl=$1
-
 # Without a checker, everything would pass.
-for tool in dash shellcheck "$rumdl"; do
+for tool in dash shellcheck rumdl; do
     command -v $tool > /dev/null 2>&1 || {
         echo "$tool is needed" >&2
         exit 2
@@ -136,7 +130,7 @@ done
 #===[ Markdown ]===
 
 # Every file that git does not ignore. No cache, which would be a directory in the checkout.
-if ! output=$("$rumdl" check --no-cache --deny-config-warnings . 2>&1); then
+if ! output=$(rumdl check --no-cache --deny-config-warnings . 2>&1); then
     finding "$output"
 fi
 

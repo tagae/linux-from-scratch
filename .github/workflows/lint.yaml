@@ -21,6 +21,17 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # The runner has dash and shellcheck. Homebrew, which it has but leaves off its PATH, has the
+      # current rumdl. Only the release of the day is known, so the log tells which one ran.
+      - name: Install rumdl
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_ANALYTICS: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
+        run: |
+          /home/linuxbrew/.linuxbrew/bin/brew install rumdl
+          echo /home/linuxbrew/.linuxbrew/opt/rumdl/bin >> "$GITHUB_PATH"
+          /home/linuxbrew/.linuxbrew/opt/rumdl/bin/rumdl --version
       - name: Lint
         run: make lint
       - name: Check the commit messages
