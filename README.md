@@ -4,13 +4,14 @@ Linux From Scratch
 [![CI](https://github.com/tagae/linux-from-scratch/actions/workflows/ci.yaml/badge.svg)](https://github.com/tagae/linux-from-scratch/actions/workflows/ci.yaml)
 [![Vulnerability scan](https://github.com/tagae/linux-from-scratch/actions/workflows/vulnerabilities.yaml/badge.svg)](https://github.com/tagae/linux-from-scratch/actions/workflows/vulnerabilities.yaml)
 
-Build Linux systems à la carte.
+Build a Linux system of your liking, for the platform of choice.
 
-This project draws inspiration from [Linux From Scratch] and [Beyond Linux From Scratch].
+Starting from your host's compiler, LFS builds a self-standing toolchain, with which you then are
+able to build a Linux system from first principles.
 
-Starting from your host's compiler, LFS builds a cross toolchain, then the kernel, the init system
-and the programs for a Linux system of your design. The result is a disk image that boots on the
-targeted platform, with an accompanying bill of materials in SPDX format.
+Much like [Linux From Scratch] and [Beyond Linux From Scratch], but automated.
+
+The resulting disk image has an accompanying bill of materials in SPDX format.
 
 A system is defined by a *profile*. Three are defined in this repo:
 
@@ -47,8 +48,7 @@ emulation of the Zero, and [its page](profile/pi0-pgp.md#quick-start) tells how 
 to an SD card. On a Linux host that meets the requirements, `make test` builds without containers.
 
 
-How It Works
-------------
+### How It Works
 
 ```text
 host's compiler, or the container of Dockerfile.bootstrap
@@ -93,8 +93,7 @@ which comes prebuilt with the compiler and is linked into the `cryptography` Pyt
 [CONTRIBUTING.md](CONTRIBUTING.md) tells how the project is put together.
 
 
-Requirements
-------------
+### Requirements
 
 A Linux host needs:
 
@@ -115,8 +114,7 @@ Through Docker (`make docker-test`), containers build the tools and the images: 
 not, needs Docker Compose instead of the first two, and the others to boot, test, sign and version.
 
 
-Building
---------
+### Building
 
 A profile, `profile/<profile>.sh`, is documented in `profile/<profile>.md`. It is named
 `<platform>[-<name>]`, after the platform it runs on (`pi0-pgp` runs on `pi0`), and its name is the
@@ -163,8 +161,7 @@ The clock of a system is in UTC, whatever its time zone, which only changes how 
 system with systemd never starts its clock earlier than the time its image was made.
 
 
-Tests
------
+### Tests
 
 `make test` boots the image in QEMU, without changing it, and runs the tests of the profile,
 `profile/<profile>/test/`. The tests log in with the accounts that the image was built with, so they
@@ -176,8 +173,7 @@ check/test pi0-pgp
 ```
 
 
-Disk Images
------------
+### Disk Images
 
 When QEMU boots an image, the writes go to an overlay, `image/<key>.qcow2`, so that the image stays
 unmodified.
@@ -189,12 +185,12 @@ device. This erases the device, so `LFS_ERASE` must name it too:
 sudo LFS_PROFILE=pi0-pgp LFS_ERASE=/dev/sdb ./lfs image build /dev/sdb
 ```
 
-### File Manifests
+#### File Manifests
 
 Next to the image, `image/<key>.root.txt` lists the files of its root file system, and
 `image/<key>.boot.txt` those of its boot partition, if there is one.
 
-### Software Bill of Materials
+#### Software Bill of Materials
 
 Each image comes with an [SPDX 2.3][SPDX] document, `image/<key>.spdx.json`, which gives the hash of
 the image and describes each upstream package ([design](docs/sbom-design.md)).
@@ -206,7 +202,7 @@ make sbom-check            # validates every document under image/
 make vulnerability-check   # scans them with Grype, as CI does (fetches its data and CVE records)
 ```
 
-### Signatures
+#### Signatures
 
 A signature, `<sbom>.sig` next to an SBOM, vouches for that SBOM and, through the hash that the SBOM
 gives, for its image ([design and limits](docs/sbom-design.md#signing)). The build signs nothing.
@@ -242,8 +238,7 @@ with the image, because the script trusts the keys of its own checkout.
 ```
 
 
-Licence
--------
+### Licence
 
 The framework is under the [MIT licence](LICENSE). The patches in `package/`, and the files there
 taken from an upstream project (such as one of systemd's settings files), are under that project's
