@@ -9,7 +9,7 @@ an issue, with its design where it changes the framework
 Before a pull request, run:
 
 ```shell
-make lint commit-lint    # shell code, recipes, profiles and commit messages (dash, shellcheck)
+make lint commit-lint    # static checks (needs dash and shellcheck)
 make invalidate          # drops the archives that the change makes stale
 make <profile>-test      # for each profile that the change touches: build, boot, test
 ```
@@ -152,7 +152,7 @@ The framework fetches them before building the package, and exposes their locati
 
 `package_license` gives the package's licence as an [SPDX][SPDX License List] expression. A licence
 that the list lacks is a `LicenseRef-<name>`, whose text, the source's own licence file verbatim, is
-`package/<package>/LicenseRef-<name>.txt`, which the SBOM carries and `check/lint` looks for.
+`package/<package>/LicenseRef-<name>.txt`, which the SBOM carries.
 
 An archive's name ends with an architecture, that of the machine that runs what it holds: the build
 machine's for a tool or a cross compiler (`bash-bootstrap-<version>.aarch64.tar.xz`), the platform's
@@ -223,36 +223,22 @@ The archive step only archives. Profiles are written on request, not speculative
 
 ### Versions and Commits
 
-The project's versions follow SemVer, and a release is an annotated git tag `MAJOR.MINOR.PATCH`,
-with no prefix, from the baseline `0.0.0`. `bin/version` prints the version of a tree: the tag's
-when the tree is clean and on the commit of the most recent tag, and otherwise a pre-release of the
-next version, named by `r`, for revision, and the abbreviated hash of the top commit, as short as
-git finds it unambiguous (`0.2.0-rabc1234`), and ended by `-dirty` when the tree differs from its
-commit. The `r` keeps valid a hash of digits alone that starts with 0, which SemVer does not allow
-in a number. (Build metadata, `+hash`, would not do: SemVer ignores it when it compares versions.)
-The next version is the tag's, raised by the summary lines of the commits since it: a `feat` after
-`0.1.0` makes `0.2.0`, and a `fix` on top of it changes the hash, not the version. `bin/release`
-tags the next version (`--dry-run` says which first), and `git push github X.Y.Z` publishes the tag.
-The Makefile gives an image its release (`LFS_RELEASE`, the output of `bin/version`: in os-release's
-`VERSION` and in the SBOM). No archive holds it, as every revision shares them.
+The project's versions follow SemVer. `bin/release` tags a release (`--dry-run` says which first),
+and `git push github X.Y.Z` publishes it. Commit messages follow
+[docs/commit-messages.md](docs/commit-messages.md), and their types set the next version. No package
+archive holds the release, as every revision shares the archives.
 
-Commit messages are semantic commits, `<type>: <subject>`, without scopes, as
-[docs/commit-messages.md](docs/commit-messages.md) says, with the bump that each type makes. The
-highest bump of the commits since the last tag applies, and sets the parts after it to 0. With only
-commits that bump nothing since the last tag, `bin/version` shows a pre-release of the next patch (a
-pre-release of the tag would sort before it), and `bin/release` has nothing to tag. Merges, fixups
-and squashes bump nothing.
+The interface, which the types with a `!` break, is what users and profiles rely on: the make
+targets and their defaults, the `lfs` commands and environment, the formats of `profile/`,
+`platform/` and the options of recipes, and the layout of an image and of its SBOM. What an image
+holds is not the interface.
 
-The interface is what users and profiles rely on: the make targets and their defaults, the `lfs`
-commands and environment, the formats of `profile/`, `platform/` and the options of recipes, and the
-layout of an image and of its SBOM. What an image holds is not the interface: upgrading a package,
-whether or not that fixes a vulnerability, is an `upgrade`, which bumps the patch version.
+To have git check each message, and give the editor its template:
 
-`check/commit-messages` (`make commit-lint`, which CI runs) checks the messages since the last tag,
-or all of them when there is none: the type and the subject of the summary line, its width, a blank
-line after it and the width of the body. `git config core.hooksPath check/hooks` makes git refuse a
-commit whose message fails it, and `git config commit.template docs/commit-template.txt` gives the
-editor the template of a message.
+```shell
+git config core.hooksPath check/hooks
+git config commit.template docs/commit-template.txt
+```
 
 ### Documentation
 
@@ -262,9 +248,7 @@ hash, as in an example of a version, is fine.
 
 ### Markdown Conventions
 
-* Prefer ASCII art.
-  * In particular, prefer underlined headers over `#` and `##`.
-  * Align table dividers so that they look fine in plain text.
+Prefer ASCII art, such as tables whose columns line up in plain text.
 
 
 Where Code Goes
@@ -298,11 +282,8 @@ Where Code Goes
   listed in the recipe's `package_patches`, which the framework applies before `prepare` and the
   SBOM names; a recipe never edits a source file with `sed` or `cat >>`. The Pi's device tree is
   `package/linux/<board>.patch`, which appends override nodes (later definitions win).
-* **A profile's tests**: `profile/<profile>/test/<number>-<what>.exp`, Tcl scripts that `check/test`
-  (`make <profile>-test`) runs in the order of their names, on one boot of the image, with the
-  procedures that it and `check/console.tcl` define (its header has the conventions). Every profile
-  has `01-boot.exp`, the first; a test is about one thing, starts and ends at the login prompt, and
-  fails with `fail`, which says what was expected. The last powers the machine off.
+* **A profile's tests**: `profile/<profile>/test/<number>-<what>.exp`, each about one thing. The
+  header of `check/test` has the conventions.
 * **A profile's documentation**: `profile/<profile>.md` gives an overview of the system and what to
   know before using it, and the system's manual page, where it has one, what is needed while using
   it. Neither repeats the other.
@@ -476,13 +457,12 @@ Cross-Compiling
 * ARMv6: no `-march` or `-mcpu` overrides from a build system's guesses (`readelf -A` shows no
   v7-only instructions); 32-bit atomics are inline, 64-bit ones go through libatomic (shipped by
   `gcc#runtime`).
-* A file of a system that carries a build-machine path (an RPATH, debug sections, panic strings, the
-  record that a package keeps of its build) is a defect, as is such a file of its sysroot, which
-  holds the `dev` components too. The cross compilers name sources relative to the work directory
+* A file of a system, or of its sysroot (which holds the `dev` components too), that carries a
+  build-machine path (an RPATH, debug sections, panic strings, the record that a package keeps of
+  its build) is a defect. The cross compilers name sources relative to the work directory
   (`-ffile-prefix-map`, built in), a configure that records the path it is run by gets a relative
-  one (`ncurses.sh`), what a package records otherwise is rewritten (`python.sh`), and the system
-  build fails where a file or a link of the system or the sysroot names the work or the tool
-  directory. It does not look into compressed files.
+  one (`ncurses.sh`), and what a package records otherwise is rewritten (`python.sh`). The system
+  build's check for such paths does not look into compressed files.
 
 ### Platforms with the Build Machine's Own Triple
 

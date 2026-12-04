@@ -66,7 +66,9 @@ case "${1:-}" in
             echo "$tag"
             exit 0
         fi
-        # Whatever else is on the way to the next release, which is at least a patch.
+        # Whatever else is on the way to the next release, which is at least a patch. The `r` keeps
+        # valid a hash of digits alone that starts with 0, which SemVer does not allow in a number.
+        # (Build metadata, `+hash`, would not do: SemVer ignores it when it compares versions.)
         hash=r$(git rev-parse --short "$top")
         version=$(next "$level")-$hash
         [ -z "$dirty" ] || version=$version-dirty

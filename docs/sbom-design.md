@@ -1,11 +1,9 @@
 Image Software Bill of Materials
 ================================
 
-**Status:** implemented in `lib/sbom.sh`, validated with `pyspdxtools`, scanned by Grype in CI
-(`.github/workflows/vulnerabilities.yaml`), and signed on request with `make sign`
-([Signing](#signing)). The document names the upstream packages, with the CPEs and PyPI purls that
-scanners match ([What Scanners Find](#what-scanners-find)), and the patches applied to their
-sources. It leaves out suppliers ([Choices for Later](#choices-for-later)).
+**Status:** implemented in `lib/sbom.sh`. The document names the upstream packages, with the CPEs
+and PyPI purls that scanners match ([What Scanners Find](#what-scanners-find)), and the patches
+applied to their sources. It leaves out suppliers ([Choices for Later](#choices-for-later)).
 
 **Question:** how should each image get a Software Bill of Materials (SBOM), and can it be SPDX?
 
@@ -55,35 +53,10 @@ One document per image, `image/<profile>.spdx.json`, next to the image:
   database's), kept in the declaring package's files directory as `LicenseRef-<name>.txt`, as the
   source is not unpacked when the archive comes from a cache.
 
-**Example entry** (abridged):
-
-```json
-{
-  "SPDXID": "SPDXRef-Package-bash-5.3",
-  "name": "bash",
-  "versionInfo": "5.3",
-  "packageFileName": "bash-5.3.tar.gz",
-  "checksums": [{ "algorithm": "SHA256", "checksumValue": "0d5cd869..." }],
-  "downloadLocation": "https://ftp.gnu.org/gnu/bash/bash-5.3.tar.gz",
-  "licenseDeclared": "GPL-3.0-or-later",
-  "licenseConcluded": "GPL-3.0-or-later",
-  "copyrightText": "NOASSERTION",
-  "externalRefs": [{
-    "referenceCategory": "PACKAGE-MANAGER",
-    "referenceType": "purl",
-    "referenceLocator": "pkg:generic/bash@5.3?download_url=https://ftp.gnu.org/gnu/bash/bash-5.3.tar.gz&checksum=sha256:0d5cd869..."
-  }, {
-    "referenceCategory": "SECURITY",
-    "referenceType": "cpe23Type",
-    "referenceLocator": "cpe:2.3:a:gnu:bash:5.3:*:*:*:*:*:*:*"
-  }]
-}
-```
-
 `licenseConcluded` repeats `licenseDeclared`: the recipes take `package_license` from the source's
-own licence files, and no further audit stands behind the conclusion (ScanCode or ORT, in
-[Tools](#tools), would give one). `copyrightText` stays `NOASSERTION` for the packages: the notices
-are in the sources, which the SBOM's writer does not see, and nothing gathers them.
+own licence files, and no further audit stands behind the conclusion. `copyrightText` stays
+`NOASSERTION` for the packages: the notices are in the sources, which the SBOM's writer does not
+see, and nothing gathers them.
 
 The document names packages, not the archives that the system build made of them: the archives are
 published nowhere, so their digests would tell nobody anything, and scanners match the packages'
@@ -123,39 +96,19 @@ for most packages, and a package URL of a language's ecosystem, for the Python l
 * **Others.** A purl of type `generic`, with the source's URL and digest, which identifies the
   package to people, and to no vulnerability database.
 
-The CPEs that the trial below confirmed are those with findings: gnu's bash, coreutils, gawk, gcc
-and glibc, gnupg's gnupg, libgcrypt and libksba, debian's shadow, kernel's util-linux, libusb,
-linux_kernel, openssl, python, systemd and zlib. The others rest on Buildroot's and cve-bin-tool's
-tables, or on the rule alone (mandoc and ccid).
-
 
 How It Is Produced
 ------------------
 
-1. **Record what goes in.** `lfs_system_install` appends each package to a list for the system,
-   `$LFS_WORK_DIR/sbom/$LFS_PROFILE`, which the system build empties first. A line holds what the
-   recipe says: name, version, licence, source, source digest, CPEs, patches with their digests and
-   description. It is taken when the package is installed, because only then does the recipe see the
-   variables it was built with (the package key, the Python version).
-2. **Write the document.** `lib/sbom.sh` writes it from that list, in plain shell, at the end of
-   `./lfs image build`, which knows the image's digest. The SBOM goes into place before the image,
-   which tells that both are complete.
-3. **Check it.** `make sbom-check` runs `pyspdxtools --infile` on every `image/*.spdx.json`, which
-   validates against the SPDX 2.3 model: licence expressions, identifiers and relationships. The
-   validator, pinned in `check/Makefile`, is installed into a virtual environment under
-   `work/check/`, so that CI, after each phase that makes an image, runs what a developer runs. The
-   build, which runs with the tools alone, does not.
-4. **Scan it.** CI keeps the SBOM of the image of each profile that its test phases make, and
-   `.github/workflows/vulnerabilities.yaml` scans the latest of each with `make vulnerability-check`
-   (`check/vulnerabilities`) after each run of CI on main, building nothing. The findings go to the
-   run's summary and to GitHub's code scanning, where an alert can be dismissed with a reason. The
-   scan leaves CI's result alone, and fails, as the README's badge shows, when a finding of high or
-   critical severity has a fixed version. `check/grype.yaml` leaves out the findings that do not
-   concern the images, each with its reason, and `check/kernel-vex` those of the kernel that its own
-   CVE records show it does not have ([The Kernel](#the-kernel)). A developer's scan gives CI's
-   verdict.
-5. **Sign it.** Once the image is made, `make sign` (`bin/sign`) signs its SBOM, and
-   `make signature-check` (`check/signature`) checks the signature and the image
+No existing generator understands these recipes, so the project writes the document itself.
+
+1. **Record what goes in.** `lfs_system_install` records what each recipe says of its package. It is
+   taken when the package is installed, because only then does the recipe see the variables it was
+   built with (the package key, the Python version).
+2. **Write the document.** `lib/sbom.sh` writes it, in plain shell, at the end of the image build,
+   which knows the image's digest.
+3. **Check, scan and sign it.** The SPDX project's validator checks it (`make sbom-check`), Grype
+   scans it (`make vulnerability-check`, and CI), and OpenSSH signs it once the image is made
    ([Signing](#signing)).
 
 
@@ -196,109 +149,30 @@ Other signers fit less well:
   published, and leave those built locally unsigned.
 
 
-Tools
------
-
-No existing generator understands these recipes, so `lib/sbom.sh` writes the document itself. Open
-source tools validate it, scan it and sign it. These are the well-known, maintained ones, all
-Apache-2.0 unless noted; the scanners were tried on the documents
-([What Scanners Find](#what-scanners-find)).
-
-* **Validate:** [`spdx-tools`](https://github.com/spdx/tools-python) (`pyspdxtools`), the SPDX
-  project's own library. It fully validates 2.2 and 2.3; its 3.0 support is experimental and
-  write-only, another reason to stay on 2.3.
-* **Score:** [`sbomqs`](https://github.com/interlynk-io/sbomqs) scores an SPDX or CycloneDX file
-  0–10 and checks it against NTIA minimum elements, BSI TR-03183-2 and OpenChain Telco. It shows
-  which fields (supplier, CPE) are missing.
-* **Scan:** [Grype](https://github.com/anchore/grype), the one scanner that finds the packages'
-  vulnerabilities from an SBOM alone, given a CPE, or a PyPI purl for the Python libraries. It
-  writes SARIF, which GitHub's code scanning takes.
-* **Monitor:** [OWASP Dependency-Track](https://github.com/DependencyTrack/dependency-track) takes
-  SBOMs per product and version and re-evaluates them as vulnerability feeds update. It needs a
-  server; a scheduled scan in CI does the same for one image.
-* **Triage:** [OpenVEX / `vexctl`](https://github.com/openvex/vexctl) records "not affected"
-  decisions (e.g. a kernel CVE for a driver that is not built) so that they don't reappear on every
-  scan. Grype takes them.
-* **Licences:** [ScanCode Toolkit](https://github.com/aboutcode-org/scancode-toolkit) and
-  [ORT](https://github.com/oss-review-toolkit/ort) scan the unpacked sources for licences, to check
-  `package_license` and `licenseConcluded`, and to fill `copyrightText`: a one-off audit, not part
-  of every build.
-* **Convert:** [`bomctl`](https://github.com/bomctl/bomctl) converts and merges SPDX and CycloneDX.
-  It describes itself as experimental, and has no diff. It is needed only if a consumer insists on
-  CycloneDX.
-* **Sign:** [OpenSSH](https://www.openssh.org/)'s `ssh-keygen` (BSD licences), the one in use.
-  Others are [cosign](https://github.com/sigstore/cosign),
-  [minisign](https://github.com/jedisct1/minisign) (ISC) and GitHub's artifact attestations
-  ([`actions/attest`](https://github.com/actions/attest), MIT) ([Signing](#signing)).
-
-**Prior art.** Yocto's `create-spdx` builds SPDX per recipe and image, and its `cve-check` takes a
-CPE product name per recipe (`CVE_PRODUCT`), the same idea as `package_cpe`. Buildroot has
-`make legal-info`, and names each package's CPE vendor and product (`<PKG>_CPE_ID_VENDOR`), a source
-for ours.
-
-
 What Scanners Find
 ------------------
 
-The scanners were tried in CI in November 2026, on the documents that `lib/sbom.sh` writes for pi0,
-with no features and with every feature; on the same documents with NVD CPEs and PyPI purls added by
-hand; on both with old versions that have known vulnerabilities (bash 4.3, openssl 3.0.0, Linux
-5.10.0, cryptography 3.2...), so that a scanner that finds nothing is told from one that matches
-nothing; and on the binaries of the pi0 image.
+The scanners were tried in November 2026 on the documents of pi0, with old versions that have known
+vulnerabilities added, so that a scanner that finds nothing is told from one that matches nothing:
 
-* **Grype 0.121.0.** As written (`pkg:generic`): nothing, old versions included.
-  `--add-cpes-if-none` guesses `<name>:<name>`, which is right for openssl, python, zlib, gnupg and
-  libusb, and wrong for glibc, gcc, bash, the kernel, systemd, util-linux and shadow. With CPEs and
-  PyPI purls: the packages whose CPE is NVD's, old versions of bash, glibc, openssl, systemd,
-  util-linux and the kernel included, and the Python libraries through their purl, once named after
-  their PyPI project (`cryptography`, not `python/cryptography`): 7151 findings on the old versions.
-  ncurses 6.1 and procps-ng 3.3.16 matched nothing, so their CPEs need checking. On the image's
-  binaries: nothing, as Syft knows packages from package databases and manifests, of which the tree
-  has none.
-* **Trivy 0.76.1.** Nothing, with or without CPEs, cryptography 3.2 included.
-* **OSV-Scanner 2.7.0.** As written, it skips every package as unscannable; with purls, it reads the
-  PyPI ones alone (24 findings for cryptography 3.2), and no CPE.
-* **`sbom-cve-check` 1.3.5.** It cannot read the document: its SPDX 2 reader takes Yocto's documents
-  alone, which link each package to its recipe's.
-* **`cve-bin-tool` (main of October 2026).** It matches by bare name, against every vendor that has
-  a product of that name: beside openssl's 25 findings and glibc's, other vendors' products
-  (gentoo's and redhat's `linux`, microsoft's `python`, sonicwall's `firmware`) and distributions'
-  advisories, 211 findings for pi0 with every feature, most of them false. CPEs add the kernel
-  (138), and the false matches stay. On the binaries, it recognises gcc, glibc and the kernel alone
-  (142 findings), not bash, systemd, util-linux, kmod or shadow. Its last release (3.4) reads NVD
-  feeds that NVD has retired, and its database, fetched from NVD's API without a key, takes 24
-  minutes and 3.8 GB.
+* **Grype** is the one that finds the packages' vulnerabilities from the document alone, given their
+  CPEs, or PyPI purls for the Python libraries.
+* **Trivy** finds nothing, and **`sbom-cve-check`** cannot read the document.
+* **OSV-Scanner** reads the PyPI purls alone, and no CPE.
+* **`cve-bin-tool`** matches by bare name, so most of its findings are false.
 
-On the current versions, with CPEs, Grype finds what an update fixes: an OpenSSL 4.0.1 gave 25
-findings, all fixed in 4.0.3, and a Python 3.14.7 gave 14, 10 of them fixed in 3.14.10. The rest is
-to triage, as `check/grype.yaml` does: CVEs that NVD gives every version, which upstream disputes or
-which concern other builds (glibc's CVE-2010-4756 and CVE-2019-1010022 to -1010025, coreutils'
-CVE-2016-2781, shadow's CVE-2013-4235, gcc's CVE-2023-4039 for AArch64's stack protector), and a CVE
-of 2020 whose NVD range matches every kernel (CVE-2020-27815, a JFS flaw fixed in 5.10.4), and the
-kernel's CVEs from 2016 to 2023.
+The binaries of an image give Grype nothing, as the tree has no package database.
 
-Commercial services that are free for open-source projects add little: Snyk's `sbom test` reads
-purls alone, of the types it knows; Sonatype OSS Index, Mend and Socket cover the packages of
-language ecosystems. GitHub's code scanning, free for public repositories, takes Grype's SARIF, and
-keeps its findings as alerts that can be dismissed with a reason.
+On the current versions, Grype finds what an update fixes. The rest is to triage, as
+`check/grype.yaml` does.
 
 ### The Kernel
 
 Grype matches the kernel by the version ranges of the NVD, which compare mainline version numbers:
-6.18.60 is in the range of any CVE that is fixed in a later mainline version, though the long-term
-line 6.18 may have the fix: most of the findings of a pi0 image, 194, are the kernel's.
-`check/kernel-vex`, whose header has the method, reads the kernel's own CVE records, which the
-kernel CNA publishes and the Pi's fork follows by version alone:
-
-* The records give the version that fixes a CVE in each stable line: for the 128 findings with a
-  fixed version, they said that 106 were fixed in 6.18 at or before 6.18.60.
-* The records also name the files that a CVE concerns. The kernel's recipe saves the list of the
-  files that its build read, as Kbuild records them (3,340 files for the Pi's kernel). Of the 22
-  findings that the versions did not settle, 20 concern no source file of that list: ACPI, MPLS,
-  Greybus, DPLL (the zl3073x driver), netfs, ksmbd, JFS, USB gadgets and sound among them.
-
-What is left, CVE-2026-53091 (in net/core/dev.c, which the kernel builds) and CVE-2026-53106, is
-read by a person.
+the long-term line may have the fix of a CVE that the range still gives it. Most findings of an
+image are the kernel's. `check/kernel-vex`, whose header has the method, leaves out those that the
+kernel's own CVE records show as fixed in its line, or as in files that its build did not read. What
+is left is read by a person.
 
 
 Choices for Later

@@ -5,10 +5,7 @@ A QEMU virtual machine (platform `virt`) with the strict minimum that a systemd 
 and to log root in on its console. It is the default profile, and is defined in
 [`virt.sh`](virt.sh).
 
-It shows that the framework produces a system that boots cleanly, logs root in, and powers off:
-`make test` boots it and runs its tests ([`virt/test/`](virt/test)), and so does CI. They check the
-console, the issue and the message of the day, the health of the system, D-Bus, the sandboxes that
-systemd gives units, a restart, and the power-off.
+It shows that the framework produces a system that boots cleanly, logs root in, and powers off.
 
 
 What the System Holds
@@ -86,21 +83,3 @@ password and starts bash.
 
 A qcow2 overlay (`image/virt.qcow2`) takes what the system writes, so that the image stays as it was
 made. The overlay lasts until the image is made anew.
-
-
-Kernel
-------
-
-The kernel is configured from `allnoconfig`, the layers that every system gets, and the capabilities
-that the profile names, in `package/linux/`:
-
-| Capability  | What it gives                                                                        |
-|-------------|--------------------------------------------------------------------------------------|
-| `btrfs`     | The root file system that images are made with                                       |
-| `console`   | The terminal layer that the console builds on                                        |
-| `hardening` | Self-protection, with the options that the architecture and the kernel add           |
-| `modules`   | Loadable modules, such as the `autofs4` that systemd loads                           |
-| `systemd`   | What systemd relies on: cgroups, namespaces, seccomp, Unix sockets, BPF, `autofs`... |
-
-The platform's layer (`virt.config`) adds PCI Express, the virtio framework, the block device, the
-console (`hvc0`) and the random number generator (`virtio-rng`).

@@ -40,12 +40,6 @@ make docker-virt-busybox-test    # the same, building through Docker Compose
 
 Log in as `root` on the console. `poweroff` stops the machine, and QEMU exits.
 
-`make virt-busybox-test` runs the tests of [`virt-busybox/test/`](virt-busybox/test): the console;
-BusyBox as init, `/bin/sh` and the applets of the profile, without those that the kernel cannot
-serve; the file systems that init mounts, and what the system lacks (issue, message of the day,
-module directory); the getty that init keeps on the console; a restart that keeps what was written;
-and the power-off.
-
 
 How It Boots
 ------------
@@ -85,6 +79,3 @@ categories below, which makes some 200 applets:
 | `procps`        | `ps`, `top`, `free`, `kill`, `pidof`, `uptime`, `fuser`...               |
 | `shell`         | `ash` (which is `/bin/sh`), `cttyhack`                                   |
 | `util-linux`    | `mount`, `umount`, `blkid`, `fdisk`, `dmesg`, `taskset`...               |
-
-An applet that needs a kernel option is added with a kernel capability for it (`package/linux/`) and
-the applet in the file of its category, in the same change.

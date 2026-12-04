@@ -139,11 +139,8 @@ different profiles can be built at once:
 make -j docker-test docker-pi0-pgp-test
 ```
 
-Archives are named after the architecture that their programs run on, and the build tools hold the
-path of the checkout, which must have no spaces. The containers see the checkout at that same path,
-so builds through Docker and on a Linux host of one architecture can share their archives. A
-checkout that moves has to be built anew: `make invalidate` drops the archives that it makes
-useless, and says to run `make distclean`, or `make docker-distclean` through Docker.
+The path of the checkout must have no spaces, and a checkout that moves has to be built anew:
+`make invalidate` then says what to remove.
 
 The settings are environment variables, which `make` also takes as arguments:
 
@@ -167,18 +164,13 @@ system with systemd never starts its clock earlier than the time its image was m
 Tests
 -----
 
-`make test` boots the image in QEMU and runs the tests of the profile on it: the files of
-`profile/<profile>/test/`, in the order of their names (`01-boot.exp`, `02-console-quiet.exp`...).
-The first boots the machine and the last powers it off; each in between logs in on the console,
-checks one thing, and logs out. The suite stops at the first failure, and says which test failed,
-why, and what the console showed last. The tests boot the image through a temporary overlay, so they
-start from the image as built and leave it unchanged.
-
-The tests log in with the accounts that the image was built with, so they read the same variables
-(`LFS_USER`, `LFS_PASSWORD`, `LFS_ROOT_PASSWORD`).
+`make test` boots the image in QEMU, without changing it, and runs the tests of the profile,
+`profile/<profile>/test/`. The tests log in with the accounts that the image was built with, so they
+read the same variables (`LFS_USER`, `LFS_PASSWORD`, `LFS_ROOT_PASSWORD`). To run them without
+building:
 
 ```shell
-check/test pi0-pgp        # the same as make pi0-pgp-test, without building
+check/test pi0-pgp
 ```
 
 
@@ -197,9 +189,8 @@ sudo LFS_PROFILE=pi0-pgp LFS_ERASE=/dev/sdb ./lfs image build /dev/sdb
 
 ### File Manifests
 
-Next to the image, a plain text file lists every file of each of its file systems:
-`image/<key>.root.txt` for the root file system, and `image/<key>.boot.txt` for the boot partition,
-if there is one: one path per line, absolute from the file system's root, sorted by byte.
+Next to the image, `image/<key>.root.txt` lists the files of its root file system, and
+`image/<key>.boot.txt` those of its boot partition, if there is one.
 
 ### Software Bill of Materials
 
@@ -221,31 +212,21 @@ gives, for its image ([design and limits](docs/sbom-design.md#signing)). The bui
 Once an image is made, sign it and check the signature:
 
 ```shell
-make sign              # signs every SBOM under image/ (a security key asks for a touch for each)
+make sign              # signs every SBOM under image/
 make signature-check   # checks every SBOM under image/: its signature and its image
 ```
 
-Both targets go by the SBOMs, so they skip an image without one, and they stop at the first failure.
-To act on some SBOMs alone, give them as arguments to the scripts that the targets run, `bin/sign`
-and `check/signature`.
-
-Signing and checking require each image to be next to its SBOM and to match the hash in it, and the
-SBOM to be named after the image as the image build names it: `<name>.spdx.json` for `<name>.img`
-(or for an image `<name>`). So an image that is renamed after signing fails the check, even if its
-SBOM is renamed to match.
-
-The signing key is the file that `LFS_SIGNING_KEY` names, or else the file that git's
-`user.signingkey` names: a private key, or a public key whose private half an agent holds.
+The signing key is the file that `LFS_SIGNING_KEY` names, or else the one that git's
+`user.signingkey` names:
 
 ```shell
 make sign LFS_SIGNING_KEY=<key-file>
 ```
 
-The trusted keys are those of `check/allowed_signers`, and signing keeps a signature only if one of
-them made it. An SBOM has one signature, so a second signer's replaces the first. To trust another
-signer, add a line to that file in the
-[allowed signers](https://man.openbsd.org/ssh-keygen.1#ALLOWED_SIGNERS) format, with the same
-principal and namespace restriction, and without the key's comment, which can hold personal data:
+The trusted keys are those of `check/allowed_signers`. To trust another signer, add a line to that
+file in the [allowed signers](https://man.openbsd.org/ssh-keygen.1#ALLOWED_SIGNERS) format, with the
+same principal and namespace restriction, and without the key's comment, which can hold personal
+data:
 
 ```text
 lfs-release namespaces="sbom@linux-from-scratch" <key-type> <base64-key>
@@ -253,8 +234,7 @@ lfs-release namespaces="sbom@linux-from-scratch" <key-type> <base64-key>
 
 To check an image from elsewhere, put it in one directory with its SBOM and the signature, their
 names unchanged. Then run the `check/signature` of a checkout that you trust, never one that came
-with the image, because the script trusts the keys of its own checkout. A success names the image
-that it verified.
+with the image, because the script trusts the keys of its own checkout.
 
 ```shell
 <checkout>/check/signature <directory>/<name>.spdx.json
