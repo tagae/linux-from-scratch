@@ -1,14 +1,8 @@
 name: Lint
 
-# A push that changes nothing but documentation checks nothing.
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - '.claude/**'
-      - LICENSE
   workflow_dispatch:
 
 permissions:

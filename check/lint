@@ -1,12 +1,12 @@
 #!/bin/sh
 
 # Static checks that need no build and take seconds, for every push: the shell code parses and has
-# no errors, the recipes declare what their archives and licences rely on, and the profiles are ones
-# that lfs knows, with what they name.
+# no errors, the recipes declare what their archives and licences rely on, the profiles are ones
+# that lfs knows, with what they name, and the Markdown follows .rumdl.toml.
 #
-# Prints one line per finding, and exits non-zero if there is any.
+# Prints each finding, and exits non-zero if there is any.
 #
-# Usage, from the repository root: check/lint (`make lint`)
+# Usage, from the repository root: check/lint RUMDL (`make lint`)
 
 set -o errexit -o nounset
 
@@ -21,9 +21,14 @@ finding() {
     echo "Run $0 from the repository root" >&2
     exit 2
 }
+[ $# -eq 1 ] || {
+    echo "Usage: $0 RUMDL" >&2
+    exit 2
+}
+rumdl=$1
 
 # Without a checker, everything would pass.
-for tool in dash shellcheck; do
+for tool in dash shellcheck "$rumdl"; do
     command -v $tool > /dev/null 2>&1 || {
         echo "$tool is needed" >&2
         exit 2
@@ -127,5 +132,12 @@ done
 for dir in profile/*/; do
     [ -f ${dir%/}.sh ] || finding "${dir%/}.sh is missing, the profile of the files in $dir"
 done
+
+#===[ Markdown ]===
+
+# Every file that git does not ignore. No cache, which would be a directory in the checkout.
+if ! output=$("$rumdl" check --no-cache --deny-config-warnings . 2>&1); then
+    finding "$output"
+fi
 
 [ -z "$failed" ] || exit 1

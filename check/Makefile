@@ -2,9 +2,32 @@
 
 .PHONY: lint commit-lint sbom-check signature-check vulnerability-check
 
-# Static checks that need no build: shell code, recipes and profiles (needs dash and shellcheck).
-lint:
-	check/lint
+# Fetches a program that a check pins: the archive at the URL $(1), which must have the SHA-256 $(2),
+# for the platform $(3), holds it under the name of the target.
+define fetch_program
+	@[ -n "$(2)" ] || { echo "No pinned $(@F) for $(3)" >&2; exit 1; }
+	mkdir -p $(@D)
+	curl -sSfLo $(@D)/archive.tar.gz $(1)
+	echo "$(2)  $(@D)/archive.tar.gz" | shasum -a 256 -c
+	tar -xzf $(@D)/archive.tar.gz -C $(@D) $(@F)
+	rm $(@D)/archive.tar.gz
+endef
+
+# Static checks that need no build: shell code, recipes, profiles and Markdown (needs dash and
+# shellcheck, and fetches rumdl, whose rules change between releases).
+RUMDL_VERSION := 0.3.10
+rumdl_platform := $(subst arm64,aarch64,$(shell uname -m))-$(subst darwin,apple-darwin,$(subst linux,unknown-linux-musl,$(shell uname -s | tr A-Z a-z)))
+rumdl_sha256_aarch64-apple-darwin := cc4980510625d9e676aa54608f0fdb3f50a157b7791cf4cef64994b11646bbe5
+rumdl_sha256_x86_64-apple-darwin := c454cfb398a05afd7485b6651040fbc92c1583b2a8c8f4f42b073aef7c4bc8f1
+rumdl_sha256_aarch64-unknown-linux-musl := 94c1cd32b52a44a52346a21661bb869dd2386f226b37c50c4ec7f19dfe1d182c
+rumdl_sha256_x86_64-unknown-linux-musl := ecd0a42518ccf38943d5f80db6e866954b5bd64780d4651eda1a9c731ae6fdc8
+rumdl := work/check/rumdl-$(RUMDL_VERSION)/rumdl
+
+$(rumdl):
+	$(call fetch_program,https://github.com/rvben/rumdl/releases/download/v$(RUMDL_VERSION)/rumdl-v$(RUMDL_VERSION)-$(rumdl_platform).tar.gz,$(rumdl_sha256_$(rumdl_platform)),$(rumdl_platform))
+
+lint: $(rumdl)
+	check/lint $(rumdl)
 
 # The commits since the last version tag follow docs/commit-messages.md.
 commit-lint:
@@ -37,13 +60,7 @@ grype_sha256_linux_arm64 := b7815598d48da78bfd16f5b98ef28e1bb09c03d34fc8c3e350f9
 grype := work/check/grype-$(GRYPE_VERSION)/grype
 
 $(grype):
-	@[ -n "$(grype_sha256_$(grype_platform))" ] \
-		|| { echo "No Grype $(GRYPE_VERSION) for $(grype_platform)" >&2; exit 1; }
-	mkdir -p $(dir $@)
-	curl -sSfLo $(dir $@)grype.tar.gz https://github.com/anchore/grype/releases/download/v$(GRYPE_VERSION)/grype_$(GRYPE_VERSION)_$(grype_platform).tar.gz
-	echo "$(grype_sha256_$(grype_platform))  $(dir $@)grype.tar.gz" | shasum -a 256 -c
-	tar -xzf $(dir $@)grype.tar.gz -C $(dir $@) grype
-	rm $(dir $@)grype.tar.gz
+	$(call fetch_program,https://github.com/anchore/grype/releases/download/v$(GRYPE_VERSION)/grype_$(GRYPE_VERSION)_$(grype_platform).tar.gz,$(grype_sha256_$(grype_platform)),$(grype_platform))
 
 vulnerability-check: $(grype)
 	check/vulnerabilities $(grype)
