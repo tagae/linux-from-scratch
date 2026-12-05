@@ -44,7 +44,7 @@ Messages that are expected
 Absent by design (not faults)
 -----------------------------
 
-No logind, and polkit only in pi0-pgp, whose rule lets the regular account `poweroff`, `reboot` and
+No logind, and polkit only in pi0-keys, whose rule lets the regular account `poweroff`, `reboot` and
 `halt` and refuses it the rest (`systemctl restart` fails with `Access denied`); without polkit
 (virt) only root changes anything through D-Bus. `systemctl status` works. No `/etc/hostname` (the
 name is `localhost`). The clock has no source and nothing saves it: every boot starts at the image's

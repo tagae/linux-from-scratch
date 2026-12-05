@@ -1,5 +1,5 @@
-# The certificate authority of the page of the system, pi0-pgp(7), typed as it gives it, on the
-# stick of the tests, made the stick of the keys again, with requests and certificates on the drive.
+# The certificate authority of pi0-ca(7), typed as it gives it, on the stick of the tests, made the
+# stick of the keys again, with requests and certificates on the drive.
 # The X.509 certificates hold what openssl.cnf of the profile says, whatever a request asks for, and
 # a revoked one is on the revocation list; SSH certificates are signed and revoked.
 

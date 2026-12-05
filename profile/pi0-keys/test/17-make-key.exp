@@ -1,6 +1,5 @@
-# The key procedure of the page of the system, pi0-pgp(7), typed as it gives it: a key made in
-# memory, whose passphrase pinentry asks for on the console, and written to the stick, with its
-# copy for paper. QEMU has no YubiKey to add randomness to the Pi's, so the first command answers
+# The key procedure of pi0-pgp(7), typed as it gives it: a key made in memory, whose passphrase
+# pinentry asks for on the console, and written to the stick, with its copy for paper. QEMU has no YubiKey to add randomness to the Pi's, so the first command answers
 # ERR, and there is nothing to wait for.
 
 # Runs a line as run_ok does, typing the passphrase at each of pinentry's prompts for it.

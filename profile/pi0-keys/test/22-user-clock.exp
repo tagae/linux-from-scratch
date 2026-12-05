@@ -1,5 +1,5 @@
 # The regular account sets the clock, which keys take the time they are made at from, with the line
-# of the page of the system, pi0-pgp(7): timedated does it, as polkit lets the account ask. The time
+# of the page of the system, pi0-keys(7): timedated does it, as polkit lets the account ask. The time
 # zone stays the image's, on the read-only root, and the account is refused the rest of timedated's.
 
 login user

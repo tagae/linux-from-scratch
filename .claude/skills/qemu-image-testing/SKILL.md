@@ -17,7 +17,7 @@ Run
 
 ```sh
 $Q/qemu-check [--print] KEY ["EXTRA QEMU ARGS" ["GUEST COMMAND"]]
-$Q/qemu-check pi0-pgp "-device usb-ccid" 'ykman list --readers'
+$Q/qemu-check pi0-keys "-device usb-ccid" 'ykman list --readers'
 ```
 
 Boots a COPY of `image/KEY.img`, logs in as root (no password, or `LFS_ROOT_PASSWORD`), runs ONE
@@ -52,7 +52,7 @@ $Q/check-baseline [--save] KEY ["EXTRA ARGS"]      # the same, diffed against ba
 ```
 
 "No warnings" means those two lists, not the console. A baseline is per profile and per extra args;
-recorded: `pi0-pgp` (with `-device usb-ccid`) and `virt`. Without one the run is printed: judge it
+recorded: `pi0-keys` (with `-device usb-ccid`) and `virt`. Without one the run is printed: judge it
 once by hand (real-Pi baseline: `reference/pi0-real-boot.md`), then `--save`. A new diff line is
 new: look. Without util-linux's tools (`dmesg`), the check reads the kernel's warnings from the
 journal.
@@ -90,7 +90,7 @@ Also
 * Missing libraries and RPATHs first: `missing-libs` (lfs-build-iteration).
 * Clock across boots: nothing saves it. Every boot starts at the image's build time, the date of
   `/usr/lib/clock-epoch`, whatever was set before (`date -u` right after a boot shows it).
-* pi0-pgp's root is read-only (`ro` in its `cmdline.txt`, and a read-only subvolume): to change a
+* pi0-keys's root is read-only (`ro` in its `cmdline.txt`, and a read-only subvolume): to change a
   file of the image for a probe, write it in `/home`, `/root`, `/var` or `/tmp` (memory, gone at the
   next boot), or rebuild the image.
 * Probes in the same line: `ykman --version`, `python3 -c 'import cryptography'`,
@@ -131,13 +131,13 @@ configuration.
 Regular user
 ------------
 
-pi0-pgp has an account, `LFS_USER` (the user that ran make), with no password unless `LFS_PASSWORD`
+pi0-keys has an account, `LFS_USER` (the user that ran make), with no password unless `LFS_PASSWORD`
 sets one: `examples/user-commands.exp` logs in as it and runs lines. Its stick is the one labelled
 `KEYS` (`LABEL=KEYS $Q/make-fat-stick PATH`), which systemd mounts on `/mnt/keys` at the first
 access of any user and unmounts after 10 s idle (a stick with another label, `LABEL=DATA`, is on
 `/mnt/usb-storage`). The emulated `usb-kbd` is no security key, so its hidraw device stays root's:
 to see the rule at work as root, copy `70-security-keys.rules`
-(`profile/pi0-pgp/files/usr/lib/udev/rules.d/`) to `/etc/udev/rules.d` with `1050` replaced by
+(`profile/pi0-keys/files/usr/lib/udev/rules.d/`) to `/etc/udev/rules.d` with `1050` replaced by
 `0627`, `udevadm control --reload; udevadm trigger --subsystem-match=hidraw --settle`. Type nothing
 until the login has completed, `Password:` answered if the account has one (a login that times out
 is a flake: run again).

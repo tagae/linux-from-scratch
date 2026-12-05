@@ -285,7 +285,7 @@ Where Code Goes
 * **A profile's tests**: `profile/<profile>/test/<number>-<what>.exp`, each about one thing. The
   header of `check/test` has the conventions.
 * **A profile's documentation**: `profile/<profile>.md` gives an overview of the system and what to
-  know before using it, and the system's manual page, where it has one, what is needed while using
+  know before using it, and the system's manual pages, where it has them, what is needed while using
   it. Neither repeats the other.
 * **Static users and groups**: `package/<init>/etc/{passwd,group,shadow}` (`systemd`, `busybox`),
   shipped by the init, with root locked (`!`) and `/bin/sh`.
@@ -371,7 +371,7 @@ systemd
 * D-Bus is there (`dbus`, started by its socket), and there is no PAM or logind. Without polkit
   (`virt`), only root changes anything through the bus (`poweroff`, `systemctl restart`); other
   users read (`systemctl status`), and systemd's own `poweroff` fails for them without a word. With
-  it (`pi0-pgp`: `polkit`, which the bus starts as the static account `polkitd`), systemd asks it
+  it (`pi0-keys`: `polkit`, which the bus starts as the static account `polkitd`), systemd asks it
   about every change, and the rules of the profile (`etc/polkit-1/rules.d`) say who may make which.
   Nobody authenticates, so the setuid helpers are left out.
 * Passwd is static: services run as root unless the user exists in the static files

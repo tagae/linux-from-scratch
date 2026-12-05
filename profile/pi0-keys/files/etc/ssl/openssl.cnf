@@ -1,4 +1,4 @@
-# The configuration of the openssl program, for the certificate authority of pi0-pgp(7), which
+# The configuration of the openssl program, for the certificate authority of pi0-ca(7), which
 # `openssl req` makes and `openssl ca` runs. One directory holds one authority: its key (ca.key) and certificate (ca.crt), the
 # certificates that it signed (certs/), their database (index.txt) and the number of its next
 # revocation list (crlnumber). It is the one that CA_DIR names in the environment, or else the

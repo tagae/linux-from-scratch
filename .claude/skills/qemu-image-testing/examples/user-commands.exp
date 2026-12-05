@@ -5,9 +5,9 @@
 #
 #   USER_CMDS='id
 #   ls /mnt/keys' EXPECT_SCRIPT=.claude/skills/qemu-image-testing/examples/user-commands.exp \
-#       qemu-check pi0-pgp "-drive if=none,id=stick,file=<copy of a stick>,format=raw -device usb-storage,drive=stick"
+#       qemu-check pi0-keys "-drive if=none,id=stick,file=<copy of a stick>,format=raw -device usb-storage,drive=stick"
 #
-# A stick that pi0-pgp mounts has the label KEYS: LABEL=KEYS make-fat-stick PATH.
+# A stick that pi0-keys mounts has the label KEYS: LABEL=KEYS make-fat-stick PATH.
 set env(LOGIN_AS) user
 source [file join [file dirname [info script]] .. scripts boot.tcl]
 

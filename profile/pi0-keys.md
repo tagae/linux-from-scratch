@@ -2,7 +2,7 @@ Air-gapped Privacy System for Raspberry Pi Zero
 ===============================================
 
 A Raspberry Pi Zero Linux for private, sensitive work, on a computer that is on no network and keeps
-nothing of what is done on it. Its uses, the first of which names the profile:
+nothing of what is done on it. Its uses:
 
 * making OpenPGP keys, keeping them on USB storage and on paper, and moving their subkeys to a
   YubiKey, which `ykman` also manages;
@@ -11,8 +11,15 @@ nothing of what is done on it. Its uses, the first of which names the profile:
 * partitioning USB sticks and drives, making and checking FAT, ext4 and BTRFS file systems on them,
   moving files between them, and copying them whole.
 
-This page tells what to know before using the system. How to use it is in its manual page,
-[`pi0-pgp(7)`](pi0-pgp/files/usr/share/man/man7/pi0-pgp.7), which `man pi0-pgp` shows on the Pi.
+This page tells what to know before using the system. How to use it is in its manual pages, which
+`man` shows on the Pi:
+
+* [`pi0-keys(7)`](pi0-keys/files/usr/share/man/man7/pi0-keys.7): the system, USB sticks and drives,
+  and powering off;
+* [`pi0-pgp(7)`](pi0-keys/files/usr/share/man/man7/pi0-pgp.7): OpenPGP keys and YubiKeys, with
+  GnuPG;
+* [`pi0-ca(7)`](pi0-keys/files/usr/share/man/man7/pi0-ca.7): certificate authorities, with OpenSSL
+  for X.509 certificates and OpenSSH for SSH ones.
 
 
 Privacy
@@ -72,13 +79,13 @@ Quick Start
 1. Build the image, with the time zone that the system is to use, which it cannot change later:
 
    ```shell
-   make docker-image/pi0-pgp.img LFS_TIMEZONE=Europe/Brussels
+   make docker-image/pi0-keys.img LFS_TIMEZONE=Europe/Brussels
    ```
 
 2. Explore it in an emulated host:
 
    ```shell
-   ./lfs qemu image/pi0-pgp.img
+   ./lfs qemu image/pi0-keys.img
    ```
 
    The image stays unmodified: the writes go to an overlay.
@@ -86,7 +93,7 @@ Quick Start
 3. Flash the image on an SD card:
 
    ```shell
-   sudo dd if=image/pi0-pgp.img of=/dev/$SD_CARD_DEV bs=4M status=progress
+   sudo dd if=image/pi0-keys.img of=/dev/$SD_CARD_DEV bs=4M status=progress
    ```
 
 4. Boot the SD card on the Pi, and log in on the serial console.
@@ -99,11 +106,11 @@ Whoever has had the SD card may have changed what the Pi runs. The system writes
 trusted computer can compare it with the image that was flashed:
 
 ```shell
-sudo cmp image/pi0-pgp.img /dev/$SD_CARD_DEV
+sudo cmp image/pi0-keys.img /dev/$SD_CARD_DEV
 ```
 
 The card holds the image if all that `cmp` reports is that the image ends first
-(`EOF on image/pi0-pgp.img`), and no difference. Keep that image: another build, even of the same
+(`EOF on image/pi0-keys.img`), and no difference. Keep that image: another build, even of the same
 sources, makes a different one. Keep the card with the USB stick for the keys.
 
 
@@ -124,7 +131,7 @@ setuid program of the system.
 Testing
 -------
 
-`make pi0-pgp-test` boots the system in QEMU's emulation of the Zero and runs the tests of
-[`pi0-pgp/test/`](pi0-pgp/test) ([README, Tests](../README.md#tests)). The emulation takes emulated
-USB devices (`LFS_QEMU_EXTRA="-device usb-ccid"`, a stick as a `usb-storage` drive) but not a
-YubiKey: the key can only be tried on the Pi.
+`make pi0-keys-test` boots the system in QEMU's emulation of the Zero and runs the tests of
+[`pi0-keys/test/`](pi0-keys/test) ([README, Tests](../README.md#tests)). The emulation takes
+emulated USB devices (`LFS_QEMU_EXTRA="-device usb-ccid"`, a stick as a `usb-storage` drive) but not
+a YubiKey: the key can only be tried on the Pi.

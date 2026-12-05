@@ -60,7 +60,7 @@ fetch:
 	done
 
 # The tools run on the build machine, whatever the system is: they are built once, and every system
-# uses them, so that systems can be built at once (`make -j test pi0-pgp-test`). No profile reaches
+# uses them, so that systems can be built at once (`make -j test pi0-keys-test`). No profile reaches
 # them, whichever system's target asks for them first.
 tools-bootstrap tools: export LFS_PROFILE =
 

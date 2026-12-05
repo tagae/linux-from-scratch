@@ -1,7 +1,7 @@
 name: Tools
 
 # The sources and the build tools, which every system shares: CI (ci.yaml) calls the workflows of
-# the profiles (virt, pi0-pgp, virt-busybox) after this one has succeeded, and they only unpack the
+# the profiles (virt, pi0-keys, virt-busybox) after this one has succeeded, and they only unpack the
 # archives that it saved.
 on:
   workflow_call:

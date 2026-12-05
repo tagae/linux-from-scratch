@@ -12,11 +12,11 @@ Paths are from the repo root; `B=.claude/skills/lfs-build-iteration/scripts`.
 Keys, archives, volumes
 -----------------------
 
-* A system is a profile, `profile/<profile>.sh` (`virt`, `pi0-pgp`): the whole flat list of its
+* A system is a profile, `profile/<profile>.sh` (`virt`, `pi0-keys`): the whole flat list of its
   packages, in install order, with the options of each at its call site, the init (`systemd`,
   `dash`) and the kernel among them (`( capabilities="<capability>..."; lfs_system_install linux )`,
   capabilities being `package/linux/<capability>.config`, alphabetical). The profile's name starts
-  with its platform (`pi0-pgp` runs on `pi0`) and is the key of everything: `archive/<profile>/`,
+  with its platform (`pi0-keys` runs on `pi0`) and is the key of everything: `archive/<profile>/`,
   `work/<profile>/system`, `work/<profile>/sysroot`, `work/<profile>/source`, `work/boot/<profile>`,
   `image/<profile>.img`. There are no features, no `INIT`, no `FEATURES`: to add a package, add its
   lines to the profile. The files of the system itself (issue, motd, `/etc/profile`) are
@@ -24,7 +24,7 @@ Keys, archives, volumes
   account is set by `lfs_system_set_root` (`LFS_ROOT_PASSWORD`): neither is in an archive, so
   changing them rebuilds no package.
 * Build: `make docker-image/<profile>.img` (Linux hosts: `make image/<profile>.img`); also
-  `make image LFS_PROFILE=pi0-pgp`. Result: `image/<profile>.img` and
+  `make image LFS_PROFILE=pi0-keys`. Result: `image/<profile>.img` and
   `work/boot/<profile>/{kernel.img,*.dtb,cmdline.txt}` (`cmdline.txt` for the Pi layout, whose boot
   package makes it).
 * Packages are archived once: `archive/<profile>/<name>-<version>[-component].<arch>.tar.xz` +
@@ -45,7 +45,7 @@ Keys, archives, volumes
   packages `lfs_system_install` recorded). The QEMU overlay `<key>.qcow2` follows the image.
   Validate the SBOM with `make sbom-check`.
 * Builds of DIFFERENT profiles can run at once from ONE make
-  (`make -j docker-test docker-pi0-pgp-test`, no job limit: tools first, then the systems side by
+  (`make -j docker-test docker-pi0-keys-test`, no job limit: tools first, then the systems side by
   side; each build uses `-j$(nproc)`). They share the `tools` volume, the downloads and
   `archive/tools`; each profile has its own sources (`work/<profile>/source`), work, archives and
   image; the cross toolchains share a few files (`libcc1`, `bfd-plugins/libdep.so`, docs), rewritten
@@ -53,7 +53,7 @@ Keys, archives, volumes
   `Killed signal terminated program cc1plus` in a 12 GiB VM, and need 24 GiB or more: the `default`
   VM has 16 GiB, so build one profile at a time there. NEVER run two builds of the same profile
   (they share and wipe one sysroot, `work/<profile>/sysroot`), nor two profiles that install a
-  platform-dependent build tool (`rust`, for `pi0-pgp`'s `cryptography`): they overwrite each
+  platform-dependent build tool (`rust`, for `pi0-keys`'s `cryptography`): they overwrite each
   other's files in `tools`. Builds started apart on a cold state both build the tools: run
   `make docker-tools` first. `build-image` refuses while any build runs: for several, use make.
   Check with `ps aux | grep -E '[m]ake docker|[d]ocker compose run'`. A tool is extracted into

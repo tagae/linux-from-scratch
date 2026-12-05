@@ -1,4 +1,4 @@
-# The encrypted stick for the keys of the page of the system, pi0-pgp(7), made from the stick of the
+# The encrypted stick for the keys of the page of the system, pi0-keys(7), made from the stick of the
 # tests by the regular account as the page tells: opened with doas through systemd, whose systemctl
 # asks for the passphrase, mounted as the plain stick is, and closed. doas permits nothing else, and
 # is the only setuid program. QEMU has no security key to enrol, so systemd-cryptenroll adds a second

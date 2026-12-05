@@ -1,7 +1,7 @@
 # The encrypted stick for the keys, a LUKS device labelled KEYS-LUKS, which
 # `doas systemctl start systemd-cryptsetup@keys` opens as /dev/mapper/keys, asking for the PIN of a
 # FIDO2 security key enrolled for it, if one is plugged in, and otherwise for a passphrase
-# (pi0-pgp(7)).
+# (pi0-keys(7)).
 # Nothing opens it by itself, and booting does not wait for it. The FAT file system in it is
 # labelled KEYS, as that of a plain stick, and is mounted as one (mnt-keys.mount).
 keys LABEL=KEYS-LUKS none noauto,nofail

@@ -1,0 +1,220 @@
+.Dd December 5, 2026
+.Dt PI0-PGP 7
+.Os
+.Sh NAME
+.Nm pi0-pgp
+.Nd OpenPGP keys and YubiKeys, with GnuPG
+.Sh DESCRIPTION
+GnuPG makes OpenPGP keys, which a USB stick and paper keep, and whose subkeys
+move to a YubiKey.
+.Xr pi0-keys 7
+describes the system, its USB sticks and powering off, which is what protects
+your work.
+.Ss Making an OpenPGP key
+For a security key such as a YubiKey, these steps make an OpenPGP key: a
+primary key that only certifies, and subkeys to sign, to encrypt and to
+authenticate.
+None of them expires.
+Log in as the regular account,
+and put your own name and address in the commands.
+For RSA keys, give rsa4096 in place of ed25519 and of cv25519.
+.Bl -enum -width 2n
+.It
+Plug in the YubiKey and a USB stick with a FAT file system labelled KEYS, or open
+an encrypted one
+.Pq see Xr pi0-keys 7 .
+This lists what the stick holds, and fails without one:
+.Bd -literal
+ls /mnt/keys
+.Ed
+.It
+Set the clock, as
+.Dq Setting the clock
+in
+.Xr pi0-keys 7
+tells, because keys record when they are made.
+.\" The key's randomness is the kernel's, whose generator the Pi's hardware
+.\" generator seeds with full credit, within seconds of the boot. The YubiKey's
+.\" bytes go into the pool without credit, which only root may give and which
+.\" they do not need: input without credit cannot weaken the pool, so the keys
+.\" are unpredictable if either generator is good. The kernel reseeds at least
+.\" once a minute, and only root can have it reseed at once, hence the wait.
+.\" No seed outlives a boot: GnuPG's random_seed and systemd's are in memory.
+.It
+Add the randomness of the YubiKey's own generator to the Pi's.
+The first command makes GnuPG's home,
+.Pa ~/.gnupg ,
+which the second one needs:
+.Bd -literal
+gpg --list-keys
+gpg-connect-agent 'SCD RANDOM 64' /bye | tee /dev/random | tail -n 1
+gpgconf --kill gpg-agent
+sleep 61
+.Ed
+.Pp
+The second command prints OK if the YubiKey answered.
+ERR means that none did: the keys then rest on the Pi's generator alone, and
+there is nothing to wait for.
+The kernel takes the randomness in within a minute, and the agent, which makes
+the keys, has to start after that: hence the last two commands.
+.It
+Make the primary key.
+gpg asks twice for a new passphrase, which protects the secret key and which the
+next two steps ask for again.
+gpg then prints the key's fingerprint, 40 hexadecimal digits:
+.Bd -literal
+gpg --quick-generate-key 'Your Name <you@example.org>' ed25519 cert 0
+.Ed
+.It
+Add the subkeys to the key of that fingerprint:
+.Bd -literal
+fpr=FINGERPRINT
+gpg --quick-add-key $fpr ed25519 sign 0
+gpg --quick-add-key $fpr cv25519 encr 0
+gpg --quick-add-key $fpr ed25519 auth 0
+.Ed
+.It
+Write the secret key, the public key and the revocation certificate to the
+stick.
+First check that this lists one device, as of two sticks labelled KEYS, either
+may be the one on
+.Pa /mnt/keys :
+.Bd -literal
+blkid -t LABEL=KEYS
+.Ed
+.Pp
+Then write them:
+.Bd -literal
+backup=/mnt/keys/you@example.org
+gpg -a --export-secret-keys $fpr > $backup-secret.asc
+gpg -a --export $fpr > $backup-public.asc
+cp ~/.gnupg/openpgp-revocs.d/$fpr.rev $backup-revoke.asc
+sync
+.Ed
+.It
+Have the agent forget the passphrase, which it keeps for ten minutes:
+.Bd -literal
+gpgconf --kill gpg-agent
+.Ed
+.El
+.Ss Getting the key back from the stick
+After a boot, plug in the stick, set the clock
+.Pq see Xr pi0-keys 7 ,
+and import the secret key, whose passphrase gpg asks for:
+.Bd -literal -offset indent
+gpg --import /mnt/keys/you@example.org-secret.asc
+.Ed
+.Ss A copy of the key on paper
+.Xr paperkey 1
+takes the secret parts of a secret key, still encrypted with its passphrase, and
+writes them as text with checksums, short enough to type in again.
+.Xr qrencode 1
+makes a QR code of them.
+These make both from the secret key on the stick:
+.Bd -literal -offset indent
+backup=/mnt/keys/you@example.org
+gpg --dearmor < $backup-secret.asc |
+    paperkey -o $backup-paper.txt
+gpg --dearmor < $backup-secret.asc |
+    paperkey --output-type raw | base64 -w 0 |
+    qrencode -t SVG -l M -o $backup-paper.svg
+sync
+.Ed
+.Pp
+An RSA key is too long for one QR code: keep its text alone.
+.Pp
+Print the files from a computer that is on no network, on a printer that a cable
+connects to it, or copy the text by hand.
+Whoever gets the paper, like whoever gets the stick, has to guess the
+passphrase.
+Getting the key back takes the public key too, which is not secret: keep copies
+of it apart from the paper.
+.Ss Getting the key back from paper
+Set the clock
+.Pq see Xr pi0-keys 7 .
+Type the text on the console's computer, then paste it after the first command
+and end it with Ctrl-D.
+With the public key on the stick, the last command rebuilds the secret key and
+imports it; gpg asks for its passphrase:
+.Bd -literal -offset indent
+cat > /tmp/paper.txt
+gpg --dearmor < /mnt/keys/you@example.org-public.asc > /tmp/public.gpg
+paperkey --pubring /tmp/public.gpg --secrets /tmp/paper.txt |
+    gpg --import
+.Ed
+.Pp
+paperkey names a line that was typed wrong.
+.Pp
+Never scan the QR code with a phone.
+To scan it with a Pi camera, the system has to be enhanced and rebuilt to
+support one.
+.Ss Moving the subkeys to the YubiKey
+At the
+.Ql gpg>
+prompt of
+.Ic gpg\ --edit-key ,
+.Ic key
+selects a subkey by its number, or deselects it, and
+.Ic keytocard
+moves the selected one to a slot of the YubiKey.
+keytocard asks for the slot, the key's passphrase and the YubiKey's Admin PIN,
+and asks again before it replaces a key that the slot holds.
+With no subkey selected, it offers to move the primary key: answer N.
+.Bl -enum -width 2n
+.It
+Plug in the YubiKey, and edit the key:
+.Bd -literal
+gpg --edit-key you@example.org
+.Ed
+.It
+Move the signing subkey to slot 1, signature:
+.Bd -literal
+key 1
+keytocard
+.Ed
+.It
+Move the encryption subkey to slot 2, encryption:
+.Bd -literal
+key 1
+key 2
+keytocard
+.Ed
+.It
+Move the authentication subkey to slot 3, authentication:
+.Bd -literal
+key 2
+key 3
+keytocard
+.Ed
+.It
+Save, which removes the moved subkeys from the Pi; the stick keeps them:
+.Bd -literal
+save
+.Ed
+.El
+.Pp
+Afterwards, these show GnuPG's secret keys, the keys on the YubiKey, and the
+YubiKey's model and applications:
+.Bd -literal -offset indent
+gpg --list-secret-keys
+gpg --card-status
+ykman info
+.Ed
+.Ss Using the keys
+When GnuPG's input is not the terminal, GPG_TTY tells the PIN prompt where the
+terminal is:
+.Bd -literal -offset indent
+export GPG_TTY=$(tty)
+echo hi | gpg --clearsign
+.Ed
+.Sh SEE ALSO
+.Xr base64 1 ,
+.Xr gpg 1 ,
+.Xr gpg-connect-agent 1 ,
+.Xr gpgconf 1 ,
+.Xr paperkey 1 ,
+.Xr qrencode 1 ,
+.Xr ykman 1 ,
+.Xr pi0-ca 7 ,
+.Xr pi0-keys 7 ,
+.Xr blkid 8

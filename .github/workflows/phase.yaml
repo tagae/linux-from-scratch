@@ -78,7 +78,7 @@ jobs:
           pipx install spdx-tools
 
       # `make test` boots the image in QEMU: the runner's architecture for virt, which has the host's,
-      # and ARM for pi0-pgp. virt's command line has `-object monitor-hmp`, new in QEMU 11.1, which
+      # and ARM for pi0-keys. virt's command line has `-object monitor-hmp`, new in QEMU 11.1, which
       # Ubuntu's packages lack (8.2 on 24.04, 10.2 on 26.04). Homebrew, which the runner has but
       # leaves off its PATH, has the current release: the Build step puts its QEMU first in PATH.
       # Only the release of the day is known, so the log tells which one ran.
@@ -158,7 +158,7 @@ jobs:
           echo "download=$(bin/fingerprint download)" >> "$GITHUB_OUTPUT"
 
       # The build has its own timeout, so that the steps that save the cache get to run before the
-      # job's. pi0-pgp boots in QEMU's emulation of the raspi0 machine, slower than on a Pi.
+      # job's. pi0-keys boots in QEMU's emulation of the raspi0 machine, slower than on a Pi.
       - name: Build
         timeout-minutes: 330
         env:

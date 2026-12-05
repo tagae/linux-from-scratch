@@ -19,14 +19,14 @@ A system is defined by a *profile*. Three are defined in this repo:
 |----------------|---------------------------|----------------------------------|
 | [virt]         | QEMU                      | systemd on glibc                 |
 | [virt-busybox] | QEMU                      | BusyBox on musl                  |
-| [pi0-pgp]      | Raspberry Pi Zero         | Air-gapped keys and certificates |
+| [pi0-keys]     | Raspberry Pi Zero         | Air-gapped keys and certificates |
 
 QEMU runs the `virt` profiles with the host's architecture, aarch64 or x86_64. `virt` is the
 default.
 
 [virt-busybox]: profile/virt-busybox.md
 [virt]: profile/virt.md
-[pi0-pgp]: profile/pi0-pgp.md
+[pi0-keys]: profile/pi0-keys.md
 [Linux From Scratch]: https://www.linuxfromscratch.org/lfs/view/systemd/
 [Beyond Linux From Scratch]: https://www.linuxfromscratch.org/blfs/view/stable-systemd/
 
@@ -43,8 +43,8 @@ make docker-test
 
 This builds the tools in containers, then the `virt` system and its image, boots the image in QEMU
 and runs the profile's tests. The first run compiles everything; later runs reuse the archives of
-the packages already built. `make docker-pi0-pgp-test` does the same for the Pi system, in QEMU's
-emulation of the Zero, and [its page](profile/pi0-pgp.md#quick-start) tells how to write the image
+the packages already built. `make docker-pi0-keys-test` does the same for the Pi system, in QEMU's
+emulation of the Zero, and [its page](profile/pi0-keys.md#quick-start) tells how to write the image
 to an SD card. On a Linux host that meets the requirements, `make test` builds without containers.
 
 
@@ -117,7 +117,7 @@ not, needs Docker Compose instead of the first two, and the others to boot, test
 ### Building
 
 A profile, `profile/<profile>.sh`, is documented in `profile/<profile>.md`. It is named
-`<platform>[-<name>]`, after the platform it runs on (`pi0-pgp` runs on `pi0`), and its name is the
+`<platform>[-<name>]`, after the platform it runs on (`pi0-keys` runs on `pi0`), and its name is the
 key of everything built for it: package archives, system tree, boot files and image.
 
 | Target                     | Does                                                          |
@@ -136,7 +136,7 @@ framework, run `make invalidate` before the build. Through Docker, the targets a
 different profiles can be built at once:
 
 ```shell
-make -j docker-test docker-pi0-pgp-test
+make -j docker-test docker-pi0-keys-test
 ```
 
 The path of the checkout must have no spaces, and a checkout that moves has to be built anew:
@@ -154,7 +154,7 @@ The settings are environment variables, which `make` also takes as arguments:
 | `LFS_QEMU_EXTRA`    | none    | More arguments for QEMU, such as `-device usb-ccid`        |
 
 ```shell
-make image LFS_PROFILE=pi0-pgp LFS_ROOT_PASSWORD='a root password' LFS_USER=alice LFS_PASSWORD='a password'
+make image LFS_PROFILE=pi0-keys LFS_ROOT_PASSWORD='a root password' LFS_USER=alice LFS_PASSWORD='a password'
 ```
 
 The clock of a system is in UTC, whatever its time zone, which only changes how time is shown. A
@@ -169,7 +169,7 @@ read the same variables (`LFS_USER`, `LFS_PASSWORD`, `LFS_ROOT_PASSWORD`). To ru
 building:
 
 ```shell
-check/test pi0-pgp
+check/test pi0-keys
 ```
 
 
@@ -182,7 +182,7 @@ On a Linux host that builds without containers, the image step can also write a 
 device. This erases the device, so `LFS_ERASE` must name it too:
 
 ```shell
-sudo LFS_PROFILE=pi0-pgp LFS_ERASE=/dev/sdb ./lfs image build /dev/sdb
+sudo LFS_PROFILE=pi0-keys LFS_ERASE=/dev/sdb ./lfs image build /dev/sdb
 ```
 
 #### File Manifests

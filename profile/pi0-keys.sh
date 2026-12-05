@@ -1,4 +1,4 @@
-# A Raspberry Pi Zero as an air-gapped computer for private, sensitive work (profile/pi0-pgp.md):
+# A Raspberry Pi Zero as an air-gapped computer for private, sensitive work (profile/pi0-keys.md):
 # OpenPGP keys and YubiKeys, certificate authorities, and USB sticks and drives. There is no network
 # and no key server; the system keeps nothing across boots; and what goes in or out of it goes over
 # USB or the serial console.
@@ -155,7 +155,7 @@ lfs_system_install man-pages
 
 # The openssl program (above) runs an X.509 authority, as etc/ssl/openssl.cnf of the profile
 # configures it, and OpenSSH's ssh-keygen, which links libcrypto, signs SSH certificates.
-# pi0-pgp(7) has the steps.
+# pi0-ca(7) has the steps.
 lfs_system_install openssh
 
 #===[ FIDO2 security keys ]===
@@ -172,7 +172,7 @@ lfs_sysroot_install libfido2#dev
 # cryptsetup sets up LUKS, with the device mapper's library and tool (LVM2), popt, which parses its
 # command line, and json-c, which reads the header. util-linux's libuuid and libblkid are under it
 # too. crypttab(5) of the profile names the device of the encrypted stick of the keys, which
-# systemd unlocks with a passphrase or a FIDO2 security key, as pi0-pgp(7) tells.
+# systemd unlocks with a passphrase or a FIDO2 security key, as pi0-keys(7) tells.
 lfs_system_install popt
 lfs_sysroot_install popt#dev
 lfs_system_install json-c
