@@ -1,0 +1,12 @@
+# ls colors its listings: the shell's alias asks for colors, and LS_COLORS, which programs started
+# from the shell inherit, is vivid's ansi theme.
+
+login user
+expect_match [run_ok {alias ls}] {--color=auto} "the alias of ls"
+expect_equal [run_ok {[ "$LS_COLORS" = "$(vivid generate ansi)" ] && echo same}] same \
+    "LS_COLORS and the ansi theme"
+expect_equal [run_ok {sh -c 'echo ${LS_COLORS:+exported}'}] exported "LS_COLORS in the environment"
+# A directory is blue, of the terminal's own palette.
+expect_match [run_ok {ls -d --color=always /usr | cat -v}] {\^\[\[0;34m/usr} "a directory in color"
+expect_equal [run_ok {ls -d /usr | cat -v}] /usr "a listing that is not for a terminal"
+logout

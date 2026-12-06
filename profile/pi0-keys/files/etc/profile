@@ -16,6 +16,12 @@ if [ -n "${BASH_VERSION:-}" ]; then
     HISTCONTROL=ignoreboth
 fi
 
+# ls colors its listings with the colors of the terminal's own palette, which vivid's ansi theme
+# names, so that they suit the console, whatever the terminal at the other end of it.
+LS_COLORS=$(vivid generate ansi)
+export LS_COLORS
+alias ls='ls --color=auto'
+
 # bash-completion, with which Tab completes what commands take. Its script loads it in interactive
 # bash, and does nothing in dash.
 . /etc/profile.d/bash_completion.sh

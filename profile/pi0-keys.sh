@@ -338,6 +338,12 @@ lfs_system_install python/keyring
 lfs_system_install python/fido2
 lfs_system_install python/yubikey-manager
 
+#===[ Colors ]===
+
+# vivid, which makes the LS_COLORS that colors the listings of ls (etc/profile). It is Rust, which
+# the prebuilt toolchain above compiles, and embeds its themes.
+lfs_system_install vivid
+
 #===[ Polkit ]===
 
 # polkit, which systemd and timedated ask over D-Bus whether an account may power the machine off
