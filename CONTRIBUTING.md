@@ -371,7 +371,7 @@ systemd
 * D-Bus is there (`dbus`, started by its socket), and there is no PAM or logind. Without polkit
   (`virt`), only root changes anything through the bus (`poweroff`, `systemctl restart`); other
   users read (`systemctl status`), and systemd's own `poweroff` fails for them without a word. With
-  it (`pi0-keys`: `polkit`, which the bus starts as the static account `polkitd`), systemd asks it
+  it (`pi0-trust`: `polkit`, which the bus starts as the static account `polkitd`), systemd asks it
   about every change, and the rules of the profile (`etc/polkit-1/rules.d`) say who may make which.
   Nobody authenticates, so the setuid helpers are left out.
 * Passwd is static: services run as root unless the user exists in the static files

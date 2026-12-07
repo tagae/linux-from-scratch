@@ -44,7 +44,7 @@ jobs:
       # A failure in one system leaves the others to finish.
       fail-fast: false
       matrix:
-        profile: [virt, pi0-keys, virt-busybox]
+        profile: [virt, pi0-trust, virt-busybox]
         docker: [false, true]
     uses: ./.github/workflows/system.yaml
     with:

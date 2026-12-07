@@ -14,7 +14,7 @@
 # next to a .tar.xz.sha256. <package> is the path of the recipe under package/ without .sh, so that
 # python/click is archive/<key>/python/click-<version>.<arch>.tar.xz. <arch> is the architecture of
 # the machine that runs what the archive holds: the rules take the archives of every architecture
-# alike. The key is the name of the profile (pi0-keys) for the toolchain and everything that the
+# alike. The key is the name of the profile (pi0-trust) for the toolchain and everything that the
 # profile installs. The key is tools for the build tools, which every profile shares (-bootstrap- and
 # -tools- in the name), except those that a profile installs, which are filed under its key.
 #

@@ -24,7 +24,7 @@ expect {
 }
 send -- "\x15"
 run_ok true
-expect_completion {man pi0-k} {man pi0-keys}
+expect_completion {man pi0-t} {man pi0-trust}
 
 # A package's own completion of a command is the one loaded, where bash-completion has one too, as
 # for insmod, mount and udevadm.

@@ -14,12 +14,12 @@ The Pi keeps nothing, so the authority is the folder
 of the KEYS stick: its keys, encrypted with their passphrases, and its records.
 Keep a copy of the folder on another stick, as without it the authority is lost.
 .Pp
-.Xr pi0-keys 7
+.Xr pi0-trust 7
 describes the system, the KEYS stick and powering off, which is what protects
 your work.
 Set the clock before you make keys or sign, as certificates take their dates
 from it
-.Pq see Xr pi0-keys 7 .
+.Pq see Xr pi0-trust 7 .
 Before you make keys, add the randomness of a YubiKey, if you have one, as in
 step 3 of
 .Dq Making an OpenPGP key
@@ -168,5 +168,5 @@ too.
 .Xr openssl-pkcs8 1 ,
 .Xr openssl-req 1 ,
 .Xr ssh-keygen 1 ,
-.Xr pi0-keys 7 ,
+.Xr pi0-trust 7 ,
 .Xr pi0-pgp 7

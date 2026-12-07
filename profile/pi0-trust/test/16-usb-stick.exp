@@ -1,6 +1,6 @@
 # The regular account makes the file system that the keys go to on the stick, as the page of the
-# system, pi0-keys(7), says, and systemd mounts it when something reads /mnt/keys, and lets it write
-# there.
+# system, pi0-trust(7), says, and systemd mounts it when something reads /mnt/keys, and lets it
+# write there.
 
 login user
 # The kernel finds the stick a while after the boot, and udev its label a while after it is made.

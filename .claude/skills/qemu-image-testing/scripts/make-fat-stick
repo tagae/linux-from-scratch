@@ -3,7 +3,7 @@
 # sticks come, or with PARTITIONED=0 a FAT32 file system on the whole device.
 #
 # Usage: make-fat-stick [PATH [SIZE]]    default image/stick/stick.img, 128M
-# The file system is labelled STICK, or LABEL (pi0-keys mounts the one labelled KEYS).
+# The file system is labelled STICK, or LABEL (pi0-trust mounts the one labelled KEYS).
 #
 # It is made with the tools of the scratch container (sfdisk, mkfs.fat), whose image and tools
 # volume must exist, and PATH must be under $HOME: Colima shares nothing else with containers, and

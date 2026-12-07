@@ -1,7 +1,7 @@
 #!/bin/sh
 # Shows options of the kernel configuration that a build resolved, from the `work` volume.
 #
-# Usage: kernel-config KEY OPTION...    e.g. kernel-config pi0-keys PM HIDRAW
+# Usage: kernel-config KEY OPTION...    e.g. kernel-config pi0-trust PM HIDRAW
 #
 # KEY is the name of the profile, which keys the kernel's work directory too.
 #

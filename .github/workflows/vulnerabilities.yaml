@@ -26,7 +26,7 @@ jobs:
       # An image with a finding does not stop the scan of the others.
       fail-fast: false
       matrix:
-        profile: [virt, pi0-keys, virt-busybox]
+        profile: [virt, pi0-trust, virt-busybox]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:

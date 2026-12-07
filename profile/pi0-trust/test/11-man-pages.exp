@@ -16,12 +16,12 @@ expect_match [run_ok {man -w crypttab}] {/crypttab\.5$} "the file of the page of
 expect_match [run_ok {man -w doas}] {/doas\.1$} "the file of the page of doas"
 expect_match [run_ok {whatis ls}] {ls\(1\) - list directory contents} "whatis"
 expect_match [run_ok {apropos pcscd}] {pcscd\(8\) - PC/SC Smart Card Daemon} "apropos"
-expect_match [run_ok {cat /etc/motd}] {man pi0-keys$} "the page that the message of the day names"
+expect_match [run_ok {cat /etc/motd}] {man pi0-trust$} "the page that the message of the day names"
 # man finds a page that the index lacks as well, with a warning, which the exact output rules out.
 foreach {page title summary} {
-    pi0-keys PI0-KEYS "air-gapped system"
-    pi0-pgp  PI0-PGP  "OpenPGP keys"
-    pi0-ca   PI0-CA   "certificate authorities"
+    pi0-trust PI0-TRUST "air-gapped system"
+    pi0-pgp   PI0-PGP   "OpenPGP keys"
+    pi0-ca    PI0-CA    "certificate authorities"
 } {
     expect_equal [run_ok "man -w $page"] /usr/share/man/man7/$page.7 "the file of the page $page"
     expect_match [run_ok "man $page | head -n 3"] "$title\\(7\\)" "the page $page"

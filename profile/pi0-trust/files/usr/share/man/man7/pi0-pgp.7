@@ -7,7 +7,7 @@
 .Sh DESCRIPTION
 GnuPG makes OpenPGP keys, which a USB stick and paper keep, and whose subkeys
 move to a YubiKey.
-.Xr pi0-keys 7
+.Xr pi0-trust 7
 describes the system, its USB sticks and powering off, which is what protects
 your work.
 .Ss Making an OpenPGP key
@@ -22,7 +22,7 @@ For RSA keys, give rsa4096 in place of ed25519 and of cv25519.
 .It
 Plug in the YubiKey and a USB stick with a FAT file system labelled KEYS, or open
 an encrypted one
-.Pq see Xr pi0-keys 7 .
+.Pq see Xr pi0-trust 7 .
 This lists what the stick holds, and fails without one:
 .Bd -literal
 ls /mnt/keys
@@ -31,7 +31,7 @@ ls /mnt/keys
 Set the clock, as
 .Dq Setting the clock
 in
-.Xr pi0-keys 7
+.Xr pi0-trust 7
 tells, because keys record when they are made.
 .\" The key's randomness is the kernel's, whose generator the Pi's hardware
 .\" generator seeds with full credit, within seconds of the boot. The YubiKey's
@@ -99,7 +99,7 @@ gpgconf --kill gpg-agent
 .El
 .Ss Getting the key back from the stick
 After a boot, plug in the stick, set the clock
-.Pq see Xr pi0-keys 7 ,
+.Pq see Xr pi0-trust 7 ,
 and import the secret key, whose passphrase gpg asks for:
 .Bd -literal -offset indent
 gpg --import /mnt/keys/you@example.org-secret.asc
@@ -131,7 +131,7 @@ Getting the key back takes the public key too, which is not secret: keep copies
 of it apart from the paper.
 .Ss Getting the key back from paper
 Set the clock
-.Pq see Xr pi0-keys 7 .
+.Pq see Xr pi0-trust 7 .
 Type the text on the console's computer, then paste it after the first command
 and end it with Ctrl-D.
 With the public key on the stick, the last command rebuilds the secret key and
@@ -216,5 +216,5 @@ echo hi | gpg --clearsign
 .Xr qrencode 1 ,
 .Xr ykman 1 ,
 .Xr pi0-ca 7 ,
-.Xr pi0-keys 7 ,
+.Xr pi0-trust 7 ,
 .Xr blkid 8
