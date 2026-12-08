@@ -132,6 +132,25 @@ Testing
 -------
 
 `make pi0-trust-test` boots the system in QEMU's emulation of the Zero and runs the tests of
-[`pi0-trust/test/`](pi0-trust/test) ([README, Tests](../README.md#tests)). The emulation takes
-emulated USB devices (`LFS_QEMU_EXTRA="-device usb-ccid"`, a stick as a `usb-storage` drive) but not
-a YubiKey: the key can only be tried on the Pi.
+[`pi0-trust/test/`](pi0-trust/test) ([README, Tests](../README.md#tests)).
+
+`./lfs qemu` passes `LFS_QEMU_EXTRA` on to QEMU, which emulates USB devices: a smart card reader
+(`-device usb-ccid`), and sticks and drives, each from a disk image. This one starts blank, and
+keeps what the system writes to it:
+
+```shell
+qemu-img create -f raw image/drive.img 1G
+LFS_QEMU_EXTRA="-drive if=none,id=drive,file=image/drive.img,format=raw
+                -device usb-storage,id=drive,drive=drive" ./lfs qemu image/pi0-trust.img
+```
+
+Or QEMU's monitor, which Ctrl-A c switches the console to and back, plugs it into a running system:
+
+```text
+drive_add 0 if=none,id=drive,file=image/drive.img,format=raw
+device_add usb-storage,id=drive,drive=drive
+```
+
+`device_del drive` pulls it out, however it went in.
+
+QEMU emulates no YubiKey: the key can only be tried on the Pi.
