@@ -8,8 +8,8 @@ nothing of what is done on it. Its uses:
   YubiKey, which `ykman` also manages;
 * running a certificate authority kept on a USB stick, for X.509 and SSH certificates;
 * keeping keys on an encrypted USB stick (LUKS), which a passphrase or a YubiKey opens;
-* partitioning USB sticks and drives, making and checking FAT, ext4 and BTRFS file systems on them,
-  moving files between them, and copying them whole.
+* partitioning USB sticks and drives, making and checking FAT, exFAT, ext4 and BTRFS file systems on
+  them, moving files between them, and copying them whole.
 
 This page tells what to know before using the system. How to use it is in its manual pages, which
 `man` shows on the Pi:

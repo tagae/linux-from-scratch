@@ -1,0 +1,16 @@
+# The regular account partitions the drive that wipefs emptied, and makes an exFAT file system on its
+# partition, names it and checks it, as pi0-trust(7) tells.
+
+login user
+run_ok {printf '%s\n' 'label: gpt' 'size=64MiB, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7' | sfdisk --wipe always --wipe-partitions always /dev/sdb}
+# udev has the kernel read the new table when sfdisk closes the drive, and gives the partition to the
+# group.
+wait_for {[ "$(stat -c %G /dev/sdb1 2> /dev/null)" = users ]}
+run_ok {mkfs.exfat -L CAMERA /dev/sdb1}
+expect_equal [run_ok {blkid -p -o value -s TYPE /dev/sdb1}] exfat "the file system of the partition"
+expect_equal [run_ok {blkid -p -o value -s LABEL /dev/sdb1}] CAMERA "the label that mkfs.exfat gave"
+expect_match [run_ok {exfatlabel /dev/sdb1}] {label: CAMERA} "the label that exfatlabel tells"
+run_ok {exfatlabel /dev/sdb1 PICTURES}
+expect_equal [run_ok {blkid -p -o value -s LABEL /dev/sdb1}] PICTURES "the label that exfatlabel set"
+expect_match [run_ok {fsck.exfat -n /dev/sdb1}] {/dev/sdb1: clean} "the check of the file system"
+logout

@@ -1,14 +1,14 @@
 [Unit]
-Description=USB stick with a FAT file system that is not labelled KEYS
+Description=USB stick with a FAT or exFAT file system that is not labelled KEYS
 # Without a stick, the access that triggered the mount fails after this long, rather than after the
 # 90 seconds that systemd waits for a device.
 JobTimeoutSec=10s
 
 [Mount]
-# The link that 70-usb-sticks.rules makes for such a file system.
+# The link that 70-usb-sticks.rules makes for such a file system. mount tells FAT from exFAT by
+# probing the device.
 What=/dev/usb-storage
 Where=/mnt/usb-storage
-Type=vfat
-# FAT has no owners: the files belong to the regular account (UID 1000), and to nobody else but
-# root. Writes reach the stick as they are made.
+# FAT and exFAT have no owners: the files belong to the regular account (UID 1000), and to nobody
+# else but root. Writes reach the stick as they are made.
 Options=nosuid,nodev,noexec,sync,uid=1000,gid=999,umask=0077

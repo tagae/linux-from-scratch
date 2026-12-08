@@ -414,6 +414,7 @@ The capabilities:
 | `btrfs`          | BTRFS file systems, the root file system among them          |
 | `console`        | The terminal layer that consoles build on                    |
 | `devtmpfs`       | Device nodes in /dev, mounted before init starts             |
+| `exfat`          | exFAT file systems, such as those of USB sticks and drives   |
 | `ext4`           | ext4 file systems, such as those of USB sticks and drives    |
 | `fat`            | FAT file systems, such as the Pi's boot partition and sticks |
 | `hardening`      | Kernel self-protection and CPU vulnerability mitigations     |

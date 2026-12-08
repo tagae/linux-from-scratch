@@ -1,5 +1,5 @@
 [Unit]
-Description=Mount of a USB stick with a FAT file system that is not labelled KEYS on first access
+Description=Mount of a USB stick with a FAT or exFAT file system that is not labelled KEYS on first access
 
 [Automount]
 Where=/mnt/usb-storage

@@ -1,0 +1,11 @@
+# wipefs lists the signature of the file system that the whole drive holds since the test of the
+# certificate authority, and erases it, which mkfs.exfat asks for before it makes another file system
+# there.
+
+login user
+expect_match [run_ok {wipefs /dev/sdb}] {vfat +[0-9A-F-]+ +CERTS} "the signature that wipefs lists"
+expect_refused {mkfs.exfat /dev/sdb} {Refusing to overwrite} "making a file system over another"
+run_ok {wipefs --all /dev/sdb}
+expect_equal [run_ok {wipefs /dev/sdb}] "" "the signatures after wipefs erased them"
+expect_equal [run_ok {blkid -p -o value -s TYPE /dev/sdb} 2] "" "the file system that blkid finds after wipefs erased it"
+logout

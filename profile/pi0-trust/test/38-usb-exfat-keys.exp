@@ -1,0 +1,18 @@
+# With the label KEYS, the exFAT stick is mounted on /mnt/keys, as a FAT one is, and is no longer
+# on /mnt/usb-storage.
+
+login user
+# exfatlabel writes to the stick, which must not be mounted: systemd unmounts it when it is idle,
+# which looking at the mount point (findmnt) would put off.
+wait_for {! grep -q ' /mnt/usb-storage .* exfat ' /proc/self/mountinfo}
+run_ok {exfatlabel /dev/sda1 KEYS}
+wait_for {[ /dev/disk/by-label/KEYS -ef /dev/sda1 ]}
+wait_for {[ ! -e /dev/usb-storage ]}
+wait_for {ls /mnt/keys > /dev/null 2>&1}
+expect_equal [run_ok {cat /mnt/keys/probe.txt}] probe "what the stick held"
+run_ok {echo keys > /mnt/keys/keys.txt}
+expect_equal [run_ok {cat /mnt/keys/keys.txt}] keys "what was written to the stick"
+set mount [run_ok {findmnt -n -r -t exfat -o TARGET,SOURCE,OPTIONS /mnt/keys}]
+expect_match $mount {^/mnt/keys /dev/sda1 rw,nosuid,nodev,noexec,} "the mount of the stick"
+expect_match $mount {,sync,uid=1000,gid=999,} "the owner of the files of the stick"
+logout

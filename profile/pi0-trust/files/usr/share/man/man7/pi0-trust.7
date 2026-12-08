@@ -52,14 +52,14 @@ shows root alone the file systems and labels.
 .Pp
 The regular account can write to every USB stick and drive, so check the name
 before any command here that erases one.
-.Ss FAT file systems
-systemd mounts a FAT file system labelled KEYS on
+.Ss FAT and exFAT file systems
+systemd mounts a FAT or exFAT file system labelled KEYS on
 .Pa /mnt/keys ,
 and one of the others, labelled or not, on
 .Pa /mnt/usb-storage ,
 when something reads the directory, and unmounts it after about 10 seconds of
 disuse: wait 15 seconds, or until
-.Ic findmnt -t vfat
+.Ic findmnt -t vfat,exfat
 lists nothing, before pulling the device out, partitioning it or making a file
 system on it.
 A shell whose working directory is there, or a program with a file open there,
@@ -73,7 +73,7 @@ and
 .Ic cfdisk ,
 which has a menu, write partition tables.
 This erases /dev/sda, and gives it a partition for each of FAT, ext4 and BTRFS,
-the last taking the rest:
+the last taking the rest (exFAT, in place of FAT, is below):
 .Bd -literal -offset indent
 sfdisk --wipe always --wipe-partitions always /dev/sda <<END
 label: gpt
@@ -83,8 +83,8 @@ type=L
 END
 .Ed
 .Pp
-The first type is GPT's basic data, which FAT partitions have, and L is
-Linux's.
+The first type is GPT's basic data, which FAT and exFAT partitions have, and L
+is Linux's.
 The
 .Fl -wipe
 options remove the signatures of earlier file systems.
@@ -101,9 +101,14 @@ mkfs.ext4 -L archive /dev/sda2
 mkfs.btrfs -L backup /dev/sda3
 .Ed
 .Pp
+exFAT, which holds files of over 4 GiB, takes the place of FAT on the first
+partition:
+.Ic mkfs.exfat -L PHOTOS /dev/sda1 .
 Where there is a file system, mkfs.ext4 asks before it erases it, mkfs.btrfs
 refuses to without
 .Fl f ,
+mkfs.exfat without
+.Fl F ,
 and mkfs.fat erases it without asking.
 .Ic wipefs
 lists the signatures of the file systems that a device holds, and
@@ -115,14 +120,16 @@ register the device: udev registers it.
 These check the file systems, which must not be mounted:
 .Bd -literal -offset indent
 fsck.fat -n /dev/sda1
+fsck.exfat -n /dev/sda1
 fsck.ext4 -f /dev/sda2
 btrfs check /dev/sda3
 .Ed
 .Pp
 fsck.ext4 replays the journal without asking, and asks before it repairs
-anything else; the other two change nothing.
+anything else; the others change nothing.
 .Pp
 .Ic fatlabel ,
+.Ic exfatlabel ,
 .Ic e2label
 and
 .Ic btrfs filesystem label
@@ -136,7 +143,8 @@ resize, tune and inspect ext file systems.
 .Ic btrfs restore
 copies files out of a damaged BTRFS, but not those that zstd or LZO compress.
 .Ss Moving files
-The regular account reads and writes the FAT file systems that systemd mounts.
+The regular account reads and writes the FAT and exFAT file systems that systemd
+mounts.
 Only root can mount the rest, ext4 and BTRFS file systems among them.
 The top directory of a new one of those is root's, whoever made it.
 Unmount each before you pull its device out.
@@ -281,13 +289,16 @@ at the other end of the console, which hold what the session showed.
 .Xr dumpe2fs 8 ,
 .Xr e2fsck 8 ,
 .Xr e2label 8 ,
+.Xr exfatlabel 8 ,
 .Xr fatlabel 8 ,
 .Xr fdisk 8 ,
 .Xr findmnt 8 ,
+.Xr fsck.exfat 8 ,
 .Xr fsck.fat 8 ,
 .Xr lsblk 8 ,
 .Xr mke2fs 8 ,
 .Xr mkfs.btrfs 8 ,
+.Xr mkfs.exfat 8 ,
 .Xr mkfs.fat 8 ,
 .Xr mount 8 ,
 .Xr poweroff 8 ,

@@ -102,14 +102,14 @@ lfs_sysroot_install libseccomp#dev
 #===[ Kernel and boot ]===
 
 # The kernel, with the serial console, btrfs (the root file system's, and that of sticks and drives),
-# ext4 and FAT file systems (sticks and drives), encrypted block devices (LUKS), its
+# exFAT, ext4 and FAT file systems (sticks and drives), encrypted block devices (LUKS), its
 # self-protection, loadable modules, overlay file systems (memory over the read-only root), the
 # options that systemd relies on, USB devices (YubiKeys, USB sticks, drives and card readers, also
 # from user space through /dev/bus/usb), HID devices on USB as /dev/hidraw*, and the zeroing of
 # memory as it is freed, which keeps secrets from outliving the programs that held them. The
 # firmware's bootloader and configuration start it from the FAT partition of the Pi layout.
 (
-    capabilities="btrfs console dm-crypt ext4 fat hardening hidraw modules overlay serial-console systemd usb usb-storage zero-on-free"
+    capabilities="btrfs console dm-crypt exfat ext4 fat hardening hidraw modules overlay serial-console systemd usb usb-storage zero-on-free"
     lfs_system_install linux
 )
 lfs_system_install firmware
@@ -257,11 +257,13 @@ lfs_system_install qrencode
 
 #===[ USB storage ]===
 
-# util-linux's fdisk, sfdisk and cfdisk (above) partition sticks and drives. mkfs.fat, mkfs.ext4
-# and mkfs.btrfs make their file systems, which fsck.fat, e2fsck and `btrfs check` check; fatlabel,
-# e2label and `btrfs filesystem label` name them. dd, of the core utilities, copies devices. The
-# programs of e2fsprogs and btrfs-progs link util-linux's libuuid and libblkid.
+# util-linux's fdisk, sfdisk and cfdisk (above) partition sticks and drives. mkfs.fat, mkfs.exfat,
+# mkfs.ext4 and mkfs.btrfs make their file systems, which fsck.fat, fsck.exfat, e2fsck and
+# `btrfs check` check; fatlabel, exfatlabel, e2label and `btrfs filesystem label` name them. dd, of
+# the core utilities, copies devices. The programs of exfatprogs, e2fsprogs and btrfs-progs link
+# util-linux's libuuid and libblkid.
 lfs_system_install dosfstools
+lfs_system_install exfatprogs
 lfs_system_install e2fsprogs
 lfs_system_install btrfs-progs
 

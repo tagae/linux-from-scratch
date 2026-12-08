@@ -5,9 +5,9 @@ Description=USB stick with the label KEYS
 JobTimeoutSec=10s
 
 [Mount]
+# mount tells FAT from exFAT by probing the device.
 What=/dev/disk/by-label/KEYS
 Where=/mnt/keys
-Type=vfat
-# FAT has no owners: the files belong to the regular account (UID 1000), and to nobody else but
-# root. Writes reach the stick as they are made.
+# FAT and exFAT have no owners: the files belong to the regular account (UID 1000), and to nobody
+# else but root. Writes reach the stick as they are made.
 Options=nosuid,nodev,noexec,sync,uid=1000,gid=999,umask=0077

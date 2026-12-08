@@ -8,9 +8,9 @@ SUBSYSTEM=="block", SUBSYSTEMS=="usb", GROUP="users", MODE="0660"
 # to make its file system. 10-dm.rules has named it by now.
 SUBSYSTEM=="block", ENV{DM_NAME}=="keys", GROUP="users", MODE="0660"
 
-# A FAT file system of a USB stick that is not labelled KEYS is /dev/usb-storage, which
+# A FAT or exFAT file system of a USB stick that is not labelled KEYS is /dev/usb-storage, which
 # mnt-usb\x2dstorage.mount mounts. The KEYS stick has its own mount (mnt-keys.mount, by label), so
 # that a key written to /mnt/keys never lands on another stick. 60-persistent-storage.rules has
 # probed the type and the label by now. With two such sticks, the link follows one of them.
-SUBSYSTEM=="block", SUBSYSTEMS=="usb", ENV{ID_FS_TYPE}=="vfat", ENV{ID_FS_LABEL}!="KEYS", \
+SUBSYSTEM=="block", SUBSYSTEMS=="usb", ENV{ID_FS_TYPE}=="vfat|exfat", ENV{ID_FS_LABEL}!="KEYS", \
     SYMLINK+="usb-storage"

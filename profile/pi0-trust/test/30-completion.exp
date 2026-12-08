@@ -18,7 +18,7 @@ login user
 # A second Tab lists what there is to choose from.
 send -- "man mkfs.\t\t"
 expect {
-    -re {mkfs\.btrfs\s+mkfs\.ext2\s+mkfs\.ext3\s+mkfs\.ext4\s+mkfs\.fat\s*\n} { }
+    -re {mkfs\.btrfs\s+mkfs\.exfat\s+mkfs\.ext2\s+mkfs\.ext3\s+mkfs\.ext4\s+mkfs\.fat\s*\n} { }
     timeout { fail "Tab did not list the pages that start with mkfs." }
     eof     { fail "QEMU exited at the Tab after man mkfs." }
 }
