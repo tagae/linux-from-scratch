@@ -34,10 +34,6 @@ install() {
     case $package_component in
         xz)
             make install DESTDIR=$package_install_dir
-            # xzless and lzless run less, which the systems lack.
-            rm -fv $package_install_dir$prefix/bin/xzless $package_install_dir$prefix/bin/lzless \
-                $package_install_dir$prefix/share/man/man1/xzless.1 \
-                $package_install_dir$prefix/share/man/man1/lzless.1
             move_to_dev_component
             move_to_docs_component
             ;;

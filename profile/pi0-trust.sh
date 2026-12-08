@@ -79,9 +79,9 @@ lfs_system_install bash-completion
 # with libfdisk, libsmartcols and libuuid under them; blkid and lsblk, which tell what a device
 # holds, and findmnt, which tells what is mounted where; wipefs, which erases the signatures of file
 # systems, and blockdev, which tells and sets what a device is like; dmesg, to read the kernel log;
-# and more, which man shows the manual pages in, and zmore, xzmore and bzmore compressed files. It
-# is built before systemd, and without libudev: lsblk probes the devices itself with libblkid, and
-# for root alone: the regular account sees no file system types and labels in it, which blkid tells.
+# and more, which zmore, xzmore and bzmore page through compressed files with. It is built before
+# systemd, and without libudev: lsblk probes the devices itself with libblkid, and for root alone:
+# the regular account sees no file system types and labels in it, which blkid tells.
 (
     bindir=/usr/bin sbindir=/usr/sbin libdir=/usr/lib
     libblkid=yes libmount=yes libfdisk=yes libsmartcols=yes libuuid=yes
@@ -132,7 +132,8 @@ lfs_sysroot_install zlib#dev
 # The GNU tools for the console: the core utilities, find and xargs, grep, sed, gawk, diff and cmp,
 # which compare files and directories, and tar, which packs files into an archive and unpacks one,
 # with gzip, xz and bzip2, which tar runs to compress it (-z, -J and -j, and -a by the suffix), and
-# which compress and decompress single files too.
+# which compress and decompress single files too; and less, which pages through text, and through
+# compressed files with zless, xzless and bzless.
 (
     # One program for all the utilities, which otherwise carry a copy of the same library each.
     single_binary=symlinks
@@ -144,15 +145,20 @@ lfs_system_install sed
 lfs_system_install gawk
 lfs_system_install diffutils
 lfs_system_install tar
+lfs_system_install less
 (
-    zmore=yes
+    zless=yes zmore=yes
     lfs_system_install gzip
 )
 lfs_system_install xz
 lfs_system_install bzip2
 
-# man and info, which read the manual and Info pages that the packages install.
-lfs_system_install mandoc
+# man and info, which read the manual and Info pages that the packages install; man shows them in
+# less.
+(
+    less=yes
+    lfs_system_install mandoc
+)
 lfs_system_install texinfo
 # The Linux man-pages: of the system calls, the C library, devices, file formats (the files of /etc
 # among them) and glibc's commands, which the releases of Linux and glibc have none of.

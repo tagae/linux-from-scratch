@@ -12,6 +12,14 @@
 prepare() {
     case $package_component in
         mandoc)
+            # The pager that man runs, unless MANPAGER or PAGER names one: less, which man hands the
+            # page's tags to (its `:t` jumps to where a term is defined), or else more.
+            : ${less:=no}
+            local pager=more less_t=0
+            if [ $less = yes ]; then
+                pager=less less_t=1
+            fi
+
             cp -Rp $package_source_dir/. .
             cat > configure.local <<EOF
 CC=${host:+$host-}gcc
@@ -23,13 +31,13 @@ MANDIR=$prefix/share/man
 MANPATH_DEFAULT=$prefix/share/man
 MANPATH_BASE=$prefix/share/man
 OSENUM=MANDOC_OS_OTHER
-BINM_PAGER=more
+BINM_PAGER=$pager
+HAVE_LESS_T=$less_t
 
 # Dynamic linking, and no wide characters: only the C locale exists.
 HAVE_STATIC=0
 HAVE_WCHAR=0
 HAVE_WFLAG=0
-HAVE_LESS_T=0
 NEED_GNU_SOURCE=1
 
 HAVE_ATTRIBUTE=1

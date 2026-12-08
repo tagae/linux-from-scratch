@@ -1,0 +1,29 @@
+# less pages through text, the manual pages that man shows among them, and through compressed files
+# with zless, xzless and bzless; more through those of zmore, xzmore and bzmore. Each pager waits on
+# its first screen until q quits it.
+
+# Runs the command in a session of tmux, waits for the pager to show what grep finds with the
+# arguments, and quits it, which ends the session.
+proc pages {command pager grep_args} {
+    run_ok [format {tmux new-session -d -s pager -x 80 -y 24 '%s'} $command]
+    run_ok [format {for i in $(seq 60); do tmux capture-pane -p -t pager | grep -q %s && break; sleep 1; done} $grep_args]
+    run_ok [format {tmux capture-pane -p -t pager | grep -q %s} $grep_args]
+    run_ok [format {pgrep -x %s} $pager]
+    run_ok {tmux send-keys -t pager q}
+    run_ok {for i in $(seq 60); do tmux has-session -t pager 2> /dev/null || break; sleep 1; done}
+    run_ok {tmux has-session -t pager 2> /dev/null} 1
+}
+
+login user
+run_ok {seq 1 1000 > /tmp/numbers && gzip -k /tmp/numbers && xz -k /tmp/numbers && bzip2 -k /tmp/numbers}
+
+pages {zless /tmp/numbers.gz} less {-x 20}
+pages {xzless /tmp/numbers.xz} less {-x 20}
+pages {man ls} less {'list directory contents'}
+pages {zmore /tmp/numbers.gz} more {-x 20}
+pages {xzmore /tmp/numbers.xz} more {-x 20}
+pages {bzmore /tmp/numbers.bz2} more {-x 20}
+pages {bzless /tmp/numbers.bz2} less {-x 20}
+
+run_ok {rm /tmp/numbers*}
+logout
