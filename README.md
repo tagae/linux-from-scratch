@@ -4,48 +4,39 @@ Linux From Scratch
 [![CI](https://github.com/tagae/linux-from-scratch/actions/workflows/ci.yaml/badge.svg)](https://github.com/tagae/linux-from-scratch/actions/workflows/ci.yaml)
 [![Vulnerability scan](https://github.com/tagae/linux-from-scratch/actions/workflows/vulnerabilities.yaml/badge.svg)](https://github.com/tagae/linux-from-scratch/actions/workflows/vulnerabilities.yaml)
 
-Build a Linux system of your liking, for the platform of choice.
+Build Linux systems from first principles.
 
-Starting from your host's compiler, LFS builds a self-standing toolchain, with which you then are
-able to build a Linux system from first principles.
+Starting from your host's compiler, LFS builds a self-standing toolchain that can build any of the
+Linux profiles defined in this project.
 
-Much like [Linux From Scratch] and [Beyond Linux From Scratch], but automated.
+This approach to bootstrap a full Linux installation follows [Linux From Scratch] and
+[Beyond Linux From Scratch], from which this project borrows the name.
 
-The resulting disk image has an accompanying bill of materials in SPDX format.
+The Linux system is defined by a *profile*. Three profiles come out of the box:
 
-A system is defined by a *profile*. Three are defined in this repo:
+| Profile        | Runs on           | Purpose                          |
+|----------------|-------------------|----------------------------------|
+| [virt]         | QEMU              | Minimal systemd on glibc         |
+| [virt-busybox] | QEMU              | Minimal BusyBox on musl          |
+| [pi0-trust]    | Raspberry Pi Zero | Air-gapped keys and certificates |
 
-| Profile        | Runs on                   | What it is                       |
-|----------------|---------------------------|----------------------------------|
-| [virt]         | QEMU                      | systemd on glibc                 |
-| [virt-busybox] | QEMU                      | BusyBox on musl                  |
-| [pi0-trust]    | Raspberry Pi Zero         | Air-gapped keys and certificates |
-
-QEMU runs the `virt` profiles with the host's architecture, aarch64 or x86_64. `virt` is the
-default.
-
-[virt-busybox]: profile/virt-busybox.md
 [virt]: profile/virt.md
+[virt-busybox]: profile/virt-busybox.md
 [pi0-trust]: profile/pi0-trust.md
-[Linux From Scratch]: https://www.linuxfromscratch.org/lfs/view/systemd/
-[Beyond Linux From Scratch]: https://www.linuxfromscratch.org/blfs/view/stable-systemd/
 
 
 Quick Start
 -----------
 
-On Linux or macOS, you need Docker Compose to build, and QEMU and `expect` to boot and test (see
-[Requirements](#requirements)). Then run:
+Build the `virt` profile through Docker, boot the image on QEMU, and test the running host:
 
 ```shell
 make docker-test
 ```
 
-This builds the tools in containers, then the `virt` system and its image, boots the image in QEMU
-and runs the profile's tests. The first run compiles everything; later runs reuse the archives of
-the packages already built. `make docker-pi0-trust-test` does the same for the Pi system, in QEMU's
-emulation of the Zero, and [its page](profile/pi0-trust.md#quick-start) tells how to write the image
-to an SD card. On a Linux host that meets the requirements, `make test` builds without containers.
+The first run compiles everything; later runs reuse the archives of the packages already built.
+
+For more information, see each profile's documentation in [profile](./profile).
 
 
 ### How It Works
@@ -244,6 +235,8 @@ The framework is under the [MIT licence](LICENSE). The patches in `package/`, an
 taken from an upstream project (such as one of systemd's settings files), are under that project's
 licence. The images hold software under the licences that their bills of materials list.
 
+[Beyond Linux From Scratch]: https://www.linuxfromscratch.org/blfs/view/stable-systemd/
+[Grype]: https://github.com/anchore/grype
+[Linux From Scratch]: https://www.linuxfromscratch.org/lfs/view/systemd/
 [SPDX]: https://spdx.github.io/spdx-spec/v2.3/
 [spdx-tools]: https://pypi.org/project/spdx-tools/
-[Grype]: https://github.com/anchore/grype
