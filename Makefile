@@ -22,8 +22,8 @@
 # Keep all intermediate files, in particular image/*.img. Otherwise, make deletes them.
 .SECONDARY:
 
-# The `test` goal covers the whole chain for LFS_PROFILE (virt by default): tools, system, image,
-# and the tests in QEMU.
+# The `test` goal covers the whole chain for LFS_PROFILE (virt-systemd by default): tools, system,
+# image, and the tests in QEMU.
 .DEFAULT_GOAL := test
 
 # Whatever depends on FORCE is out of date, as FORCE is never up to date.
@@ -45,7 +45,7 @@ export LFS_USER
 SUDO ?= sudo --preserve-env
 
 # The system that the default targets build.
-LFS_PROFILE ?= virt
+LFS_PROFILE ?= virt-systemd
 
 # Default targets.
 system: $(LFS_PROFILE)-system

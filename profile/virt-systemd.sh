@@ -1,6 +1,7 @@
 # A bare-bones virtual machine, to show that the system boots cleanly, that root logs in on the
-# console, and that it powers off (profile/virt.md): systemd, with the strict minimum it needs to
-# boot the system and log root in, D-Bus, dash, /bin/sh, bash, root's shell, and the kernel.
+# console, and that it powers off (profile/virt-systemd.md): systemd, with the strict minimum it
+# needs to boot the system and log root in, D-Bus, dash, /bin/sh, bash, root's shell, and the
+# kernel.
 
 lfs_system_toolchain glibc
 # glibc loads libgcc_s to unwind stacks.

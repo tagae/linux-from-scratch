@@ -1,9 +1,9 @@
-The `virt` Profile
-==================
+The `virt-systemd` Profile
+==========================
 
 A QEMU virtual machine (platform `virt`) with the strict minimum that a systemd system needs to boot
 and to log root in on its console. It is the default profile, and is defined in
-[`virt.sh`](virt.sh).
+[`virt-systemd.sh`](virt-systemd.sh).
 
 It shows that the framework produces a system that boots cleanly, logs root in, and powers off.
 
@@ -40,7 +40,7 @@ as its shell. The static accounts, root's, locked, and those of systemd's servic
 [`package/systemd/etc`](../package/systemd/etc): the build sets root's password, or empties it, and
 its shell.
 
-The system's own files are those of [`virt/files/`](virt/files):
+The system's own files are those of [`virt-systemd/files/`](virt-systemd/files):
 
 * `etc/issue`, which `agetty` prints before the login prompt.
 * `etc/motd`, which `login` prints after a login: without PAM, `login` prints the file that
@@ -53,13 +53,13 @@ Building and Booting
 --------------------
 
 ```shell
-make virt-system         # build the system
-make virt-qemu           # boot the image in QEMU, on the terminal (interactive)
-make virt-test           # check that the image boots, root logs in, and poweroff is clean
-make docker-virt-test    # the same, building through Docker Compose
+make virt-systemd-system         # build the system
+make virt-systemd-qemu           # boot the image in QEMU, on the terminal (interactive)
+make virt-systemd-test           # check that the image boots, root logs in, and poweroff is clean
+make docker-virt-systemd-test    # the same, building through Docker Compose
 ```
 
-`virt` is the default profile, so `make test` and `make docker-test` do the same.
+`virt-systemd` is the default profile, so `make test` and `make docker-test` do the same.
 
 Log in as `root` on the console. `reboot` restarts the machine; `poweroff` stops it, and QEMU exits.
 QEMU is given the build machine's architecture, so that it can run the guest with an accelerator
@@ -81,5 +81,5 @@ init. No preset runs.
 systemd's getty generator starts `agetty` on the console. `agetty` runs `login`, which asks for the
 password and starts bash.
 
-A qcow2 overlay (`image/virt.qcow2`) takes what the system writes, so that the image stays as it was
-made. The overlay lasts until the image is made anew.
+A qcow2 overlay (`image/virt-systemd.qcow2`) takes what the system writes, so that the image stays
+as it was made. The overlay lasts until the image is made anew.

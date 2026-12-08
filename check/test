@@ -123,7 +123,7 @@ if {[catch {package require Expect 5.45.3} message]} {
 
 cd [file dirname [file dirname [file normalize [info script]]]]
 
-set profile [expr {$argc > 0 ? [lindex $argv 0] : [env_or LFS_PROFILE virt]}]
+set profile [expr {$argc > 0 ? [lindex $argv 0] : [env_or LFS_PROFILE virt-systemd]}]
 set tests [lsort -dictionary [glob -nocomplain profile/$profile/test/*.exp]]
 if {[llength $tests] == 0} {
     puts stderr "check/test: profile/$profile/test has no tests (*.exp)"

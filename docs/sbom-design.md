@@ -129,8 +129,8 @@ check does not say which key.
   them, like their code, from their own checkout, never from the current directory, which anyone may
   have filled. So whoever can change that checkout can change whom it trusts.
 * **Names.** An SBOM passes only if its file name is that of the image that it describes
-  (`virt.spdx.json` for `virt.img`), so that a success is about the image that the SBOM's name
-  stands for.
+  (`virt-systemd.spdx.json` for `virt-systemd.img`), so that a success is about the image that the
+  SBOM's name stands for.
 * **A step of its own.** Neither the build nor CI signs. Signing in the image build would need the
   signer among the build tools, and a touch in the middle of a build that runs under sudo. The image
   build only deletes the signature of an SBOM that it replaces.

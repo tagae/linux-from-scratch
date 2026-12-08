@@ -82,7 +82,7 @@ if [ -z "${LFS_PROFILE:-}" ] && [ "${1:-}" = qemu ] && [ $# -ge 2 ]; then
     unset _image
 fi
 
-: ${LFS_PROFILE:=virt}
+: ${LFS_PROFILE:=virt-systemd}
 
 [ -f $profile_dir/$LFS_PROFILE.sh ] || bail "Unknown profile '$LFS_PROFILE'"
 
@@ -236,7 +236,7 @@ case "${1:-help}" in
         echo "                   <profile>.img)"
         echo ""
         echo "Environment:"
-        echo "  LFS_PROFILE      The system to build, as profile/<profile>.sh lists it; virt by default"
+        echo "  LFS_PROFILE      The system to build, as profile/<profile>.sh lists it; virt-systemd by default"
         echo "  LFS_TIMEZONE     The image's time zone, as named in the tz database; UTC by default"
         echo "  LFS_USER         The name of the regular account of the profiles that have one"
         echo "  LFS_PASSWORD     That account's password; none by default, which lets it log in without one"

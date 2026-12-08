@@ -149,12 +149,13 @@ lfs_system_install() {
 }
 
 # Copies the files of the profile, profile/<profile>/files/, into the system once its packages are
-# in: the path of a file under that directory is its path in the system (profile/virt/files/etc/issue
-# is /etc/issue). A file is 0755 if the checkout has it executable, else 0644. The files belong to
-# the profile alone: a path that a package installed is an error. They are in no archive and no
-# SBOM, as the build copies them each time. The name of the regular account, LFS_USER, is the only
-# variable that envsubst replaces in them, in their paths as in their contents: a file names it as
-# `$LFS_USER`, and a file of the account's home directory is under home/$LFS_USER/.
+# in: the path of a file under that directory is its path in the system
+# (profile/virt-systemd/files/etc/issue is /etc/issue). A file is 0755 if the checkout has it
+# executable, else 0644. The files belong to the profile alone: a path that a package installed is
+# an error. They are in no archive and no SBOM, as the build copies them each time. The name of the
+# regular account, LFS_USER, is the only variable that envsubst replaces in them, in their paths as
+# in their contents: a file names it as `$LFS_USER`, and a file of the account's home directory is
+# under home/$LFS_USER/.
 lfs_system_add_profile_files() (
     local dir=$profile_dir/$LFS_PROFILE/files file dest
     [ -d $dir ] || return 0

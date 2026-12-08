@@ -52,10 +52,10 @@ $Q/check-baseline [--save] KEY ["EXTRA ARGS"]      # the same, diffed against ba
 ```
 
 "No warnings" means those two lists, not the console. A baseline is per profile and per extra args;
-recorded: `pi0-trust` (with `-device usb-ccid`) and `virt`. Without one the run is printed: judge it
-once by hand (real-Pi baseline: `reference/pi0-real-boot.md`), then `--save`. A new diff line is
-new: look. Without util-linux's tools (`dmesg`), the check reads the kernel's warnings from the
-journal.
+recorded: `pi0-trust` (with `-device usb-ccid`) and `virt-systemd`. Without one the run is printed:
+judge it once by hand (real-Pi baseline: `reference/pi0-real-boot.md`), then `--save`. A new diff
+line is new: look. Without util-linux's tools (`dmesg`), the check reads the kernel's warnings from
+the journal.
 
 Known noise. pi0 under QEMU: `initcall_blacklist requires CONFIG_KALLSYMS` (QEMU-only), two
 `dwc2_check_params: Invalid parameter max_packet_count/max_transfer_size` (QEMU's registers;
@@ -123,8 +123,8 @@ Ignore 14 lines `libusb_kernel_driver_active: -5 [NOT_FOUND]` (QEMU probes 16 in
 key has 2). `libusb_detach_kernel_driver: -3 [ACCESS]` and `can't set config #1, error -32` mean not
 root, not passed through. A real key behind pi0's dwc2 aborts QEMU (`!usb_packet_is_inflight`, a
 dwc2 model bug) on the first transfer: `fido2-token -L` and `gpg --card-status` both trigger it. The
-key can only be tried on the Pi: virt's `qemu-xhci` would carry it, but the `virt` profile has none
-of the tools. In the Terminal panel a fresh fish tab swallows its first command (a 10 s
+key can only be tried on the Pi: virt's `qemu-xhci` would carry it, but the `virt-systemd` profile
+has none of the tools. In the Terminal panel a fresh fish tab swallows its first command (a 10 s
 terminal-query wait); `set -Ua fish_features no-query-term` fixes it, and is the user's
 configuration.
 
@@ -132,11 +132,11 @@ Regular user
 ------------
 
 pi0-trust has an account, `LFS_USER` (the user that ran make), with no password unless
-`LFS_PASSWORD` sets one: `examples/user-commands.exp` logs in as it and runs lines. Its stick is
-the one labelled `KEYS` (`LABEL=KEYS $Q/make-fat-stick PATH`), which systemd mounts on `/mnt/keys`
-at the first access of any user and unmounts after 10 s idle (a stick with another label,
-`LABEL=DATA`, is on `/mnt/usb-storage`). The emulated `usb-kbd` is no security key, so its hidraw device stays root's:
-to see the rule at work as root, copy `70-security-keys.rules`
+`LFS_PASSWORD` sets one: `examples/user-commands.exp` logs in as it and runs lines. Its stick is the
+one labelled `KEYS` (`LABEL=KEYS $Q/make-fat-stick PATH`), which systemd mounts on `/mnt/keys` at
+the first access of any user and unmounts after 10 s idle (a stick with another label, `LABEL=DATA`,
+is on `/mnt/usb-storage`). The emulated `usb-kbd` is no security key, so its hidraw device stays
+root's: to see the rule at work as root, copy `70-security-keys.rules`
 (`profile/pi0-trust/files/usr/lib/udev/rules.d/`) to `/etc/udev/rules.d` with `1050` replaced by
 `0627`, `udevadm control --reload; udevadm trigger --subsystem-match=hidraw --settle`. Type nothing
 until the login has completed, `Password:` answered if the account has one (a login that times out

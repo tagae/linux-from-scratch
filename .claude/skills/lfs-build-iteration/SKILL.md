@@ -12,8 +12,8 @@ Paths are from the repo root; `B=.claude/skills/lfs-build-iteration/scripts`.
 Keys, archives, volumes
 -----------------------
 
-* A system is a profile, `profile/<profile>.sh` (`virt`, `pi0-trust`): the whole flat list of its
-  packages, in install order, with the options of each at its call site, the init (`systemd`,
+* A system is a profile, `profile/<profile>.sh` (`virt-systemd`, `pi0-trust`): the whole flat list
+  of its packages, in install order, with the options of each at its call site, the init (`systemd`,
   `dash`) and the kernel among them (`( capabilities="<capability>..."; lfs_system_install linux )`,
   capabilities being `package/linux/<capability>.config`, alphabetical). The profile's name starts
   with its platform (`pi0-trust` runs on `pi0`) and is the key of everything: `archive/<profile>/`,

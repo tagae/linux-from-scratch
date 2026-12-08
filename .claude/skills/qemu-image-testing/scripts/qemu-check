@@ -4,7 +4,7 @@
 # command printed. Or, with --print, prints the QEMU command line instead of running it.
 #
 # Usage: qemu-check [--print] KEY ["EXTRA QEMU ARGS" ["GUEST COMMAND"]]
-#   KEY            profile of the image, e.g. pi0-trust or virt
+#   KEY            profile of the image, e.g. pi0-trust or virt-systemd
 #   EXTRA ARGS     appended to the QEMU command line (`lfs qemu` reads them from LFS_QEMU_EXTRA),
 #                  e.g. "-device usb-ccid"
 #   GUEST COMMAND  one line for the guest's shell (dash: no bashisms), default `systemctl is-system-running`

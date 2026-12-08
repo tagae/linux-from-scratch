@@ -16,11 +16,11 @@ The Linux system is defined by a *profile*. Three profiles come out of the box:
 
 | Profile        | Runs on           | Purpose                          |
 |----------------|-------------------|----------------------------------|
-| [virt]         | QEMU              | Minimal systemd on glibc         |
+| [virt-systemd] | QEMU              | Minimal systemd on glibc         |
 | [virt-busybox] | QEMU              | Minimal BusyBox on musl          |
 | [pi0-trust]    | Raspberry Pi Zero | Air-gapped keys and certificates |
 
-[virt]: profile/virt.md
+[virt-systemd]: profile/virt-systemd.md
 [virt-busybox]: profile/virt-busybox.md
 [pi0-trust]: profile/pi0-trust.md
 
@@ -28,7 +28,7 @@ The Linux system is defined by a *profile*. Three profiles come out of the box:
 Quick Start
 -----------
 
-Build the `virt` profile through Docker, boot the image on QEMU, and test the running host:
+Build the `virt-systemd` profile through Docker, boot the image on QEMU, and test the running host:
 
 ```shell
 make docker-test
@@ -135,14 +135,14 @@ The path of the checkout must have no spaces, and a checkout that moves has to b
 
 The settings are environment variables, which `make` also takes as arguments:
 
-| Setting             | Default | Gives                                                      |
-|---------------------|---------|------------------------------------------------------------|
-| `LFS_PROFILE`       | `virt`  | The system that `make test`, `make image`... act on        |
-| `LFS_TIMEZONE`      | `UTC`   | The image's time zone, in a profile that installs `tzdata` |
-| `LFS_USER`          | `$USER` | The name of the regular account, in a profile that has one |
-| `LFS_PASSWORD`      | none    | That account's password; with none, it logs in without one |
-| `LFS_ROOT_PASSWORD` | none    | root's password; with none, root logs in without one       |
-| `LFS_QEMU_EXTRA`    | none    | More arguments for QEMU, such as `-device usb-ccid`        |
+| Setting             | Default        | Gives                                                      |
+|---------------------|----------------|------------------------------------------------------------|
+| `LFS_PROFILE`       | `virt-systemd` | The system that `make test`, `make image`... act on        |
+| `LFS_TIMEZONE`      | `UTC`          | The image's time zone, in a profile that installs `tzdata` |
+| `LFS_USER`          | `$USER`        | The name of the regular account, in a profile that has one |
+| `LFS_PASSWORD`      | none           | That account's password; with none, it logs in without one |
+| `LFS_ROOT_PASSWORD` | none           | root's password; with none, root logs in without one       |
+| `LFS_QEMU_EXTRA`    | none           | More arguments for QEMU, such as `-device usb-ccid`        |
 
 ```shell
 make image LFS_PROFILE=pi0-trust LFS_ROOT_PASSWORD='a root password' LFS_USER=alice LFS_PASSWORD='a password'
