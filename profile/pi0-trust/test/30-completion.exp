@@ -27,10 +27,11 @@ run_ok true
 expect_completion {man pi0-t} {man pi0-trust}
 
 # A package's own completion of a command is the one loaded, where bash-completion has one too, as
-# for insmod, mount and udevadm.
+# for insmod, mount, lsblk and udevadm.
 foreach {command function} {
     insmod    _insmod
     mount     _mount_module
+    lsblk     _lsblk_module
     systemctl _systemctl
     udevadm   _udevadm
     btrfs     _btrfs

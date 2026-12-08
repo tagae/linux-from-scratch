@@ -3,6 +3,7 @@
 : ${package_source_hash:=sha256:fbd62a100ab7bb8746ba0661255c3c48185b1e9021507c624da01fbc696330ec}
 : ${package_description:=Essential Linux system utilities and libraries.}
 : ${package_license:=GPL-1.0-or-later AND GPL-2.0-or-later AND LGPL-2.1-or-later AND BSD-3-Clause}
+: ${package_patches:=enable-findmnt-blockdev.patch}
 
 prepare() {
     case $package_component in
@@ -11,6 +12,9 @@ prepare() {
             : ${all_programs:=no} ${python:=no} ${systemd:=no} ${udev:=no}
             : ${makeinstall_chown:=no} ${makeinstall_setuid:=no} ${bash_completion:=no}
 
+            # findmnt and blockdev have no --enable switch, which --disable-all-programs would
+            # override: the patch has configure take the variables enable_findmnt and
+            # enable_blockdev, which its arguments set.
             # configure asks the ncurses*-config scripts that it finds before pkg-config. In a cross
             # build, those are the build machine's, which would give the programs the directory of its
             # libraries as their RPATH: `false` in their place, which tells no version, leaves the
@@ -38,6 +42,10 @@ prepare() {
                 ${agetty:+--enable-agetty=$agetty} \
                 ${sulogin:+--enable-sulogin=$sulogin} \
                 ${dmesg:+--enable-dmesg=$dmesg} \
+                ${lsblk:+--enable-lsblk=$lsblk} \
+                ${findmnt:+enable_findmnt=$findmnt} \
+                ${wipefs:+--enable-wipefs=$wipefs} \
+                ${blockdev:+enable_blockdev=$blockdev} \
                 ${more:+--enable-more=$more} \
                 ${python:+--with-python=$python} \
                 ${systemd:+--with-systemd=$systemd} \

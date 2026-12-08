@@ -1,4 +1,4 @@
-.Dd December 5, 2026
+.Dd December 8, 2026
 .Dt PI0-TRUST 7
 .Os
 .Sh NAME
@@ -40,11 +40,15 @@ To plug in several devices, such as a YubiKey and a stick, connect a hub,
 through an OTG adapter, to the Pi's one USB data port, marked USB.
 USB sticks and drives are sda, sdb and so on, in the order the Pi finds them,
 and mmcblk0 is the SD card, which is root's.
-Their models and sizes, and the file systems they hold, tell them apart:
+Their models, sizes and partitions, and the file systems they hold, tell them
+apart:
 .Bd -literal -offset indent
-fdisk -l
+lsblk -o NAME,MODEL,SIZE
 blkid
 .Ed
+.Pp
+.Ic lsblk -f
+shows root alone the file systems and labels.
 .Pp
 The regular account can write to every USB stick and drive, so check the name
 before any command here that erases one.
@@ -54,8 +58,10 @@ systemd mounts a FAT file system labelled KEYS on
 and one of the others, labelled or not, on
 .Pa /mnt/usb-storage ,
 when something reads the directory, and unmounts it after about 10 seconds of
-disuse: wait 15 seconds before pulling the device out, partitioning it or making
-a file system on it.
+disuse: wait 15 seconds, or until
+.Ic findmnt -t vfat
+lists nothing, before pulling the device out, partitioning it or making a file
+system on it.
 A shell whose working directory is there, or a program with a file open there,
 keeps it mounted.
 Without a device, reading the directory fails after 10 seconds.
@@ -84,9 +90,9 @@ The
 options remove the signatures of earlier file systems.
 sfdisk refuses a device with a mounted partition, and fdisk warns of it.
 .Pp
-sfdisk and fdisk tell the regular account that re-reading the partition table
-failed, which does no harm: udev has the kernel read it when they close the
-device.
+sfdisk, fdisk and wipefs tell the regular account that re-reading the partition
+table failed, which does no harm: udev has the kernel read it when they close
+the device.
 .Ss Making and checking file systems
 These erase what each partition holds, and label its new file system:
 .Bd -literal -offset indent
@@ -99,6 +105,10 @@ Where there is a file system, mkfs.ext4 asks before it erases it, mkfs.btrfs
 refuses to without
 .Fl f ,
 and mkfs.fat erases it without asking.
+.Ic wipefs
+lists the signatures of the file systems that a device holds, and
+.Ic wipefs --all
+erases them.
 The regular account can ignore the warning of mkfs.btrfs that it could not
 register the device: udev registers it.
 .Pp
@@ -273,7 +283,9 @@ at the other end of the console, which hold what the session showed.
 .Xr e2label 8 ,
 .Xr fatlabel 8 ,
 .Xr fdisk 8 ,
+.Xr findmnt 8 ,
 .Xr fsck.fat 8 ,
+.Xr lsblk 8 ,
 .Xr mke2fs 8 ,
 .Xr mkfs.btrfs 8 ,
 .Xr mkfs.fat 8 ,
@@ -281,4 +293,5 @@ at the other end of the console, which hold what the session showed.
 .Xr poweroff 8 ,
 .Xr resize2fs 8 ,
 .Xr sfdisk 8 ,
-.Xr tune2fs 8
+.Xr tune2fs 8 ,
+.Xr wipefs 8

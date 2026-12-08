@@ -76,12 +76,17 @@ lfs_system_install bash-completion
 
 # util-linux: mount and umount, agetty and sulogin, which systemd and the key procedure run; libblkid
 # and libmount, which systemd links; fdisk, sfdisk and cfdisk, which partition USB sticks and drives,
-# with libfdisk, libsmartcols and libuuid under them; blkid, which tells what a device holds; dmesg,
-# to read the kernel log; and more, which man shows the manual pages in.
+# with libfdisk, libsmartcols and libuuid under them; blkid and lsblk, which tell what a device
+# holds, and findmnt, which tells what is mounted where; wipefs, which erases the signatures of file
+# systems, and blockdev, which tells and sets what a device is like; dmesg, to read the kernel log;
+# and more, which man shows the manual pages in. It is built before systemd, and without libudev:
+# lsblk probes the devices itself with libblkid, and for root alone: the regular account sees no
+# file system types and labels in it, which blkid tells.
 (
     bindir=/usr/bin sbindir=/usr/sbin libdir=/usr/lib
     libblkid=yes libmount=yes libfdisk=yes libsmartcols=yes libuuid=yes
     fdisks=yes mount=yes blkid=yes agetty=yes sulogin=yes dmesg=yes more=yes
+    lsblk=yes findmnt=yes wipefs=yes blockdev=yes
     lfs_system_install util-linux
     lfs_sysroot_install util-linux#dev
 )

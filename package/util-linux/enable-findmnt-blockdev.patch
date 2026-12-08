@@ -1,0 +1,30 @@
+configure of util-linux 2.42.4 builds findmnt and blockdev, which have no --enable switch, only
+where --disable-all-programs is not given: it overrides their state with that of all programs. Given
+enable_findmnt=yes or enable_blockdev=yes, as arguments of configure, it builds the program (as
+--enable-<program>=yes does for those that have a switch), and still fails if what it needs is
+missing.
+
+--- a/configure	2026-12-08 13:00:20
++++ b/configure	2026-12-08 13:00:21
+@@ -36113,7 +36113,9 @@
+ 
+ 
+ 
+-  if test "x$ul_default_estate" != x; then
++  if test "x$enable_findmnt" = xyes; then
++  build_findmnt=yes
++elif test "x$ul_default_estate" != x; then
+   enable_findmnt=$ul_default_estate
+   build_findmnt=yes
+   if test "x$ul_default_estate" = xno; then
+@@ -39707,7 +39709,9 @@
+ 
+ 
+ 
+-  if test "x$ul_default_estate" != x; then
++  if test "x$enable_blockdev" = xyes; then
++  build_blockdev=yes
++elif test "x$ul_default_estate" != x; then
+   enable_blockdev=$ul_default_estate
+   build_blockdev=yes
+   if test "x$ul_default_estate" = xno; then
