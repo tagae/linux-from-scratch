@@ -129,7 +129,8 @@ lfs_system_install firmware
 lfs_system_install zlib
 lfs_sysroot_install zlib#dev
 
-# The GNU tools for the console: the core utilities, find and xargs, grep, sed and gawk.
+# The GNU tools for the console: the core utilities, find and xargs, grep, sed, gawk, diff and cmp,
+# which compare files and directories, and tar, which packs files into an archive and unpacks one.
 (
     # One program for all the utilities, which otherwise carry a copy of the same library each.
     single_binary=symlinks
@@ -139,6 +140,8 @@ lfs_system_install findutils
 lfs_system_install grep
 lfs_system_install sed
 lfs_system_install gawk
+lfs_system_install diffutils
+lfs_system_install tar
 
 # man and info, which read the manual and Info pages that the packages install.
 lfs_system_install mandoc
@@ -278,6 +281,14 @@ lfs_system_install dosfstools
 lfs_system_install exfatprogs
 lfs_system_install e2fsprogs
 lfs_system_install btrfs-progs
+
+# rsync copies directory trees from one file system to another, and brings a copy up to date by
+# transferring only what changed. It links popt and zlib, which the system has, instead of its own
+# copies. It has no network to speak of, so none of the libraries that speed up transfers over one.
+(
+    popt=yes zlib=yes
+    lfs_system_install rsync
+)
 
 # The sticks' mount points (mnt-keys.mount, for the keys, and mnt-usb\x2dstorage.mount), which
 # systemd cannot make on the read-only root.

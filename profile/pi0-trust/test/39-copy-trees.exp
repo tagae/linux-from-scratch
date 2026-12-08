@@ -1,0 +1,27 @@
+# The regular account copies a directory tree to the exFAT stick of the keys with rsync, which then
+# copies only what changed; packs it with tar and unpacks it; and compares the copies with diff
+# and cmp.
+
+login user
+run_ok {mkdir -p /tmp/tree/a /tmp/tree/b && echo one > /tmp/tree/a/one && echo two > /tmp/tree/b/two && seq 1000 > /tmp/tree/b/numbers}
+wait_for {ls /mnt/keys > /dev/null 2>&1}
+run_ok {rsync -a /tmp/tree/ /mnt/keys/tree/}
+run_ok {diff -r /tmp/tree /mnt/keys/tree}
+run_ok {cmp /tmp/tree/b/numbers /mnt/keys/tree/b/numbers}
+
+# A file changed and another new: rsync transfers those two alone.
+run_ok {echo changed > /tmp/tree/a/one && echo new > /tmp/tree/new}
+set transfer [run_ok {rsync -av /tmp/tree/ /mnt/keys/tree/}]
+expect_match $transfer {(^|\n)a/one\n} "the file that rsync copied again"
+expect_match $transfer {(^|\n)new\n} "the file that rsync copied"
+expect_equal [regexp -all {\n(b/two|b/numbers)\n} $transfer] 0 "the files that rsync left"
+expect_refused {diff /tmp/tree/a/one /mnt/keys/tree/a/one.missing} {No such file} "comparing with a file that is not there"
+run_ok {diff -r /tmp/tree /mnt/keys/tree}
+expect_refused {cmp /tmp/tree/a/one /tmp/tree/b/two} {differ} "comparing files that differ"
+
+run_ok {tar -cf /tmp/tree.tar -C /mnt/keys tree}
+expect_match [run_ok {tar -tf /tmp/tree.tar}] {tree/b/numbers} "the contents of the archive"
+run_ok {mkdir /tmp/unpacked && tar -xf /tmp/tree.tar -C /tmp/unpacked}
+run_ok {diff -r /tmp/tree /tmp/unpacked/tree}
+run_ok {rm -rf /tmp/tree /tmp/tree.tar /tmp/unpacked /mnt/keys/tree}
+logout

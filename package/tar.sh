@@ -18,4 +18,5 @@ build() {
 
 install() {
     make install DESTDIR=$package_install_dir
+    move_to_docs_component
 }

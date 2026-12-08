@@ -9,6 +9,7 @@ expect_match [run_ok {man -w mkfs.ext4}] {/mke2fs\.8$} "the file of the page of 
 expect_match [run_ok {man -w lsblk}] {/lsblk\.8$} "the file of the page of lsblk"
 expect_match [run_ok {man -w mkfs.exfat}] {/mkfs\.exfat\.8$} "the file of the page of mkfs.exfat"
 expect_match [run_ok {man -w lsusb}] {/lsusb\.8$} "the file of the page of lsusb"
+expect_match [run_ok {man -w rsync}] {/rsync\.1$} "the file of the page of rsync"
 expect_match [run_ok {man -w openssl-ca}] {/openssl-ca\.1ssl$} "the file of the page of openssl ca"
 expect_match [run_ok {man -w ssh-keygen}] {/ssh-keygen\.1$} "the file of the page of ssh-keygen"
 expect_match [run_ok {man -w paperkey}] {/paperkey\.1$} "the file of the page of paperkey"
