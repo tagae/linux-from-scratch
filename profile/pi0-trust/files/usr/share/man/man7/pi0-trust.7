@@ -164,7 +164,12 @@ copies a directory again by transferring only what changed,
 .Ic diff -r
 compares two directories file by file, and
 .Ic tar
-packs one into a single file.
+packs one into a single file, which
+.Fl z ,
+.Fl J
+or
+.Fl j
+compresses.
 .Pp
 The kernel reads what you plug in, and any file system that is mounted: after a
 device that you do not trust, power off before you work on secrets.
@@ -276,16 +281,19 @@ and unplug the Pi.
 Then discard the log and the scrollback of the terminal program on the computer
 at the other end of the console, which hold what the session showed.
 .Sh SEE ALSO
+.Xr bzip2 1 ,
 .Xr date 1 ,
 .Xr dd 1 ,
 .Xr diff 1 ,
 .Xr doas 1 ,
+.Xr gzip 1 ,
 .Xr rsync 1 ,
 .Xr systemctl 1 ,
 .Xr systemd-cryptenroll 1 ,
 .Xr tar 1 ,
 .Xr timedatectl 1 ,
 .Xr tmux 1 ,
+.Xr xz 1 ,
 .Xr ykman 1 ,
 .Xr crypttab 5 ,
 .Xr doas.conf 5 ,

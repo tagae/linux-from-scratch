@@ -5,35 +5,66 @@
 : ${package_license:=bzip2-1.0.6}
 
 prepare() {
-    # The Makefiles only build in the source tree, so build from a copy of it.
-    cp -Rp $package_source_dir/. .
+    case $package_component in
+        bzip2)
+            # The Makefiles only build in the source tree, so build from a copy of it.
+            cp -Rp $package_source_dir/. .
+            ;;
+        *)
+            default_prepare
+            ;;
+    esac
 }
 
 build() {
-    # The Makefiles hardcode CC and LDFLAGS, and the one linking bzip2-shared uses no LDFLAGS.
-    local cc="${CC:-gcc} ${LDFLAGS:-}"
+    case $package_component in
+        bzip2)
+            # The Makefiles hardcode CC, AR, RANLIB and LDFLAGS (the one linking bzip2-shared uses
+            # no LDFLAGS), and a cross build exports none of them.
+            local cc="${CC:-${host:+$host-}gcc} ${LDFLAGS:-}"
+            local ar="${AR:-${host:+$host-}ar}" ranlib="${RANLIB:-${host:+$host-}ranlib}"
 
-    # The shared library and the program linked against it (bzip2-shared), then the rest.
-    make -f Makefile-libbz2_so CC="$cc"
-    make clean
-    make CC="$cc"
+            # The shared library and the program linked against it (bzip2-shared), then the rest,
+            # without the test, which runs what it built.
+            make -f Makefile-libbz2_so CC="$cc"
+            make clean
+            make CC="$cc" AR="$ar" RANLIB="$ranlib" libbz2.a bzip2 bzip2recover
+            ;;
+        *)
+            default_build
+            ;;
+    esac
 }
 
 install() {
-    make install PREFIX=$package_install_dir$prefix
+    case $package_component in
+        bzip2)
+            make install PREFIX=$package_install_dir$prefix
 
-    # As LFS does: the programs link the shared library rather than the static one.
-    cp -av libbz2.so.* $package_install_dir$prefix/lib/
-    cp -v bzip2-shared $package_install_dir$prefix/bin/bzip2
-    ln -sfv bzip2 $package_install_dir$prefix/bin/bunzip2
-    ln -sfv bzip2 $package_install_dir$prefix/bin/bzcat
-    # The Makefile links the other scripts to the one that they run by the path that it installs to,
-    # the staging directory's.
-    for script in bzcmp:bzdiff bzegrep:bzgrep bzfgrep:bzgrep bzless:bzmore; do
-        ln -sfv ${script#*:} $package_install_dir$prefix/bin/${script%:*}
-    done
-    rm -fv $package_install_dir$prefix/lib/libbz2.a
+            # As LFS does: the programs link the shared library rather than the static one.
+            cp -av libbz2.so.* $package_install_dir$prefix/lib/
+            cp -v bzip2-shared $package_install_dir$prefix/bin/bzip2
+            ln -sfv bzip2 $package_install_dir$prefix/bin/bunzip2
+            ln -sfv bzip2 $package_install_dir$prefix/bin/bzcat
+            # The Makefile links the other scripts to the one that they run by the path that it
+            # installs to, the staging directory's.
+            for script in bzcmp:bzdiff bzegrep:bzgrep bzfgrep:bzgrep bzless:bzmore; do
+                ln -sfv ${script#*:} $package_install_dir$prefix/bin/${script%:*}
+            done
+            rm -fv $package_install_dir$prefix/lib/libbz2.a
 
-    # The Makefile installs its manual pages unconditionally.
-    rm -rfv $package_install_dir$prefix/man
+            # The Makefile puts the manual pages in $PREFIX/man.
+            mkdir -pv $package_install_dir$prefix/share
+            mv -v $package_install_dir$prefix/man $package_install_dir$prefix/share/man
+
+            move_to_dev_component
+            move_to_docs_component
+            ;;
+        dev)
+            install_component
+            ;;
+        *)
+            default_install
+            ;;
+    esac
 }

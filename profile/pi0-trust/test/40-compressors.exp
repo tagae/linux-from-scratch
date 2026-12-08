@@ -1,0 +1,36 @@
+# tar packs a directory tree compressed by each of gzip, xz and bzip2, whether the option or the
+# suffix names the compressor, and lists and unpacks it, to the same files; and the programs
+# compress, test and decompress a single file, through their commands for each direction.
+
+login user
+run_ok {mkdir -p /tmp/tree/a /tmp/tree/b && seq 1 20000 > /tmp/tree/a/numbers && echo text > /tmp/tree/b/text && dd if=/dev/urandom of=/tmp/tree/b/random bs=1k count=64 status=none}
+
+foreach {option suffix} {-z gz -J xz -j bz2} {
+    run_ok "tar $option -cf /tmp/tree.tar.$suffix -C /tmp tree"
+    expect_match [run_ok "tar -tf /tmp/tree.tar.$suffix"] {tree/a/numbers} "the contents of the .$suffix archive that $option made"
+    run_ok "mkdir /tmp/unpacked-$suffix && tar -xf /tmp/tree.tar.$suffix -C /tmp/unpacked-$suffix"
+    run_ok "diff -r /tmp/tree /tmp/unpacked-$suffix/tree"
+    # tar finds the compressor of an archive by its suffix, to make and to read.
+    run_ok "tar -caf /tmp/by-suffix.tar.$suffix -C /tmp tree"
+    expect_equal [run_ok "tar -tf /tmp/by-suffix.tar.$suffix"] [run_ok "tar -tf /tmp/tree.tar.$suffix"] "the contents of the .$suffix archive that the suffix made"
+    run_ok "file=\$(tar -xOf /tmp/by-suffix.tar.$suffix tree/b/text) && test \"\$file\" = text"
+}
+expect_equal [run_ok {[ $(wc -c < /tmp/tree.tar.xz) -lt 120000 ] && echo small}] small "the size of the archive that xz made"
+
+# Each program makes a file smaller and unpacks it again, to the commands that mean the same.
+foreach {pack unpack cat suffix} {gzip gunzip zcat gz xz unxz xzcat xz bzip2 bunzip2 bzcat bz2} {
+    run_ok "$pack -k /tmp/tree/a/numbers"
+    run_ok "$pack -t /tmp/tree/a/numbers.$suffix"
+    expect_equal [run_ok "$cat /tmp/tree/a/numbers.$suffix | cmp - /tmp/tree/a/numbers && echo same"] same "what $cat prints"
+    run_ok "mv /tmp/tree/a/numbers /tmp/numbers.orig && $unpack /tmp/tree/a/numbers.$suffix"
+    run_ok "cmp /tmp/tree/a/numbers /tmp/numbers.orig && rm /tmp/numbers.orig"
+}
+expect_refused {xz -t /tmp/tree/b/text} {format not recognized} "testing a file that xz did not make"
+expect_refused {gzip -t /tmp/tree/b/text} {not in gzip format} "testing a file that gzip did not make"
+expect_refused {bzip2 -t /tmp/tree/b/text} {bad magic number} "testing a file that bzip2 did not make"
+
+# The scripts that read compressed files: zgrep and the like.
+run_ok {gzip -k /tmp/tree/b/text}
+expect_match [run_ok {zgrep -c text /tmp/tree/b/text.gz}] {1} "what zgrep counts"
+run_ok {rm -rf /tmp/tree /tmp/tree.tar.* /tmp/by-suffix.tar.* /tmp/unpacked-*}
+logout
