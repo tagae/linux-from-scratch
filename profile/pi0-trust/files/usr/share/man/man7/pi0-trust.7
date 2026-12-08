@@ -48,7 +48,10 @@ blkid
 .Ed
 .Pp
 .Ic lsblk -f
-shows root alone the file systems and labels.
+shows root alone the file systems and labels, and
+.Ic lsusb
+lists what is plugged in, YubiKeys among them, by their IDs and the names of
+their vendors and products.
 .Pp
 The regular account can write to every USB stick and drive, so check the name
 before any command here that erases one.
@@ -296,6 +299,7 @@ at the other end of the console, which hold what the session showed.
 .Xr fsck.exfat 8 ,
 .Xr fsck.fat 8 ,
 .Xr lsblk 8 ,
+.Xr lsusb 8 ,
 .Xr mke2fs 8 ,
 .Xr mkfs.btrfs 8 ,
 .Xr mkfs.exfat 8 ,

@@ -17,6 +17,15 @@ prepare() {
             # security keys (libfido2, which takes openssl too). The variant `libudev` builds
             # that library alone, for what systemd is then built with.
             : ${libcryptsetup:=no} ${libfido2:=no} ${openssl:=no}
+            # The hardware database: its sources, and systemd-hwdb. The variant `tools` runs on the
+            # build machine, to compile the database as systemd installs (below): it builds
+            # systemd-hwdb alone, linked statically with the code that it shares with the rest, and
+            # without libkmod and libseccomp, which the tools lack.
+            : ${hwdb:=no}
+            local runtime_libs=enabled udev_shared=true
+            if [ "${package_variant:-}" = tools ]; then
+                runtime_libs=disabled udev_shared=false
+            fi
 
             # Pinned because meson would otherwise take them from the build machine: libdir (a
             # multiarch directory), split-bin (whether /usr/sbin is a symlink) and the system
@@ -32,7 +41,7 @@ prepare() {
             # which the Python of LFS_TOOL_DIR has, unlike whichever python3 the build machine has
             # first in PATH. Meson, ninja and what they run all see the former first.
             env PATH=$LFS_TOOL_DIR/usr/bin:$PATH meson setup $package_source_dir \
-                --cross-file cross.ini \
+                ${host:+--cross-file cross.ini} \
                 ${prefix:+--prefix=$prefix} \
                 --libdir=lib \
                 --buildtype=release \
@@ -89,7 +98,7 @@ prepare() {
                 -Dnss-mymachines=disabled \
                 -Dnss-resolve=disabled \
                 -Dnss-systemd=false \
-                -Dhwdb=false \
+                -Dhwdb=$([ $hwdb = yes ] && echo true || echo false) \
                 -Dcoredump=false \
                 -Doomd=false \
                 -Dpstore=false \
@@ -111,8 +120,9 @@ prepare() {
                 -Dzshcompletiondir=no \
                 -Djournal-storage-default=auto \
                 -Dcreate-log-dirs=false \
-                -Dkmod=enabled \
-                -Dseccomp=enabled \
+                -Dkmod=$runtime_libs \
+                -Dseccomp=$runtime_libs \
+                -Dlink-udev-shared=$udev_shared \
                 -Dlibmount=enabled \
                 -Dblkid=enabled
             ;;
@@ -128,6 +138,9 @@ build() {
             case ${package_variant:-} in
                 libudev)
                     env PATH=$LFS_TOOL_DIR/usr/bin:$PATH ninja libudev src/libudev/libudev.pc
+                    ;;
+                tools)
+                    env PATH=$LFS_TOOL_DIR/usr/bin:$PATH ninja systemd-hwdb
                     ;;
                 *)
                     env PATH=$LFS_TOOL_DIR/usr/bin:$PATH ninja
@@ -155,6 +168,11 @@ install() {
                 cp -v $package_source_dir/src/libudev/libudev.h $package_install_dir$prefix/include/
                 return
             fi
+            if [ "${package_variant:-}" = tools ]; then
+                mkdir -pv $package_install_dir$prefix/bin
+                cp -v systemd-hwdb $package_install_dir$prefix/bin/
+                return
+            fi
 
             DESTDIR=$package_install_dir env PATH=$LFS_TOOL_DIR/usr/bin:$PATH ninja install
 
@@ -163,6 +181,12 @@ install() {
             # systemd's own.
             cp -rv $package_files_dir/etc $package_files_dir/usr $package_install_dir/
             chmod -v 0600 $package_install_dir/etc/shadow
+
+            # The root is read-only, so the database is compiled now rather than by
+            # systemd-hwdb-update.service, which ConditionNeedsUpdate=/etc keeps from running there.
+            # The program is the build machine's (`lfs_tools_install systemd`), and the file is
+            # the same on the platform: its format has fixed sizes, little-endian.
+            [ "${hwdb:-no}" != yes ] || systemd-hwdb --root=$package_install_dir --usr update
 
             # X11's xinit script and socket directories are installed unconditionally; nothing here
             # uses X11.

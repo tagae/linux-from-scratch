@@ -1,0 +1,11 @@
+# lsusb lists the USB devices of the machine: its root hub, the hub of QEMU's emulated bus, the
+# smart card reader, and the stick and the drive, both with the ID of QEMU's USB disk. It names the
+# vendors and the products from udev's hardware database, and says nothing on the error output.
+
+login user
+set devices [run_ok {lsusb 2>&1}]
+expect_equal [regexp -all {unable to initialize} $devices] 0 "what lsusb complains of"
+expect_match $devices {Bus 001 Device 001: ID 1d6b:0002 Linux Foundation 2.0 root hub} "the root hub that lsusb names"
+expect_match $devices {ID 08e6:4433 Gemalto} "the reader that lsusb names"
+expect_equal [regexp -all {ID 46f4:0001 [^\n]*QEMU} $devices] 2 "the stick and the drive that lsusb lists"
+logout

@@ -195,8 +195,13 @@ lfs_system_install opendoas
 
 # systemd, with the strict minimum it needs to boot the system and log root in on the console: it
 # mounts the file systems, and runs the services and the journal; and D-Bus, for its tools. It also
-# unlocks encrypted devices, and systemd-cryptenroll enrols a FIDO2 security key for one.
+# unlocks encrypted devices, and systemd-cryptenroll enrols a FIDO2 security key for one. It holds
+# udev's hardware database, which names the vendors and products of USB devices (lsusb, below): the
+# root is read-only, so it is compiled as systemd is installed, with systemd-hwdb of the build
+# machine.
+( hwdb=yes; lfs_tools_install systemd )
 (
+    hwdb=yes
     # timedatectl, with which the regular account sets the clock, as polkit lets it.
     timedated=yes
     libcryptsetup=yes libfido2=yes openssl=yes
@@ -254,6 +259,13 @@ lfs_sysroot_install libusb#dev
 # a QR code of them. pi0-pgp(7) has the steps.
 lfs_system_install paperkey
 lfs_system_install qrencode
+
+#===[ USB devices ]===
+
+# lsusb lists the USB devices that are plugged in: their buses, ports and IDs, and with -v their
+# descriptors. It links libusb and systemd's libudev, whose hardware database (above) names the
+# vendors and products.
+lfs_system_install usbutils
 
 #===[ USB storage ]===
 
