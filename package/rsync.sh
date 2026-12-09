@@ -1,13 +1,14 @@
-: ${package_version:=3.5.0}
+: ${package_version:=3.5.2}
 : ${package_source:=https://download.samba.org/pub/rsync/src/rsync-$package_version.tar.gz}
-: ${package_source_hash:=sha256:c7ffd1ef653e99540f661e47cb00b7f9cad1ee6b972399b16f93d672656e0d33}
+: ${package_source_hash:=sha256:a10d591825251e070f74c98df3daad195def4ed81b4a2de16169026aea33f6c8}
 : ${package_description:=Fast incremental file transfer.}
 : ${package_license:=GPL-3.0-or-later}
 
 prepare() {
     # The bundled popt and zlib, unless the caller has the libraries. The checksums and the
     # compression that openssl, xxhash, zstd and lz4 add are for faster transfers over a network,
-    # which no caller has: they copy files on one machine.
+    # and the internationalised domain names that idn adds are for naming remote hosts: no caller has
+    # either, as they copy files on one machine.
     : ${popt:=no} ${zlib:=no}
 
     $package_source_dir/configure \
@@ -20,7 +21,8 @@ prepare() {
         --disable-openssl \
         --disable-xxhash \
         --disable-zstd \
-        --disable-lz4
+        --disable-lz4 \
+        --disable-idn
 }
 
 build() {
