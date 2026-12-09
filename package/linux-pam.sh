@@ -7,9 +7,13 @@
 
 package_source_dir=$source_dir/Linux-PAM-$package_version
 
-# The modules are upstream's, built with what the system has: pam_unix with libxcrypt, and the
-# others with the C library alone. The libraries that would add features (audit, SELinux, NIS, a
-# user database, libeconf) are off, and so are the translations.
+# The patch leaves the build the four modules that the login stack asks for: the others, with their
+# configuration, helpers, units and pages, are not made. They are upstream's, built with what the
+# system has: pam_unix with libxcrypt, and the others with the C library alone. The libraries that
+# would add features (audit, SELinux, NIS, a user database, libeconf) are off, and so are the
+# translations.
+readonly package_patches="modules.patch"
+
 # The manual pages are DocBook 5: xmllint checks each against its schema and xsltproc makes it with
 # the stylesheets of its namespace, which the build looks for at web addresses. A catalog of the
 # recipe maps those two to the tools' copies. The HTML, PDF and text versions of the guides are not

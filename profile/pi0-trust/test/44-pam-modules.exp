@@ -1,0 +1,9 @@
+# The system has the PAM modules that the login asks for, and no others: the modules that
+# /etc/pam.d names are the ones in /usr/lib/security.
+
+login root
+set named [run_ok {cat /etc/pam.d/* | awk '/^[^#]/ { print $3 }' | sort -u | tr '\n' ' '}]
+set present [run_ok {cd /usr/lib/security && echo *.so}]
+expect_equal $present $named "the PAM modules of the system"
+expect_equal $named "pam_deny.so pam_motd.so pam_permit.so pam_systemd.so pam_unix.so" "the PAM modules that the login asks for"
+logout

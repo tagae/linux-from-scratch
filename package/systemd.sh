@@ -205,6 +205,10 @@ install() {
             # logind's example of a polkit rule is documentation: the rules are the system's own.
             rm -fv $package_install_dir$prefix/share/polkit-1/rules.d/*.rules.example
 
+            # pam_systemd_loadkey passes a key to the home directories of homed, which is off.
+            rm -fv $package_install_dir$prefix/lib/security/pam_systemd_loadkey.so \
+                $package_install_dir$prefix/share/man/man8/pam_systemd_loadkey.8
+
             # Images have an MBR partition table, which GPT auto-discovery does not apply to.
             local generators=$package_install_dir$prefix/lib/systemd/system-generators
             rm -v $generators/systemd-gpt-auto-generator
