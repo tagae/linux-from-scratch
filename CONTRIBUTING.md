@@ -15,8 +15,8 @@ make <profile>-test      # for each profile that the change touches: build, boot
 ```
 
 Through Docker, the last two are `make docker-invalidate` and `make docker-<profile>-test`. Commit
-messages follow [docs/commit-messages.md](docs/commit-messages.md) (`fix: ...`), and
-[Before Calling a Change Done](#before-calling-a-change-done) is the full checklist. The rest of
+messages follow [docs/commit-messages.md](docs/commit-messages.md).
+[Before Calling a Change Done](#before-calling-a-change-done) is the full checklist; the rest of
 this file explains how the framework is put together, and its conventions.
 
 Overview

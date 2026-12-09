@@ -11,8 +11,7 @@ nothing of what is done on it. Its uses:
 * partitioning USB sticks and drives, making and checking FAT, exFAT, ext4 and BTRFS file systems on
   them, moving files between them, and copying them whole.
 
-This page tells what to know before using the system. How to use it is in its manual pages, which
-`man` shows on the Pi:
+Its manual pages, which `man` shows on the Pi, tell how to use it:
 
 * [`pi0-trust(7)`](pi0-trust/files/usr/share/man/man7/pi0-trust.7): the system, USB sticks and
   drives, and powering off;
@@ -131,13 +130,12 @@ setuid program of the system.
 Testing
 -------
 
-`make pi0-trust-test` boots the system in QEMU's emulation of the Zero and runs the tests of
-[`pi0-trust/test/`](pi0-trust/test) ([README, Tests](../README.md#tests)).
+`make pi0-trust-test` runs the tests of [`pi0-trust/test/`](pi0-trust/test) in QEMU's emulation of
+the Zero ([README, Tests](../README.md#tests)).
 
-`./lfs qemu` passes `LFS_QEMU_EXTRA` on to QEMU, which emulates USB devices: a smart card reader
-(`-device usb-ccid`), and sticks and drives, each from a disk image. This one starts blank, and
-keeps what the system writes to it. It is large enough for the partitioning example of
-`pi0-trust(7)`, and takes little space until written:
+`LFS_QEMU_EXTRA` gives QEMU USB devices: a smart card reader (`-device usb-ccid`), and sticks and
+drives, each from a disk image. This one starts blank, keeps what the system writes to it, and is
+large enough for the partitioning example of `pi0-trust(7)`:
 
 ```shell
 qemu-img create -f raw image/drive.img 4G

@@ -26,7 +26,7 @@ What the System Holds
 | `linux`      | The kernel                                                                            |
 
 The descriptions of ncurses are those of `dumb`, `linux`, `vt100`, `vt220`, `xterm` and
-`xterm-256color`, built into the library, instead of a database of every known terminal.
+`xterm-256color`, built into the library: there is no database of terminals.
 
 There is no network, no PAM, no polkit, no `logind`, and no documentation. The account database is
 static.
@@ -52,20 +52,13 @@ The system's own files are those of [`virt-systemd/files/`](virt-systemd/files):
 Building and Booting
 --------------------
 
-```shell
-make virt-systemd-system         # build the system
-make virt-systemd-qemu           # boot the image in QEMU, on the terminal (interactive)
-make virt-systemd-test           # check that the image boots, root logs in, and poweroff is clean
-make docker-virt-systemd-test    # the same, building through Docker Compose
-```
-
-`virt-systemd` is the default profile, so `make test` and `make docker-test` do the same.
+`make virt-systemd-qemu` boots the image on the terminal, and `make virt-systemd-test` checks that
+it boots, logs root in and powers off cleanly ([README, Building](../README.md#building)). It is the
+default profile, so `make test` and `make docker-test` do the same.
 
 Log in as `root` on the console. `reboot` restarts the machine; `poweroff` stops it, and QEMU exits.
 QEMU is given the build machine's architecture, so that it can run the guest with an accelerator
-(HVF on macOS, KVM on Linux), with one CPU and 512 MiB of memory.
-
-Devices that the profile does not bring are added with `LFS_QEMU_EXTRA`.
+(HVF on macOS, KVM on Linux), with one CPU and 512 MiB of memory. `LFS_QEMU_EXTRA` adds devices.
 
 
 How It Boots
@@ -75,11 +68,5 @@ QEMU loads the kernel directly, so there is no boot loader and no boot partition
 single btrfs partition, on a virtio disk, which the kernel mounts as its root (`root=/dev/vda1`).
 The console is virtio's (`console=hvc0`).
 
-The image bakes a machine ID, so that the first boot is an ordinary one. systemd then starts as
-init. No preset runs.
-
-systemd's getty generator starts `agetty` on the console. `agetty` runs `login`, which asks for the
-password and starts bash.
-
-A qcow2 overlay (`image/virt-systemd.qcow2`) takes what the system writes, so that the image stays
-as it was made. The overlay lasts until the image is made anew.
+systemd starts as init, and its getty generator starts `agetty` on the console. `agetty` runs
+`login`, which asks for the password and starts bash.

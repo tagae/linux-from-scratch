@@ -8,6 +8,6 @@ issue.
 What the `pi0-trust` system protects, and what it does not, is in its page, under
 [Privacy](../profile/pi0-trust.md#privacy).
 
-Known vulnerabilities of upstream packages are found by scanning the bill of materials of each
-image: `make vulnerability-check` runs the scan locally, and CI runs it after each build of `main`.
-A package is upgraded once its upstream releases a fix.
+Known vulnerabilities of upstream packages are found by scanning the bill of materials of each image
+([README, Software Bill of Materials](../README.md#software-bill-of-materials)). A package is
+upgraded once its upstream releases a fix.

@@ -31,12 +31,8 @@ logs in. The system has neither an issue nor a message of the day.
 Building and Booting
 --------------------
 
-```shell
-make virt-busybox-system         # build the system
-make virt-busybox-qemu           # boot the image in QEMU, on the terminal (interactive)
-make virt-busybox-test           # check that the image boots, root logs in, and poweroff is clean
-make docker-virt-busybox-test    # the same, building through Docker Compose
-```
+`make virt-busybox-qemu` boots the image on the terminal, and `make virt-busybox-test` checks that
+it boots, logs root in and powers off cleanly ([README, Building](../README.md#building)).
 
 Log in as `root` on the console. `poweroff` stops the machine, and QEMU exits.
 
