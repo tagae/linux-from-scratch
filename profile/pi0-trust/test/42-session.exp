@@ -1,14 +1,14 @@
 # logind registers each console login as a session: a scope of its own, in the slice of the account,
-# and a runtime directory of the account, in memory. The class of the session starts no manager of
-# the account's services, and the session ends with the login, so that the runtime directory goes
-# with the last one. GnuPG keeps its sockets in the runtime directory and its home in the home
-# directory.
+# with no seat, as a serial console has none, and a runtime directory of the account, in memory. The
+# class of the session starts no manager of the account's services, and the session ends with the
+# login, so that the runtime directory goes with the last one. GnuPG keeps its sockets in the
+# runtime directory and its home in the home directory.
 
 login user
 set uid [run_ok {id -u}]
 set session [run_ok {echo $XDG_SESSION_ID}]
 expect_match $session {^[a-z]?[0-9]+$} "the ID of the session"
-foreach {property value} [list Name $env(LFS_USER) Type tty Class user-light TTY ttyAMA0 Remote no] {
+foreach {property value} [list Name $env(LFS_USER) Type tty Class user-light TTY ttyAMA0 Remote no Seat {}] {
     expect_equal [run_ok "loginctl show-session $session --value --property=$property"] $value "the $property of the session"
 }
 expect_match [run_ok {cat /proc/self/cgroup}] "/user.slice/user-$uid.slice/session-$session.scope\$" "the control group of the shell"

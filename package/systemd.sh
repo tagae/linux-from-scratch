@@ -191,6 +191,13 @@ install() {
             cp -rv $package_files_dir/etc $package_files_dir/usr $package_install_dir/
             chmod -v 0600 $package_install_dir/etc/shadow
 
+            # Seats are for graphics and input devices, and so are the power buttons that logind
+            # watches: a login on a serial console has neither, so the rules that tag devices for
+            # them, and the database of seats, are left out, before the database is compiled.
+            local udev=$package_install_dir$prefix/lib/udev
+            rm -fv $udev/rules.d/70-power-switch.rules $udev/rules.d/71-seat.rules \
+                $udev/rules.d/73-seat-late.rules $udev/hwdb.d/60-seat.hwdb
+
             # The root is read-only, so the database is compiled now rather than by
             # systemd-hwdb-update.service, which ConditionNeedsUpdate=/etc keeps from running there.
             # The program is the build machine's (`lfs_tools_install systemd`), and the file is
