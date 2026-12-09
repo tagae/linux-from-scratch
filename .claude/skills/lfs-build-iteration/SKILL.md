@@ -58,9 +58,8 @@ Keys, archives, volumes
   `make docker-tools` first. `build-image` refuses while any build runs: for several, use make.
   Check with `ps aux | grep -E '[m]ake docker|[d]ocker compose run'`. A tool is extracted into
   `tools` only when the digest recorded in `tools/<arch>/.installed/<archive name>` differs, so a
-  build never rewrites what another runs (the old failure: `Bus error (core dumped)` in `rm`/`sed`
-  during a configure, silently failing tests, nonsense follow-on errors); after deleting a tool's
-  archive the rebuilt one is extracted again.
+  build never rewrites what another runs; after deleting a tool's archive the rebuilt one is
+  extracted again.
 * `system-files` is merged BEFORE the other packages and the last file wins: a file a package
   installs cannot be overridden from `package/system-files`; change it in that package.
 * Sources (`work/<profile>/source`, `work/tools/source`) and `work/` build directories persist:
@@ -92,7 +91,7 @@ Docker, Colima, the Mac shell
 * Builds run in the Colima `default` VM (18 CPUs, 16 GiB), the active docker context `colima`, which
   holds the project's volumes and images: plain `make docker-...` and `docker ...`, no profile of
   its own, no `DOCKER_CONTEXT` or `--context`. The user's other profile (`collibra`) is not for this
-  project. With 16 GiB, run one build at a time.
+  project.
 * The containers see the checkout at its host path, with the volumes `work` and `tools` over `work/`
   and `tools/`: archives record paths, so a checkout that moves needs `make docker-distclean` and no
   archives.
