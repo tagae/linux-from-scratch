@@ -175,8 +175,8 @@ Programs and libraries are stripped as they are linked.
 Conventions
 -----------
 
-All shell code should be POSIX compliant. In ash and dash, as in any POSIX shell, `A | B` does not
-fail when `A` fails.
+All shell code is POSIX shell, plus `local`, which dash and ash have. In ash and dash, as in any
+POSIX shell, `A | B` does not fail when `A` fails.
 
 ### External API
 
