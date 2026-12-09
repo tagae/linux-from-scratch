@@ -8,8 +8,8 @@ Testing images under QEMU
 =========================
 
 `qemu-check` spawns `./lfs qemu` (as `check/test` does), so each platform runs the command its
-`platform/<platform>.sh` defines. Needs the built image (`make docker-image/<key>.img`), `expect`
-and the platform's `qemu-system-*`. Paths are from the repo root;
+`platform/<platform>.sh` defines. Needs the built image (`make docker-<key>-image`), `expect` and
+the platform's `qemu-system-*`. Paths are from the repo root;
 `Q=.claude/skills/qemu-image-testing/scripts`.
 
 Run

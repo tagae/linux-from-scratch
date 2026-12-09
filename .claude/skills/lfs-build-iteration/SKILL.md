@@ -23,7 +23,7 @@ Keys, archives, volumes
   `profile/<profile>/files/<path as installed>`, copied after the profile's packages, and root's
   account is set by `lfs_system_set_root` (`LFS_ROOT_PASSWORD`): neither is in an archive, so
   changing them rebuilds no package.
-* Build: `make docker-image/<profile>.img` (Linux hosts: `make image/<profile>.img`); also
+* Build: `make docker-<profile>-image` (Linux hosts: `make image/<profile>.img`); also
   `make image LFS_PROFILE=pi0-trust`. Result: `image/<profile>.img` and
   `work/boot/<profile>/{kernel.img,*.dtb,cmdline.txt}` (`cmdline.txt` for the Pi layout, whose boot
   package makes it).

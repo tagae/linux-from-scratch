@@ -79,7 +79,7 @@ Quick Start
 1. Build the image, with the time zone that the system is to use, which it cannot change later:
 
    ```shell
-   make docker-image/pi0-trust.img LFS_TIMEZONE=Europe/Brussels
+   make docker-pi0-trust-image LFS_TIMEZONE=Europe/Brussels
    ```
 
 2. Explore it in an emulated host:

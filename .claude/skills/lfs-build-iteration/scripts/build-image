@@ -5,7 +5,7 @@
 #   build-image pi0-trust
 #   wait-pid <PID>        then      build-summary <LOG>
 #
-# It runs `make docker-image/KEY.img`, which builds the tools (stamped), the system from archives and
+# It runs `make docker-KEY-image`, which builds the tools (stamped), the system from archives and
 # the packages whose archive is missing, and the image. Never start two builds of one profile at
 # once: they share and wipe work/<profile>/sysroot (see the skill).
 set -eu
@@ -18,6 +18,6 @@ if ps aux | grep -E '[m]ake docker-|[d]ocker compose run' | grep -q .; then
 fi
 log=$logdir/build-$(printf %s "$key" | tr '+' '_').log
 cd "$root"
-nohup make "docker-image/$key.img" > "$log" 2>&1 &
+nohup make "docker-$key-image" > "$log" 2>&1 &
 echo $! > "$log.pid"
 echo "pid $! log $log"

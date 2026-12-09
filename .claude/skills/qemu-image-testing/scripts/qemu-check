@@ -40,7 +40,7 @@ cmd=${3:-systemctl is-system-running}
 
 state=${LFS_STATE_DIR:-$root}
 image=$state/image/$key.img
-[ -f "$image" ] || { echo "qemu-check: no $image: make docker-image/$key.img first" >&2; exit 1; }
+[ -f "$image" ] || { echo "qemu-check: no $image: make docker-$key-image first" >&2; exit 1; }
 [ -f "$state/work/boot/$key/kernel.img" ] \
     || { echo "qemu-check: no kernel for $key under $state/work/boot" >&2; exit 1; }
 

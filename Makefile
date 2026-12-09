@@ -126,7 +126,7 @@ export PWD := $(CURDIR)
 
 # Default Docker targets.
 docker-system: docker-$(LFS_PROFILE)-system
-docker-image: docker-image/$(LFS_PROFILE).img
+docker-image: docker-$(LFS_PROFILE)-image
 docker-test: docker-$(LFS_PROFILE)-test
 
 # Environment variables picked up automatically by Docker Compose.
@@ -134,7 +134,7 @@ docker-test: docker-$(LFS_PROFILE)-test
 	@echo HOST_UID=$$(id -u) >> $@
 	@echo HOST_GID=$$(id -g) >> $@
 
-docker-%-system docker-image/%.img: export LFS_PROFILE = $*
+docker-%-system docker-%-image: export LFS_PROFILE = $*
 docker-tools-bootstrap docker-tools: export LFS_PROFILE =
 
 # The same rules through Docker Compose, up to the image.
@@ -156,12 +156,12 @@ docker-%-system: docker-tools
 	# Chapter 10: Making the LFS System Bootable
 	docker compose run --rm scratch ./lfs system build
 
-docker-image/%.img: docker-%-system FORCE
+docker-%-image: docker-%-system
 	# The scratch image has no sudo (no setuid mechanism, no /etc/passwd), so build as root.
 	docker compose run --rm --user 0:0 scratch ./lfs image build
 
 # The image built through Docker runs on the host.
-docker-%-test: docker-image/%.img
+docker-%-test: docker-%-image
 	check/test $*
 
 docker-dev: .env
