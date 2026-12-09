@@ -9,7 +9,7 @@ an issue, with its design where it changes the framework
 Before a pull request, run:
 
 ```shell
-make lint commit-lint    # static checks (needs dash, shellcheck and rumdl)
+make lint commit-lint    # static checks (needs dash, shellcheck, mandoc and rumdl)
 make invalidate          # drops the archives that the change makes stale
 make <profile>-test      # for each profile that the change touches: build, boot, test
 ```
