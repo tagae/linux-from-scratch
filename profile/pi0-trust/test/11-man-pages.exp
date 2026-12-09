@@ -24,7 +24,7 @@ expect_match [run_ok {man -w pam_unix}] {/pam_unix\.8$} "the file of the page of
 expect_match [run_ok {man -w loginctl}] {/loginctl\.1$} "the file of the page of loginctl"
 expect_match [run_ok {whatis ls}] {ls\(1\) - list directory contents} "whatis"
 expect_match [run_ok {apropos pcscd}] {pcscd\(8\) - PC/SC Smart Card Daemon} "apropos"
-expect_match [run_ok {cat /etc/motd}] {man pi0-trust$} "the page that the message of the day names"
+expect_match [run_ok {cat /etc/motd}] {`man pi0-trust` to know more\.$} "the page that the message of the day names"
 # man finds a page that the index lacks as well, with a warning, which the exact output rules out.
 foreach {page title summary} {
     pi0-trust PI0-TRUST "air-gapped system"
