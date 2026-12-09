@@ -34,8 +34,7 @@ esac
 prepare() {
     case $package_component in
         linux)
-            # A misspelled capability in a profile fails here, instead of configuring a kernel
-            # without it.
+            # A misspelled capability in a profile fails here.
             local capability
             for capability in ${capabilities:-}; do
                 [ -f $package_files_dir/$capability.config ] \

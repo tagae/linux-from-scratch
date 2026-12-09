@@ -13,10 +13,9 @@ prepare() {
             # With freedesktop's sysroot rules (CONTRIBUTING.md, Cross-Compiling), meson reads
             # systemd.pc's unit directory as an install directory, which would otherwise land in a
             # copy of the sysroot's path under the staging directory.
-            # Hotplug comes from udev's netlink events, instead of from polling the bus once a
-            # second, and the socket from systemd, which starts the daemon on demand. Readers are
-            # USB only, and nothing enforces access control: whoever may connect to the socket may
-            # use every reader.
+            # Hotplug comes from udev's netlink events, and the socket from systemd, which starts
+            # the daemon on demand. Readers are USB only, and nothing enforces access control:
+            # whoever may connect to the socket may use every reader.
             env PKG_CONFIG_FDO_SYSROOT_RULES=1 meson setup $package_source_dir \
                 --cross-file cross.ini \
                 ${prefix:+--prefix=$prefix} \

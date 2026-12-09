@@ -1,5 +1,5 @@
-# With the label KEYS, the exFAT stick is mounted on /mnt/keys, as a FAT one is, and is no longer
-# on /mnt/usb-storage.
+# With the label KEYS, the exFAT stick is mounted on /mnt/keys, as a FAT one is, not on
+# /mnt/usb-storage.
 
 login user
 # exfatlabel writes to the stick, which must not be mounted: systemd unmounts it when it is idle,

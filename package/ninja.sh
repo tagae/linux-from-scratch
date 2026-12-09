@@ -11,6 +11,6 @@ build() {
 
 install() {
     mkdir -pv $package_install_dir$prefix/bin
-    # use `command` to run the coreutils program instead of calling this function recursively.
+    # `command` runs the coreutils program, not this function.
     command install -v -m755 $package_source_dir/ninja $package_install_dir$prefix/bin/ninja
 }

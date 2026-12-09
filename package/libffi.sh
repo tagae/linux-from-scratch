@@ -8,8 +8,7 @@
 prepare() {
     case $package_component in
         libffi)
-            # The library goes in lib, instead of in the multilib directory that the compiler
-            # names.
+            # The library goes in lib, not in the multilib directory that the compiler names.
             $package_source_dir/configure \
                 ${host:+--host=$host} \
                 ${build:+--build=$build} \

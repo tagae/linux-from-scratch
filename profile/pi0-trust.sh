@@ -5,8 +5,8 @@
 #
 # The key's smart card interface is reached through pcscd (pcsc-lite with the CCID driver), started
 # by systemd when a program connects to it, and its FIDO2 and OTP interfaces through hidraw.
-# GnuPG's scdaemon reaches the key through pcscd as well, instead of through its own CCID driver
-# over libusb (etc/gnupg/scdaemon.conf of the profile), so that gpg and ykman can share it.
+# GnuPG's scdaemon reaches the key through pcscd as well, not through its own CCID driver over
+# libusb (etc/gnupg/scdaemon.conf of the profile), so that gpg and ykman can share it.
 
 # The system ships the manual and Info pages of its packages, the C library's among them, which the
 # toolchain installs, and programs to read them.
@@ -61,8 +61,7 @@ lfs_sysroot_install linux-pam#dev
 # The terminal library that procps' top and tmux link.
 (
     shared=yes stripping=no
-    # The descriptions of the terminals these systems meet are built into the library, instead of a
-    # database of every known terminal.
+    # The descriptions of the terminals these systems meet are built into the library: no database.
     fallbacks=dumb,linux,tmux-256color,vt100,vt220,xterm,xterm-256color
     pc_files=yes pkg_config_libdir=/usr/lib/pkgconfig
     lfs_system_install ncurses
@@ -251,7 +250,7 @@ lfs_sysroot_install libusb#dev
 
 (
     # The packages below look for libgpg-error with gpgrt-config, a script that runs on the build
-    # machine and tells where the sysroot keeps it, instead of with the one they would find there.
+    # machine and tells where the sysroot keeps it, not the one they would find there.
     export GPGRT_CONFIG=$sysroot/usr/bin/gpgrt-config
 
     lfs_system_install libassuan
@@ -303,8 +302,8 @@ lfs_system_install e2fsprogs
 lfs_system_install btrfs-progs
 
 # rsync copies directory trees from one file system to another, and brings a copy up to date by
-# transferring only what changed. It links popt and zlib, which the system has, instead of its own
-# copies. It has no network to speak of, so none of the libraries that speed up transfers over one.
+# transferring only what changed. It links popt and zlib, which the system has, not its own copies.
+# It has no network to speak of, so none of the libraries that speed up transfers over one.
 (
     popt=yes zlib=yes
     lfs_system_install rsync

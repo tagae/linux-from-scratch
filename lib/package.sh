@@ -87,9 +87,9 @@ lfs_discard_source() {
     rm -rf "${package_source_dir:?}" "${package_work_dir:?}/build"
 }
 
-# Discards the source of the package if a patch applied to it is no longer one that the recipe
-# lists, or its file differs from what was applied, or is missing: patch(1) applies a patch to the
-# pristine source.
+# Discards the source of the package if a patch applied to it is not one that the recipe lists, or
+# its file differs from what was applied, or is missing: patch(1) applies a patch to the pristine
+# source.
 lfs_discard_outdated_source() {
     local stamp
     for stamp in $package_source_dir/.patched-*; do

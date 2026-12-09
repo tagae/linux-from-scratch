@@ -22,8 +22,7 @@ lfs_system_install shadow
 # The terminal library that bash's readline reads the terminal descriptions from.
 (
     shared=yes stripping=no
-    # The descriptions of the terminals these systems meet are built into the library, instead of a
-    # database of every known terminal.
+    # The descriptions of the terminals these systems meet are built into the library: no database.
     fallbacks=dumb,linux,vt100,vt220,xterm,xterm-256color
     pc_files=yes pkg_config_libdir=/usr/lib/pkgconfig
     lfs_system_install ncurses

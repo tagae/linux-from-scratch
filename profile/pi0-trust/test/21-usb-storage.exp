@@ -1,6 +1,6 @@
 # A FAT stick with another label than KEYS is mounted on /mnt/usb-storage, whoever reads it, and is
-# no longer the stick of the keys: the stick of the tests, which holds the keys' files, is given
-# another label.
+# not the stick of the keys: the stick of the tests, which holds the keys' files, gets another
+# label.
 
 login user
 # fatlabel writes to the stick, which must not be mounted: systemd unmounts it when it is idle.
