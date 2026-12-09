@@ -203,6 +203,8 @@ install() {
             # The program is the build machine's (`lfs_tools_install systemd`), and the file is
             # the same on the platform: its format has fixed sizes, little-endian.
             [ "${hwdb:-no}" != yes ] || systemd-hwdb --root=$package_install_dir --usr update
+            # Nothing reads the sources of the database afterwards.
+            rm -rf $udev/hwdb.d
 
             # X11's xinit script and socket directories are installed unconditionally; nothing here
             # uses X11.
@@ -220,23 +222,39 @@ install() {
             rm -fv $package_install_dir$prefix/lib/security/pam_systemd_loadkey.so \
                 $package_install_dir$prefix/share/man/man8/pam_systemd_loadkey.8
 
+            # Nothing runs in the manager of an account's services (`systemd --user`): sessions are
+            # of the class that starts none. No presets are applied either.
+            local lib=$package_install_dir$prefix/lib
+            rm -rf $lib/systemd/user $lib/systemd/user-preset $lib/systemd/system-preset \
+                $lib/systemd/system/user@.service $lib/systemd/system/user@.service.d \
+                $lib/systemd/system/user@0.service.d $package_install_dir$prefix/share/user-tmpfiles.d \
+                $package_install_dir/etc/systemd/user.conf
+
+            # Tools that cannot work here: bootctl (there is no boot loader), run0 (it needs the
+            # authentication that nobody can give), and systemd-sbsign and systemd-keyutil (for
+            # Secure Boot).
+            local share=$package_install_dir$prefix/share
+            rm -fv $package_install_dir$prefix/bin/bootctl $package_install_dir$prefix/bin/run0 \
+                $lib/systemd/systemd-sbsign $lib/systemd/systemd-keyutil \
+                $share/bash-completion/completions/bootctl $share/bash-completion/completions/run0
+
             # Images have an MBR partition table, which GPT auto-discovery does not apply to.
             local generators=$package_install_dir$prefix/lib/systemd/system-generators
             rm -v $generators/systemd-gpt-auto-generator
 
             # Upstream installs some manual pages whatever the options: that of the generator
-            # above, those of systemd-inhibit (logind), of systemd-keyutil and systemd-sbsign
-            # (which OpenSSL builds), the battery check, the generator of importd, sysusers and the
-            # volatile root.
-            local pages=$package_install_dir$prefix/share/man
+            # above, those of systemd-inhibit (logind), the battery check, the generator of importd,
+            # sysusers and the volatile root. And the pages of what is left out above.
+            local pages=$share/man
             [ "${logind:-no}" = yes ] || rm -fv $pages/man1/systemd-inhibit.1
+            rm -fv $pages/man1/bootctl.1 $pages/man1/run0.1 $pages/man1/systemd-sbsign.1 \
+                $pages/man1/systemd-keyutil.1 $pages/man5/user@.service.5 \
+                $pages/man5/systemd-user.conf.5 $pages/man5/user.conf.d.5
             rm -fv $pages/man8/systemd-battery-check.service.8 \
                 $pages/man8/systemd-gpt-auto-generator.8 \
                 $pages/man8/systemd-import-generator.8 \
                 $pages/man8/systemd-sysusers.8 $pages/man8/systemd-sysusers.service.8 \
                 $pages/man8/systemd-volatile-root.8 $pages/man8/systemd-volatile-root.service.8
-            [ "${openssl:-no}" = yes ] \
-                || rm -fv $pages/man1/systemd-keyutil.1 $pages/man1/systemd-sbsign.1
 
             # Empty directories for configuration and drop-ins (sysctl.d, system-shutdown...),
             # which systemd reads only when they exist: whoever adds a file creates its directory.

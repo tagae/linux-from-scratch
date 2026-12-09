@@ -16,7 +16,7 @@ expect_equal [run_ok "systemctl is-active session-$session.scope"] active "the s
 expect_equal [run_ok {echo $XDG_RUNTIME_DIR}] /run/user/$uid "the runtime directory"
 expect_equal [run_ok {stat -c '%U:%G %a' /run/user/$(id -u)}] "$env(LFS_USER):users 700" "the owner of the runtime directory"
 expect_equal [run_ok {stat -f -c %T /run/user/$(id -u)}] tmpfs "the file system of the runtime directory"
-expect_equal [run_ok {systemctl is-active user@$(id -u).service} 3] inactive "the manager of the account's services"
+expect_equal [run_ok {pgrep -c -f 'systemd --user'} 1] 0 "the managers of the account's services"
 expect_equal [run_ok {gpgconf --list-dirs socketdir}] /run/user/$uid/gnupg "GnuPG's socket directory"
 expect_equal [run_ok {gpgconf --list-dirs homedir}] /home/$env(LFS_USER)/.gnupg "GnuPG's home"
 logout
