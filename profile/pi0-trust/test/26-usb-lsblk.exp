@@ -1,7 +1,7 @@
 # lsblk lists the stick and the drive with their partitions, sizes and models, and the SD card with
-# where it is mounted. Without libudev it probes the devices itself, and only as root: the regular
-# account sees no file system types or labels (blkid tells them), and root sees them all. blockdev
-# tells the sizes that lsblk lists.
+# where it is mounted. With libudev it tells the file system types and labels that udev probed, to
+# the regular account as to root, among them those of the file systems that the account made after
+# the devices appeared (tests 24 and 25). blockdev tells the sizes that lsblk lists.
 
 login user
 set listing [run_ok {lsblk -n -l -o NAME,SIZE,MODEL}]
@@ -15,14 +15,14 @@ foreach {pattern what} {
     expect_match $listing $pattern "$what in the listing of lsblk"
 }
 expect_match [run_ok {lsblk -n -l -o NAME,MOUNTPOINTS}] {(^|\n)mmcblk0p2 +/(\n|$)} "where the SD card is mounted"
-expect_equal [run_ok {lsblk -n -l -o NAME,FSTYPE,LABEL | grep -c -E 'vfat|ext4|btrfs'} 1] 0 "the file systems that lsblk tells the regular account"
+set file_systems [run_ok {lsblk -n -l -o NAME,FSTYPE,LABEL}]
+foreach {device type label} {sda vfat DATA sdb1 vfat PHOTOS sdb2 ext4 archive sdb3 btrfs backup} {
+    expect_match $file_systems "(^|\n)$device +$type +${label}(\n|$)" "$device in the listing of lsblk for the regular account"
+}
 expect_equal [run_ok {lsblk -n -d -b -o SIZE /dev/sdb}] 536870912 "the size of the drive that lsblk tells"
 expect_equal [run_ok {blockdev --getsize64 /dev/sdb}] 536870912 "the size of the drive that blockdev tells"
 logout
 
 login root
-set listing [run_ok {lsblk -n -l -o NAME,FSTYPE,LABEL}]
-foreach {device type label} {sda vfat DATA sdb1 vfat PHOTOS sdb2 ext4 archive sdb3 btrfs backup} {
-    expect_match $listing "(^|\n)$device +$type +${label}(\n|$)" "$device in the listing of lsblk"
-}
+expect_equal [run_ok {lsblk -n -l -o NAME,FSTYPE,LABEL}] $file_systems "the file systems that lsblk tells root"
 logout

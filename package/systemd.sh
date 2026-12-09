@@ -15,17 +15,24 @@ prepare() {
             : ${timedated:=no} ${man:=no} ${bash_completion:=no}
             # The devices of crypttab(5) (libcryptsetup), and the unlocking of them with FIDO2
             # security keys (libfido2, which takes openssl too). The variant `libudev` builds
-            # that library alone, for what systemd is then built with.
+            # that library alone, for what is built against it before systemd. It does without
+            # libkmod, libseccomp, libmount and libblkid, which libudev does not link, so that it
+            # can be built before them.
             : ${libcryptsetup:=no} ${libfido2:=no} ${openssl:=no}
             # The hardware database: its sources, and systemd-hwdb. The variant `tools` runs on the
             # build machine, to compile the database as systemd installs (below): it builds
             # systemd-hwdb alone, linked statically with the code that it shares with the rest, and
             # without libkmod and libseccomp, which the tools lack.
             : ${hwdb:=no}
-            local runtime_libs=enabled udev_shared=true
-            if [ "${package_variant:-}" = tools ]; then
-                runtime_libs=disabled udev_shared=false
-            fi
+            local runtime_libs=enabled storage_libs=enabled udev_shared=true
+            case ${package_variant:-} in
+                libudev)
+                    runtime_libs=disabled storage_libs=disabled
+                    ;;
+                tools)
+                    runtime_libs=disabled udev_shared=false
+                    ;;
+            esac
 
             # Pinned because meson would otherwise take them from the build machine: libdir (a
             # multiarch directory), split-bin (whether /usr/sbin is a symlink) and the system
@@ -123,8 +130,8 @@ prepare() {
                 -Dkmod=$runtime_libs \
                 -Dseccomp=$runtime_libs \
                 -Dlink-udev-shared=$udev_shared \
-                -Dlibmount=enabled \
-                -Dblkid=enabled
+                -Dlibmount=$storage_libs \
+                -Dblkid=$storage_libs
             ;;
         *)
             default_prepare

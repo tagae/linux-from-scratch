@@ -74,19 +74,22 @@ lfs_system_install shadow
 # manual pages. etc/profile loads it.
 lfs_system_install bash-completion
 
+# systemd's libudev alone, which util-linux, libfido2 and the device mapper are built against, and
+# systemd, which installs it into the system (below), is built after them.
+( package_variant=libudev; lfs_sysroot_install systemd )
+
 # util-linux: mount and umount, agetty and sulogin, which systemd and the key procedure run; libblkid
 # and libmount, which systemd links; fdisk, sfdisk and cfdisk, which partition USB sticks and drives,
 # with libfdisk, libsmartcols and libuuid under them; blkid and lsblk, which tell what a device
 # holds, and findmnt, which tells what is mounted where; wipefs, which erases the signatures of file
 # systems, and blockdev, which tells and sets what a device is like; dmesg, to read the kernel log;
-# and more, which zmore, xzmore and bzmore page through compressed files with. It is built before
-# systemd, and without libudev: lsblk probes the devices itself with libblkid, and for root alone:
-# the regular account sees no file system types and labels in it, which blkid tells.
+# and more, which zmore, xzmore and bzmore page through compressed files with. With libudev, lsblk
+# and findmnt tell every account the file system types and labels that udev probed.
 (
     bindir=/usr/bin sbindir=/usr/sbin libdir=/usr/lib
     libblkid=yes libmount=yes libfdisk=yes libsmartcols=yes libuuid=yes
     fdisks=yes mount=yes blkid=yes agetty=yes sulogin=yes dmesg=yes more=yes
-    lsblk=yes findmnt=yes wipefs=yes blockdev=yes
+    lsblk=yes findmnt=yes wipefs=yes blockdev=yes udev=yes
     lfs_system_install util-linux
     lfs_sysroot_install util-linux#dev
 )
@@ -94,10 +97,6 @@ lfs_system_install bash-completion
 # libseccomp, which systemd links to filter the system calls of its units, as they ask for it.
 lfs_system_install libseccomp
 lfs_sysroot_install libseccomp#dev
-
-# systemd's libudev alone, which libfido2 and the device mapper are built against, and systemd,
-# which installs it into the system (below), is built after them.
-( package_variant=libudev; lfs_sysroot_install systemd )
 
 #===[ Kernel and boot ]===
 

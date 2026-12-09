@@ -43,12 +43,11 @@ and mmcblk0 is the SD card, which is root's.
 Their models, sizes and partitions, and the file systems they hold, tell them
 apart:
 .Bd -literal -offset indent
-lsblk -o NAME,MODEL,SIZE
-blkid
+lsblk -o NAME,MODEL,SIZE,FSTYPE,LABEL
 .Ed
 .Pp
 .Ic lsblk -f
-shows root alone the file systems and labels, and
+shows the same file systems with their UUIDs, and
 .Ic lsusb
 lists what is plugged in, YubiKeys among them, by their IDs and the names of
 their vendors and products.
@@ -215,7 +214,7 @@ Opening and closing it takes root, which
 .Xr doas 1
 gives the regular account for these two commands alone, written as below.
 Making such a stick erases it, here /dev/sda, so check first with
-.Ic blkid
+.Ic lsblk -f
 that it is the stick:
 .Bd -literal
 cryptsetup luksFormat --label KEYS-LUKS --sector-size 4096 \e

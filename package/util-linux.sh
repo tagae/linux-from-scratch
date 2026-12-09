@@ -8,7 +8,8 @@
 prepare() {
     case $package_component in
         util-linux)
-            # libudev and libsystemd are systemd's, which is built after util-linux.
+            # libsystemd and libudev are systemd's, which is built after util-linux; libudev alone
+            # can be built before it, as the variant `libudev` of systemd.
             : ${all_programs:=no} ${python:=no} ${systemd:=no} ${udev:=no}
             : ${makeinstall_chown:=no} ${makeinstall_setuid:=no} ${bash_completion:=no}
 
