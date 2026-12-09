@@ -1,4 +1,10 @@
-# The regular account powers the machine off: polkit lets it, by the rule of the profile.
+# The regular account powers the machine off, which logind does, as polkit lets it by the rules of the
+# profile. A tmux session, detached in the background, outlives the login that started it, and the
+# scope of that session stops before the file systems unmount: no step of the shutdown fails.
 
 login user
-power_off
+run_ok {tmux new-session -d -s work}
+logout
+login user
+run_ok {tmux has-session -t work}
+expect_no_failed_steps [power_off] "the shutdown with a detached tmux session"

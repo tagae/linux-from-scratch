@@ -53,7 +53,8 @@ lfs_sysroot_install kmod#dev
     lfs_sysroot_install libxcrypt#dev
 )
 # Linux-PAM, which login asks to authenticate an account and to open its session, as the
-# configuration of the profile (etc/pam.d) says. It links libxcrypt, to check the passwords.
+# configuration of the profile (etc/pam.d) says, and which links libxcrypt, to check the passwords.
+# systemd's pam_systemd (below) registers the session with logind.
 lfs_system_install linux-pam
 lfs_sysroot_install linux-pam#dev
 ( pam=yes; lfs_system_install shadow )
@@ -216,8 +217,10 @@ lfs_system_install opendoas
 #===[ systemd ]===
 
 # systemd, with the strict minimum it needs to boot the system and log root in on the console: it
-# mounts the file systems, and runs the services and the journal; and D-Bus, for its tools. It also
-# unlocks encrypted devices, and systemd-cryptenroll enrols a FIDO2 security key for one. It holds
+# mounts the file systems, and runs the services and the journal; and D-Bus, for its tools. Its
+# logind keeps each login as a session, so that the processes of a login, a tmux session that
+# outlives it among them, stop before the file systems unmount at poweroff. It also unlocks
+# encrypted devices, and systemd-cryptenroll enrols a FIDO2 security key for one. It holds
 # udev's hardware database, which names the vendors and products of USB devices (lsusb, below): the
 # root is read-only, so it is compiled as systemd is installed, with systemd-hwdb of the build
 # machine.
@@ -226,15 +229,16 @@ lfs_system_install opendoas
     hwdb=yes
     # timedatectl, with which the regular account sets the clock, as polkit lets it.
     timedated=yes
+    # logind, whose poweroff and reboot the regular account runs, as polkit lets it.
+    logind=yes
     libcryptsetup=yes libfido2=yes openssl=yes
     lfs_system_install systemd
 )
 lfs_sysroot_install systemd#dev
 
 # D-Bus, which systemctl, timedatectl, busctl and systemd-run reach systemd through (systemctl, for
-# any user but root), started by its socket. There is no logind, and polkit (below) says what an
-# account other than root changes through it. It reads its configuration with expat, and links
-# systemd's libsystemd.
+# any user but root), started by its socket. polkit (below) says what an account other than root
+# changes through it. It reads its configuration with expat, and links systemd's libsystemd.
 lfs_system_install expat
 lfs_sysroot_install expat#dev
 lfs_system_install dbus
@@ -395,10 +399,11 @@ lfs_system_install vivid
 
 #===[ Polkit ]===
 
-# polkit, which systemd and timedated ask over D-Bus whether an account may power the machine off
-# or set the clock, and whose rules (etc/polkit-1/rules.d of the profile) answer. It needs GLib,
-# which needs PCRE2 (and libffi and libmount above), and runs its rules in JavaScript, with
-# duktape. GLib's code generators run on the build machine, besides its libraries on the Zero.
+# polkit, which systemd, logind and timedated ask over D-Bus whether an account may change what it
+# asks to, such as power the machine off or set the clock, and whose rules (etc/polkit-1/rules.d of
+# the profile) answer. It needs GLib, which needs PCRE2 (and libffi and libmount above), and runs
+# its rules in JavaScript, with duktape. GLib's code generators run on the build machine, besides
+# its libraries on the Zero.
 lfs_tools_install pcre2
 lfs_tools_install pcre2#dev
 lfs_tools_install glib

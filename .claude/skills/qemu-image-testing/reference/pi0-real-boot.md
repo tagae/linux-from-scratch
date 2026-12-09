@@ -44,9 +44,10 @@ Messages that are expected
 Absent by design (not faults)
 -----------------------------
 
-No logind, and polkit only in pi0-trust, whose rule lets the regular account `poweroff`, `reboot`
-and `halt` and refuses it the rest (`systemctl restart` fails with `Access denied`); without polkit
-(virt-systemd) only root changes anything through D-Bus. `systemctl status` works. No
+No logind and no polkit in virt-systemd: only root changes anything through D-Bus. pi0-trust has
+both: its rule lets the regular account `poweroff`, `reboot` and `halt` (logind's actions) and
+refuses it the rest (`systemctl restart` fails with `Access denied`), and a console login is a
+logind session of the class `user-light`, so no `systemd --user` runs. `systemctl status` works. No
 `/etc/hostname` (the name is `localhost`). The clock has no source and nothing saves it: every boot
 starts at the image's build time (`/usr/lib/clock-epoch`); real times need `date -u -s`. The machine
 ID is made with the image and persists. `find`, `tar`, `less`, `file`, `ip` are not installed.

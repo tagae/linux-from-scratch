@@ -135,12 +135,12 @@ proc restart {} {
 }
 
 # Powers the machine off from the shell of whoever is logged in, which is up to the system to allow,
-# and waits for QEMU to exit.
+# waits for QEMU to exit, and returns the console up to there (the shutdown).
 proc power_off {} {
     global running
     send -- "poweroff\r"
     expect {
-        eof     { }
+        eof     { set shutdown [clean $expect_out(buffer)] }
         timeout { fail "timed out waiting for QEMU to exit after poweroff" }
     }
     lassign [wait] pid session os_error status
@@ -148,4 +148,5 @@ proc power_off {} {
         fail "QEMU exited with status $status after poweroff"
     }
     set running 0
+    return $shutdown
 }

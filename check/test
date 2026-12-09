@@ -95,6 +95,13 @@ proc expect_silence {seconds what} {
     }
 }
 
+# Fails if the console text, of a shutdown or a boot, shows a step that failed: systemd prints
+# [FAILED] and what it was doing.
+proc expect_no_failed_steps {text what} {
+    set failed [regexp -all -inline {[^\n]*\[FAILED\][^\n]*} $text]
+    if {$failed ne ""} { fail "$what: [join $failed {; }]" }
+}
+
 # Boots the image up to the login prompt. The argument is more QEMU arguments (lfs qemu reads them
 # from LFS_QEMU_EXTRA), such as `-device usb-ccid`.
 proc boot {{qemu_extra ""}} {

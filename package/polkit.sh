@@ -27,9 +27,9 @@ EOF
 
             # With freedesktop's sysroot rules (CONTRIBUTING.md, Cross-Compiling), meson reads the
             # unit and D-Bus directories as install directories.
-            # Sessions come from libsystemd, which finds none where there is no logind: the rules
-            # of these systems name users and groups. Nobody authenticates, so polkit has no PAM;
-            # the shadow file is what the helper that would check a password reads.
+            # Sessions come from libsystemd, which asks logind where there is one: the rules of
+            # these systems name users and groups. Nobody authenticates, so polkit has no PAM; the
+            # shadow file is what the helper that would check a password reads.
             env PKG_CONFIG_FDO_SYSROOT_RULES=1 meson setup $package_source_dir \
                 --cross-file cross.ini \
                 --cross-file glib.ini \

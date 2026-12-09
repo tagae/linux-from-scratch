@@ -12,7 +12,10 @@ prepare() {
 
             # timedated sets the clock and the time zone over D-Bus (timedatectl), for root and for
             # whoever polkit lets.
-            : ${timedated:=no} ${man:=no} ${bash_completion:=no}
+            # logind keeps the sessions of the logins that pam_systemd registers, each in a scope of
+            # its own that stops before the file systems unmount, and powers the machine off and
+            # restarts it for whoever polkit lets. It brings pam_systemd, which links PAM.
+            : ${timedated:=no} ${logind:=no} ${man:=no} ${bash_completion:=no}
             # The devices of crypttab(5) (libcryptsetup), and the unlocking of them with FIDO2
             # security keys (libfido2, which takes openssl too). The variant `libudev` builds
             # that library alone, for what is built against it before systemd. It does without
@@ -40,8 +43,7 @@ prepare() {
             # installs.
             # libmount, blkid, kmod and seccomp are required rather than detected, so that a
             # missing library fails the build: without libseccomp, systemd cannot filter the
-            # system calls of its units, and would ignore the settings that ask for it. logind
-            # would need PAM to register sessions.
+            # system calls of its units, and would ignore the settings that ask for it.
             # The journal stays in memory, which spares SD cards; creating /var/log/journal makes
             # it persistent.
             # The build scripts run through their `#!/usr/bin/env python3` shebang and need jinja2,
@@ -64,12 +66,12 @@ prepare() {
                 -Dhtml=disabled \
                 -Dtranslations=false \
                 -Dtests=false \
-                -Dpam=disabled \
+                -Dpam=$([ $logind = yes ] && echo enabled || echo disabled) \
                 -Dpamconfdir=no \
                 -Dfirstboot=false \
                 -Dsysusers=false \
                 -Dhomed=disabled \
-                -Dlogind=false \
+                -Dlogind=$([ $logind = yes ] && echo true || echo false) \
                 -Duserdb=false \
                 -Dldconfig=false \
                 -Drpmmacrosdir=no \
@@ -200,6 +202,9 @@ install() {
             rm -rf $package_install_dir/etc/X11
             rm -v $package_install_dir$prefix/lib/tmpfiles.d/x11.conf
 
+            # logind's example of a polkit rule is documentation: the rules are the system's own.
+            rm -fv $package_install_dir$prefix/share/polkit-1/rules.d/*.rules.example
+
             # Images have an MBR partition table, which GPT auto-discovery does not apply to.
             local generators=$package_install_dir$prefix/lib/systemd/system-generators
             rm -v $generators/systemd-gpt-auto-generator
@@ -209,8 +214,8 @@ install() {
             # (which OpenSSL builds), the battery check, the generator of importd, sysusers and the
             # volatile root.
             local pages=$package_install_dir$prefix/share/man
-            rm -fv $pages/man1/systemd-inhibit.1 \
-                $pages/man8/systemd-battery-check.service.8 \
+            [ "${logind:-no}" = yes ] || rm -fv $pages/man1/systemd-inhibit.1
+            rm -fv $pages/man8/systemd-battery-check.service.8 \
                 $pages/man8/systemd-gpt-auto-generator.8 \
                 $pages/man8/systemd-import-generator.8 \
                 $pages/man8/systemd-sysusers.8 $pages/man8/systemd-sysusers.service.8 \

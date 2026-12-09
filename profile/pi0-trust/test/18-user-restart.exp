@@ -1,11 +1,14 @@
-# The regular account restarts the machine, and the new boot is a different one, with no error in its
-# journal, a running system, and the account logged in again. `restart` returns at the login prompt,
-# which drops whatever the boot printed before it, so the journal of the boot is what is checked (by
-# root: the regular account does not read the journal).
+# The regular account restarts the machine, which logind does, as polkit lets it by the rules of the
+# profile, with a tmux session detached in the background; no step of the shutdown fails, and the new
+# boot is a different one, with no error in its journal, a running system, and the account logged in
+# again. `restart` returns at the login prompt with the console since the command, which has the
+# shutdown and what the boot printed before it; the journal of the boot is what is checked (by root:
+# the regular account does not read the journal).
 
 login user
 set before [run_ok {cat /proc/sys/kernel/random/boot_id}]
-restart
+run_ok {tmux new-session -d -s work}
+expect_no_failed_steps [restart] "the shutdown and the boot of the restart"
 expect_silence 15 "after the restart"
 login user
 

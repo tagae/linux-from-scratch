@@ -1,0 +1,14 @@
+# polkit lets the regular account do what logind offers it to do with the machine: power it off,
+# restart it and halt it, also where the sessions of other accounts are open (the variants of the
+# actions that ask for it). It refuses it the rest, which includes overriding an inhibitor, and
+# locking the sessions.
+
+login user
+foreach action {power-off power-off-multiple-sessions reboot reboot-multiple-sessions halt halt-multiple-sessions} {
+    run_ok "pkcheck --action-id org.freedesktop.login1.$action --process \$\$ > /dev/null"
+}
+foreach action {power-off-ignore-inhibit reboot-ignore-inhibit halt-ignore-inhibit suspend lock-sessions} {
+    run_ok "pkcheck --action-id org.freedesktop.login1.$action --process \$\$ > /dev/null" 1
+}
+expect_refused {loginctl lock-sessions} {Access denied} "locking the sessions"
+logout
