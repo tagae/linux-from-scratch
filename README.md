@@ -145,7 +145,8 @@ The settings are environment variables, which `make` also takes as arguments:
 | `LFS_QEMU_EXTRA`    | none           | More arguments for QEMU, such as `-device usb-ccid`        |
 
 ```shell
-make image LFS_PROFILE=pi0-trust LFS_ROOT_PASSWORD='a root password' LFS_USER=alice LFS_PASSWORD='a password'
+make image LFS_PROFILE=pi0-trust LFS_USER=alice \
+    LFS_ROOT_PASSWORD='a root password' LFS_PASSWORD='a password'
 ```
 
 The clock of a system is in UTC, whatever its time zone, which only changes how time is shown. A
