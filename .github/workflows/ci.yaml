@@ -1,19 +1,16 @@
 name: CI
 
-# Everything that CI builds and boots for a commit: the sources and the build tools (tools.yaml),
-# which every system shares, then the system of each profile, built and booted in QEMU
-# (system.yaml), which only unpacks the tools' archives. It is one run, so that GitHub holds the
-# commit as pending until its last job ends: a workflow that another starts when it ends
+# Everything that CI checks for a commit: the lint (lint.yaml), which takes seconds, and the builds
+# (build.yaml), which boot every system in QEMU and take hours. It is one run, so that GitHub holds
+# the commit as pending until its last job ends: a workflow that another starts when it ends
 # (`workflow_run`) shows its checks only once it has started, and the commit reads as passed until
-# then. A push that changes nothing but documentation builds nothing.
+# then. A push that changes nothing but documentation, and a pull request, are linted and build
+# nothing.
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - '.claude/**'
-      - LICENSE
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       cold:
@@ -24,30 +21,51 @@ on:
 permissions:
   contents: read
 
-# Runs queue rather than cancel one another: a cancelled build loses its archives.
-concurrency:
-  group: ci
-  cancel-in-progress: false
-
 jobs:
-  tools:
-    uses: ./.github/workflows/tools.yaml
-    with:
-      cold: ${{ inputs.cold == true }}
+  lint:
+    uses: ./.github/workflows/lint.yaml
 
-  # The system of each profile, built on the runner and through Docker Compose. The profiles are also
-  # listed in vulnerabilities.yaml.
-  system:
-    name: ${{ matrix.profile }}${{ matrix.docker && ', Docker' || '' }}
-    needs: tools
-    strategy:
-      # A failure in one system leaves the others to finish.
-      fail-fast: false
-      matrix:
-        profile: [virt-systemd, pi0-trust, virt-busybox]
-        docker: [false, true]
-    uses: ./.github/workflows/system.yaml
+  # Whether the builds run. A manual run builds, and so does a push that changes a file other than
+  # documentation, or whose previous tip the history lacks, as after a forced push.
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.paths.outputs.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Tell whether the builds run
+        id: paths
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          build=true
+          case $EVENT in
+            pull_request) build=false ;;
+            push)
+              if changed=$(git diff --name-only "$BEFORE" "$SHA" 2> /dev/null); then
+                # What no build reads: Markdown, docs/, .claude/ and the licence.
+                other=$(printf '%s\n' "$changed" | grep -Ev '\.md$|^docs/|^\.claude/|^LICENSE$' || true)
+                [ -n "$other" ] || build=false
+              fi
+              ;;
+          esac
+          echo "$EVENT: build=$build"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
+  # Builds queue rather than cancel one another: a cancelled build loses its archives. The queue is
+  # the build's alone, so that the lint answers while a build runs.
+  build:
+    needs: changes
+    if: ${{ needs.changes.outputs.build == 'true' }}
+    concurrency:
+      group: ci
+      cancel-in-progress: false
+    uses: ./.github/workflows/build.yaml
     with:
-      profile: ${{ matrix.profile }}
       cold: ${{ inputs.cold == true }}
-      docker: ${{ matrix.docker }}

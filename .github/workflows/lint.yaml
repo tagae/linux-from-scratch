@@ -1,9 +1,9 @@
 name: Lint
 
+# The static checks of `make lint` and `make commit-lint`, which CI (ci.yaml) runs for every push
+# and pull request, documentation included.
 on:
-  push:
-    branches: [main]
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
