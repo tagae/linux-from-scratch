@@ -85,7 +85,7 @@ case "${1:-}" in
         next "$level"
         ;;
     *)
-        echo "Usage: $0 [--next]" >&2
+        echo "Usage: $0 [--next|--tag]" >&2
         exit 3
         ;;
 esac
