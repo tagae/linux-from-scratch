@@ -1,9 +1,6 @@
 ########################################################################
-# Write a title summarizing what this commit does, as <type>: <subject>.
-# Start with a type, such as feat, fix, upgrade, refactor, drop, docs;
-# see below. Follow it with a lowercase imperative verb, e.g. add.
-# Think of your title as akin to an email subject,
-# so you don't need to end with a sentence period.
+# Summarize what this commit does, as <type>: <subject>, with a type
+# from the end of this file and a lowercase imperative verb, e.g. add.
 # Use 72 char maximum, which is this line's width.
 ########################################################################
 <type>: <subject>
@@ -29,82 +26,8 @@
 
 
 ########################################################################
-# ## Subject ##
+# Types: feat, feat!, fix, upgrade, perf, refactor, drop, drop!, docs,
+# style, test, build, ci, conf. No scopes.
 #
-# <type>: <subject>
-#
-# The type is one of these, and no other (there are no scopes):
-#
-#   feat = Create a capability e.g. a package, profile, option, command
-#     or file of an image.
-#   feat! = Change a capability that users rely on, in a way that
-#     breaks them.
-#   fix = Fix an issue e.g. bug, typo, accident, misstatement, or
-#     vulnerability.
-#   upgrade = Upgrade a package or tool, whether or not the new release
-#     fixes a vulnerability.
-#   perf = A change that MUST be just about performance.
-#   refactor = A change that MUST be just a refactoring.
-#   drop = Delete a capability that nothing relies on e.g. feature,
-#     option, package, platform.
-#   drop! = Delete a capability that users rely on.
-#   docs = A change that MUST be only in the documentation or comments.
-#   style = A change that MUST be just about format or looks.
-#   test = Add or change tests.
-#   build = Change the build process, or tools, or infrastructure.
-#   ci = Change the continuous integration workflows.
-#   conf = Change a tool configuration.
-#
-# Start the subject with a lowercase imperative present active verb,
-# e.g. add foo. Wrong: adds foo, added foo, adding foo, foo added.
-#
-# Do not use a sentence-ending period, unless it ends an abbreviation,
-# e.g. feat: add feature for U.S.A.
-#
-# Do not put other meta-information in the summary: no [bug], (release),
-# #12345 or JIRA-666. Pass a ticket ID as a trailer instead,
-# e.g. Issue: 25.
-#
-# ## SemVer ##
-#
-# The type of the summary sets the version bump:
-#
-#   feat!, drop! = MAJOR, when there is an incompatibility.
-#   feat = MINOR, when there is a new capability.
-#   fix, upgrade, perf, refactor = PATCH.
-#   Any other type = no bump.
-#
-# ## Body ##
-#
-# Add a blank line after the summary line.
-#
-# Use 72 characters maximum per line for typical word wrap text, and as
-# many as needed for atypical text, such as URLs, terminal output and
-# formatted messages.
-#
-# Use Markdown: links for external references, e.g.
-# [text](https://example.com), code blocks for terminal output, lists
-# for enumerating changes, and headings for long messages.
-#
-# ## Trailers ##
-#
-# Trailers come last, one per line, in the style of email headers, with
-# no blank lines between them (`git interpret-trailers` reads them):
-#
-#     Co-authored-by: Alice Adams <alice@example.com>
-#     Keywords: security, encryption, authentication
-#     Importance: high
-#     References: ...
-#     Supersedes: ...
-#     Obsoletes: ...
-#     See-Also: https://example.com/
-#
-# docs/commit-messages.md has the conventions.
-#
-# ## Usage ##
-#
-#     git config commit.template docs/commit-template.txt
-#
-# Git strips these comments when `commit.cleanup` is `strip`.
-#
+# docs/commit-messages.md has the conventions, and what each type means.
 ########################################################################
