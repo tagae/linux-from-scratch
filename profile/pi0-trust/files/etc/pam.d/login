@@ -1,0 +1,8 @@
+# What login asks of PAM on the console. An account with no password logs in: root has none unless
+# the build sets one, and neither has the regular account unless it does. The message of the day is
+# printed here, as login leaves it to PAM.
+auth     required pam_unix.so nullok
+account  required pam_unix.so
+password required pam_unix.so nullok yescrypt
+session  required pam_permit.so
+session  optional pam_motd.so

@@ -25,7 +25,8 @@ bash_completion=yes
 #===[ Manual page tools ]===
 
 # What makes manual pages from their sources: kmod's with scdoc, and shadow's, systemd's, D-Bus's
-# and polkit's from DocBook, with xsltproc and DocBook's definitions and stylesheets.
+# and polkit's from DocBook, with xsltproc and DocBook's definitions and stylesheets. Linux-PAM's
+# are in DocBook 5, whose schema and stylesheets are others.
 lfs_tools_install scdoc
 (
     # Where xsltproc finds the XML catalog (docbook-xsl's), in the tools rather than in the build
@@ -36,6 +37,8 @@ lfs_tools_install scdoc
 lfs_tools_install libxslt
 lfs_tools_install docbook-xml
 lfs_tools_install docbook-xsl
+lfs_tools_install docbook5-xml
+lfs_tools_install docbook-xsl-ns
 
 #===[ Base ]===
 
@@ -49,7 +52,11 @@ lfs_sysroot_install kmod#dev
     lfs_system_install libxcrypt
     lfs_sysroot_install libxcrypt#dev
 )
-lfs_system_install shadow
+# Linux-PAM, which login asks to authenticate an account and to open its session, as the
+# configuration of the profile (etc/pam.d) says. It links libxcrypt, to check the passwords.
+lfs_system_install linux-pam
+lfs_sysroot_install linux-pam#dev
+( pam=yes; lfs_system_install shadow )
 
 # The terminal library that procps' top and tmux link.
 (

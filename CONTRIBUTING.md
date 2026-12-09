@@ -368,12 +368,14 @@ systemd
   (`profile/<profile>/files/etc/systemd/system/<target>.target.d/<unit>.conf`, with `Wants=`).
 * The image bakes a machine ID (`lib/image.sh`): the first boot is ordinary, and a first-boot
   `preset-all` would only warn about generated units. Images are per build, not per card.
-* D-Bus is there (`dbus`, started by its socket), and there is no PAM or logind. Without polkit
+* D-Bus is there (`dbus`, started by its socket), and there is no logind. Without polkit
   (`virt-systemd`), only root changes anything through the bus (`poweroff`, `systemctl restart`);
   other users read (`systemctl status`), and systemd's own `poweroff` fails for them without a word.
   With it (`pi0-trust`: `polkit`, which the bus starts as the static account `polkitd`), systemd
   asks it about every change, and the rules of the profile (`etc/polkit-1/rules.d`) say who may make
   which. Nobody authenticates, so the setuid helpers are left out.
+* PAM (`linux-pam`) checks the logins of `pi0-trust`, as the `etc/pam.d` of the profile says.
+  `virt-systemd` has none: `login` checks the password itself.
 * Passwd is static: services run as root unless the user exists in the static files
   (`package/systemd/etc`: `messagebus`, `polkitd`, `pcscd`), so a daemon that upstream runs as its
   own user gets an account there, and its recipe leaves out the `sysusers.d` file. Units are

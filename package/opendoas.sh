@@ -9,8 +9,9 @@ prepare() {
     case $package_component in
         opendoas)
             # The configure script and the Makefile only work in the source tree, so build from a
-            # copy of it. The script takes the compiler from CC. Without PAM, which the system
-            # lacks: a password, where the configuration asks for one, is that of /etc/shadow.
+            # copy of it. The script takes the compiler from CC. Without PAM, which logins use and
+            # doas has no need of: a password, where the configuration asks for one, is that of
+            # /etc/shadow.
             cp -Rp $package_source_dir/. .
             env ${host:+CC=$host-gcc} ./configure \
                 ${host:+--host=$host} \

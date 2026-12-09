@@ -13,6 +13,9 @@
 # New passwords are hashed with yescrypt, rather than with shadow's default, DES.
 # The system has no mail delivery, so login does not check for mail.
 # glibc has no nscd, whose caches the account tools would flush.
+# PAM, where a system has it, authenticates logins: the programs ask it through the configuration
+# that the system's /etc/pam.d holds, and the samples that shadow installs, which are for another
+# distribution's modules, are left out. Without it, login checks the password itself.
 # Unless a system says otherwise, root is its only account: no program is setuid, and there are no
 # subordinate ids, which serve user namespaces.
 # The manual pages are made from their sources, for this configuration: the ready-made ones of the
@@ -21,7 +24,7 @@
 prepare() {
     case $package_component in
         shadow)
-            : ${subordinate_ids:=no} ${man:=no}
+            : ${subordinate_ids:=no} ${man:=no} ${pam:=no}
 
             $package_source_dir/configure \
                 ${host:+--host=$host} \
@@ -34,7 +37,7 @@ prepare() {
                 ${nls:+--enable-nls=$nls} \
                 --disable-static \
                 --disable-logind \
-                --without-libpam \
+                --$([ $pam = yes ] && echo with || echo without)-libpam \
                 --without-nscd \
                 --without-libbsd \
                 --with-group-name-max-length=32 \
@@ -66,6 +69,7 @@ install() {
             : ${suidperms:=0755}
 
             make install DESTDIR=$package_install_dir suidperms=$suidperms
+            rm -rfv $package_install_dir/etc/pam.d
             # root has no password unless the build sets one, and logs in all the same.
             sed -i -e 's/^#ENCRYPT_METHOD .*/ENCRYPT_METHOD YESCRYPT/' \
                 -e 's/^MAIL_CHECK_ENAB[[:space:]].*/MAIL_CHECK_ENAB no/' \

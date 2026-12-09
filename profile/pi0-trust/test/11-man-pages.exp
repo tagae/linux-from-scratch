@@ -19,6 +19,8 @@ expect_match [run_ok {man -w cryptsetup}] {/cryptsetup\.8$} "the file of the pag
 expect_match [run_ok {man -w systemd-cryptenroll}] {/systemd-cryptenroll\.1$} "the file of the page of systemd-cryptenroll"
 expect_match [run_ok {man -w crypttab}] {/crypttab\.5$} "the file of the page of crypttab"
 expect_match [run_ok {man -w doas}] {/doas\.1$} "the file of the page of doas"
+expect_match [run_ok {man -w pam.d}] {/pam\.d\.5$} "the file of the page of pam.d"
+expect_match [run_ok {man -w pam_unix}] {/pam_unix\.8$} "the file of the page of pam_unix"
 expect_match [run_ok {whatis ls}] {ls\(1\) - list directory contents} "whatis"
 expect_match [run_ok {apropos pcscd}] {pcscd\(8\) - PC/SC Smart Card Daemon} "apropos"
 expect_match [run_ok {cat /etc/motd}] {man pi0-trust$} "the page that the message of the day names"
@@ -34,7 +36,7 @@ foreach {page title summary} {
 }
 expect_match [run_ok {apropos OpenPGP | grep '^pi0-pgp'}] {pi0-pgp\(7\)} "apropos of a page of the system"
 # Every command has a manual page, but those that no project documents under that name.
-expect_equal [run_ok {for f in /usr/bin/* /usr/sbin/*; do n=${f##*/}; set -- /usr/share/man/man[18]/"$n".[18]*; [ -e "$1" ] || printf '%s ' "$n"; done}] {[ awk bunzip2 bzcat bzip2recover egrep fgrep getconf gpg-error pinentry pinentry-tty sh uncompress vivid zegrep zfgrep} "the commands without a manual page"
+expect_equal [run_ok {for f in /usr/bin/* /usr/sbin/*; do n=${f##*/}; set -- /usr/share/man/man[18]/"$n".[18]*; [ -e "$1" ] || printf '%s ' "$n"; done}] {[ awk bunzip2 bzcat bzip2recover egrep fgrep getconf gpg-error pinentry pinentry-tty sh uncompress vivid zegrep zfgrep pwhistory_helper} "the commands without a manual page"
 # The Linux man-pages are indexed, those of the files of /etc and of the subsections among them.
 expect_equal [run_ok {for p in 2:open 3:malloc 3type:size_t 4:null 5:group 5:hosts 5:shells 5:issue 5:motd 5:rpc 7:signal 8:ldconfig; do man -w -s "${p%:*}" "${p#*:}" > /dev/null || echo "$p"; done}] "" "the pages that are missing"
 # A program that the system lacks has no page either.
