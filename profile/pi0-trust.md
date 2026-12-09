@@ -136,10 +136,11 @@ Testing
 
 `./lfs qemu` passes `LFS_QEMU_EXTRA` on to QEMU, which emulates USB devices: a smart card reader
 (`-device usb-ccid`), and sticks and drives, each from a disk image. This one starts blank, and
-keeps what the system writes to it:
+keeps what the system writes to it. It is large enough for the partitioning example of
+`pi0-trust(7)`, and takes little space until written:
 
 ```shell
-qemu-img create -f raw image/drive.img 1G
+qemu-img create -f raw image/drive.img 4G
 LFS_QEMU_EXTRA="-drive if=none,id=drive,file=image/drive.img,format=raw
                 -device usb-storage,id=drive,drive=drive" ./lfs qemu image/pi0-trust.img
 ```
