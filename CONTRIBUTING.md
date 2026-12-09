@@ -407,25 +407,8 @@ The console shows errors and worse (`CONFIG_CONSOLE_LOGLEVEL_DEFAULT=4`, in `bas
 says why). `dmesg` has every message; `loglevel=7` on the command line brings them back to the
 console.
 
-The capabilities:
-
-| Capability       | Supports                                                     |
-|------------------|--------------------------------------------------------------|
-| `btrfs`          | BTRFS file systems, the root file system among them          |
-| `console`        | The terminal layer that consoles build on                    |
-| `devtmpfs`       | Device nodes in /dev, mounted before init starts             |
-| `exfat`          | exFAT file systems, such as those of USB sticks and drives   |
-| `ext4`           | ext4 file systems, such as those of USB sticks and drives    |
-| `fat`            | FAT file systems, such as the Pi's boot partition and sticks |
-| `hardening`      | Kernel self-protection and CPU vulnerability mitigations     |
-| `hidraw`         | HID devices on USB, such as security keys, as `/dev/hidraw*` |
-| `modules`        | Loadable kernel modules, and their protection                |
-| `overlay`        | Overlay file systems, such as memory over a read-only root   |
-| `serial-console` | A UART as the kernel's console and early console             |
-| `systemd`        | systemd requirements                                         |
-| `usb`            | USB devices, also from user space through `/dev/bus/usb`     |
-| `usb-storage`    | USB sticks, drives and card readers, with MBR and GPT tables |
-| `zero-on-free`   | Zeroing of memory as it is freed, so secrets do not linger   |
+The capabilities are the files `package/linux/<capability>.config`, each of which opens with what it
+supports.
 
 
 Cross-Compiling
