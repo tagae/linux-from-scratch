@@ -45,9 +45,9 @@ next idea.
 Reporting
 ---------
 
-At most 300 words: what works (a command and one line of output each), files changed, proposals NOT
-carried out, what the next phase must know, what you could not verify. No pasted logs. Append
-lessons to the section below.
+Short enough for the next reader to take in at once: what works (a command and one line of output
+each), files changed, proposals NOT carried out, what the next phase must know, what you could not
+verify. No pasted logs. Append lessons to the section below.
 
 Notes for later phases
 ----------------------
