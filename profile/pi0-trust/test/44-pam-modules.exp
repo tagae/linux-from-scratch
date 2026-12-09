@@ -1,9 +1,12 @@
 # The system has the PAM modules that the login asks for, and no others: the modules that
-# /etc/pam.d names are the ones in /usr/lib/security.
+# /etc/pam.d names are the ones in /usr/lib/security. Its libraries are those that the programs of
+# the system link, and pam_unix has no helper program.
 
 login root
 set named [run_ok {cat /etc/pam.d/* | awk '/^[^#]/ { print $3 }' | sort -u | tr '\n' ' '}]
 set present [run_ok {cd /usr/lib/security && echo *.so}]
 expect_equal $present $named "the PAM modules of the system"
 expect_equal $named "pam_deny.so pam_motd.so pam_permit.so pam_systemd.so pam_unix.so" "the PAM modules that the login asks for"
+expect_equal [run_ok {echo /usr/lib/libpam*.so.0}] "/usr/lib/libpam.so.0 /usr/lib/libpam_misc.so.0" "the PAM libraries"
+run_ok {[ ! -e /usr/sbin/unix_chkpwd ]}
 logout

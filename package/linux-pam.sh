@@ -59,7 +59,8 @@ EOF
                 -Dpam_userdb=disabled \
                 -Dlogind=disabled \
                 -Delogind=disabled \
-                -Dgetlogin=enabled
+                -Dgetlogin=enabled \
+                -Dpam_unix-try-getspnam=true
             ;;
         *)
             default_prepare
@@ -84,6 +85,16 @@ install() {
             env XML_CATALOG_FILES=$PWD/catalog.xml DESTDIR=$package_install_dir ninja install
             # Meson leaves the pages out, without an error, where it finds no tool for them.
             [ "${man:-no}" != yes ] || [ -e $package_install_dir$prefix/share/man/man5/pam.conf.5 ]
+
+            # Nothing uses the client library libpamc, nor the helper of pam_unix, which reads
+            # /etc/shadow itself: only root authenticates, and no program is setuid.
+            rm -v $package_install_dir$prefix/lib/libpamc.so* \
+                $package_install_dir$prefix/lib/pkgconfig/pamc.pc \
+                $package_install_dir$prefix/include/security/pam_client.h \
+                $package_install_dir$prefix/sbin/unix_chkpwd
+            rm -fv $package_install_dir$prefix/share/man/man8/unix_chkpwd.8
+            find $package_install_dir -type d -empty -delete
+
             move_to_dev_component
             move_to_docs_component
             ;;

@@ -205,6 +205,10 @@ install() {
             # logind's example of a polkit rule is documentation: the rules are the system's own.
             rm -fv $package_install_dir$prefix/share/polkit-1/rules.d/*.rules.example
 
+            # The factory copies of /etc/pam.d are for modules that the system lacks: the profile
+            # has its own.
+            rm -rv $package_install_dir$prefix/share/factory/etc/pam.d
+
             # pam_systemd_loadkey passes a key to the home directories of homed, which is off.
             rm -fv $package_install_dir$prefix/lib/security/pam_systemd_loadkey.so \
                 $package_install_dir$prefix/share/man/man8/pam_systemd_loadkey.8
