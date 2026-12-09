@@ -1,4 +1,6 @@
-FROM debian:stable-slim
+# The base of Dockerfile.bootstrap, by the same digest: the dev container is the build host's release,
+# and the registry cannot change it under the tag.
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
 
 # Provision dev tools.
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -13,7 +15,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     git \
     qemu-system-arm \
-    sudo
+    sudo \
+    && rm -rf /var/lib/apt/lists/*
 
 ENV LANG=C
 ENV LC_ALL=C
