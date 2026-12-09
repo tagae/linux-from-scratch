@@ -15,7 +15,11 @@
 #
 # Exits 0 if every test passed, 1 if one did not, and 2 if it could not run them.
 #
-# Usage, from the repository root: [LFS_TEST_TIMEOUT=seconds] check/test [PROFILE].
+# The numbers of tests after the profile select them: the first test, those and the last run, in
+# order, so that the boot and the power-off wrap them. A test that relies on what an unselected one
+# did fails on its own.
+#
+# Usage, from the repository root: [LFS_TEST_TIMEOUT=seconds] check/test [PROFILE [NUMBER...]].
 
 
 # Don't mirror the spawned process's raw output to our controlling terminal. The guest sends escape
@@ -128,6 +132,25 @@ set tests [lsort -dictionary [glob -nocomplain profile/$profile/test/*.exp]]
 if {[llength $tests] == 0} {
     puts stderr "check/test: profile/$profile/test has no tests (*.exp)"
     exit 2
+}
+
+# The tests that the numbers after the profile select, with the first and the last.
+set wanted [lrange $argv 1 end]
+foreach number $wanted {
+    if {[llength [glob -nocomplain profile/$profile/test/$number-*.exp]] != 1} {
+        puts stderr "check/test: profile/$profile/test has no test numbered $number"
+        exit 2
+    }
+}
+if {[llength $wanted] > 0} {
+    set selected {}
+    foreach file $tests {
+        set number [lindex [split [file tail $file] -] 0]
+        if {$file eq [lindex $tests 0] || $file eq [lindex $tests end] || $number in $wanted} {
+            lappend selected $file
+        }
+    }
+    set tests $selected
 }
 
 set image [env_or LFS_IMAGE_DIR [env_or LFS_STATE_DIR [pwd]]/image]/$profile.img

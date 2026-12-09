@@ -164,6 +164,9 @@ building:
 check/test pi0-trust
 ```
 
+The numbers of tests after the profile run only those, between the boot and the power-off:
+`check/test pi0-trust 24 25`.
+
 
 ### Disk Images
 
