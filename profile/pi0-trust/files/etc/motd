@@ -1,4 +1,2 @@
-
 An air-gapped system for private work: keys, certificates and USB storage.
-To learn how to use it, read the manual page: man pi0-trust
-
+Use `man pi0-trust` to know more.
