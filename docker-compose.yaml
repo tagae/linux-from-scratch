@@ -2,6 +2,10 @@
 # record the paths of their build, so that those of a build through Docker Compose serve one on the
 # host, and the other way round.
 
+# The name of the project, which prefixes its volumes: `make docker-clean` removes them by name, in
+# a checkout of any directory name.
+name: linux-from-scratch
+
 services:
   bootstrap:
     build:
