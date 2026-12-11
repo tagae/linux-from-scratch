@@ -5,12 +5,14 @@
 # packages that the image holds, each with its version, licence, and the URL and digest of the
 # source it was built from, and with the identifiers that vulnerability scanners match: its CPE, as
 # the NVD names it, and its package URL. It also names the patches applied to each source, with
-# their digests. docs/sbom-design.md has the reasoning, and the rules of the identifiers.
+# their digests, and the Rust crates that each package links, which are packages of the document
+# too. docs/sbom-design.md has the reasoning, and the rules of the identifiers.
 #
 # The system build lists the packages as it installs them (lfs_sbom_record_package), and the image
-# build writes the document from that list and the image's digest (lfs_sbom_document). A package
-# that the system installs twice is in the document once. A package without a source holds this
-# project's own files, which the image stands for: it is not in the document.
+# build writes the document from that list, the crates that the packages list in the system tree
+# (lib/cargo.sh) and the image's digest (lfs_sbom_document). A package that the system installs
+# twice is in the document once. A package without a source holds this project's own files, which
+# the image stands for: it is not in the document.
 #
 # A line of the list holds, separated by tabs: the package's recipe, and its name, version, licence,
 # source, source digest, CPEs, patches (each as file=algo:hexdigest) and description. Only the
@@ -18,6 +20,7 @@
 # digest, a CPE or a patch has `none`.
 
 readonly sbom_pypi_sources=https://files.pythonhosted.org/packages/source
+readonly sbom_crate_sources=https://static.crates.io/crates
 
 # The copyright of this project's own files, which the image stands for (LICENSE's first line; a
 # build can run without that file).
@@ -87,6 +90,7 @@ lfs_sbom_document() {
     local tab=$(printf '\t')
     local recipe package version license source source_hash cpes patches description
     local id patch patch_id refs ref seen= applied=
+    local list crate crate_version crate_hash crate_license crate_id crates= linked= link
 
     [ -s $packages ] || bail "No list of packages at $packages: build the system again"
 
@@ -112,6 +116,20 @@ EOF
         printf ',\n'
         _sbom_package "$id" "$package" "$version" "$license" "$source" "$source_hash" "$cpes" \
             "$description"
+        # A crate that several packages link is in the document once.
+        list=$system_dir/usr/share/lfs/crates/$recipe
+        if [ -f $list ]; then
+            while IFS=$tab read -r crate crate_version crate_hash crate_license; do
+                crate_id=$(_sbom_crate_id "$crate" "$crate_version")
+                linked="$linked $id=$crate_id"
+                case " $crates " in *" $crate_id "*) continue ;; esac
+                crates="$crates $crate_id"
+                printf ',\n'
+                _sbom_package "$crate_id" "$crate" "$crate_version" "$crate_license" \
+                    "$sbom_crate_sources/$crate/$crate-$crate_version.crate" \
+                    "sha256:$crate_hash" none ''
+            done < $list
+        fi
         [ "$patches" != none ] || continue
         for patch in $patches; do
             patch_id=$(_sbom_patch_id "$recipe" "${patch%%=*}")
@@ -127,6 +145,11 @@ EOF
     for id in $seen; do
         printf ',\n    { "spdxElementId": "SPDXRef-Image", "relationshipType": "CONTAINS", '
         printf '"relatedSpdxElement": "%s" }' "$id"
+    done
+    for link in $linked; do
+        printf ',\n    { "spdxElementId": "%s", "relationshipType": "STATIC_LINK", ' \
+            "${link%%=*}"
+        printf '"relatedSpdxElement": "%s" }' "${link#*=}"
     done
     for patch in $applied; do
         printf ',\n    { "spdxElementId": "%s", "relationshipType": "PATCH_APPLIED", ' \
@@ -248,16 +271,23 @@ _sbom_package_id() {
     echo SPDXRef-Package-$(printf '%s' "$1-$2" | tr -c 'A-Za-z0-9.-' '-')
 }
 
+# Prints the identifier of a crate in the document, which differs from that of a package of the same
+# name and version.
+_sbom_crate_id() {
+    echo SPDXRef-Crate-$(printf '%s' "$1-$2" | tr -c 'A-Za-z0-9.-' '-')
+}
+
 # Prints the identifier of a patch of a recipe in the document, as that of a package.
 _sbom_patch_id() {
     echo SPDXRef-Patch-$(printf '%s' "$1-$2" | tr -c 'A-Za-z0-9.-' '-')
 }
 
-# Prints the package URL of a package: a PyPI one for a package from PyPI, else of type `generic`,
-# which identifies the package by its source.
+# Prints the package URL of a package: a PyPI one for a package from PyPI, a Cargo one for a crate,
+# else of type `generic`, which identifies the package by its source.
 _sbom_purl() {
     case $3 in
         $sbom_pypi_sources/*) echo "pkg:pypi/$1@$2" ;;
+        $sbom_crate_sources/*) echo "pkg:cargo/$1@$2" ;;
         *)
             local purl="pkg:generic/$1@$2?download_url=$3"
             [ "$4" = none ] || purl="$purl&checksum=$4"

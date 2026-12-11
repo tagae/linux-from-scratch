@@ -43,8 +43,8 @@
 #       name, stays.
 #    4  lib/<c>.sh, the helpers of a package category <c> (a directory of package/ that holds
 #       recipes now): everything under archive/*/<c>/.
-#    5  lib/meson.sh and lib/cmake.sh: rule 2 for each recipe that calls meson_prepare, or
-#       cmake_toolchain_file.
+#    5  lib/cargo.sh, lib/meson.sh and lib/cmake.sh: rule 2 for each recipe that calls
+#       cargo_list_crates, meson_prepare or cmake_toolchain_file.
 #    6  lib/system.sh: every archive but the build tools (-bootstrap- and -tools- in the name).
 #    7  platform/<p>.sh: everything under the key of each profile that runs on the platform.
 #    8  Any other input (lfs, lib/base.sh, lib/package.sh, lib/components.sh, lib/tools.sh, other
@@ -269,9 +269,10 @@ select_changed() {
 $names
 EOF
         ;;
-    lib/meson.sh|lib/cmake.sh)
+    lib/cargo.sh|lib/meson.sh|lib/cmake.sh)
         library=$path
         case $path in
+        lib/cargo.sh) helper=cargo_list_crates ;;
         lib/meson.sh) helper=meson_prepare ;;
         *) helper=cmake_toolchain_file ;;
         esac

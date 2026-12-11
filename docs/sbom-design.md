@@ -1,9 +1,10 @@
 Image Software Bill of Materials
 ================================
 
-**Status:** implemented in `lib/sbom.sh`. The document names the upstream packages, with the CPEs
-and PyPI purls that scanners match ([What Scanners Find](#what-scanners-find)), and the patches
-applied to their sources. It leaves out suppliers ([Choices for Later](#choices-for-later)).
+**Status:** implemented in `lib/sbom.sh`. The document names the upstream packages and the Rust
+crates that they link, with the CPEs and purls that scanners match
+([What Scanners Find](#what-scanners-find)), and the patches applied to their sources. It leaves out
+suppliers ([Choices for Later](#choices-for-later)).
 
 **Question:** how should each image get a Software Bill of Materials (SBOM), and can it be SPDX?
 
@@ -44,11 +45,15 @@ One document per image, `image/<profile>.spdx.json`, next to the image:
   source's file name), `checksums` (`package_source_hash`), `downloadLocation` (`package_source`),
   `licenseDeclared` and `licenseConcluded` (`package_license`), `description`, and `externalRefs`:
   purl and CPEs ([Identifiers](#identifiers)).
+* **A package for each Rust crate** that one of those links, once: its name, version, the licence
+  that it declares, and its URL and digest on crates.io. The recipe lists them as it builds
+  (`cargo_list_crates`), from `cargo tree`, which leaves out the crates of build scripts, procedural
+  macros and tests: `Cargo.lock` names those too, and a scanner would report what no program holds.
 * **A package for each patch** applied to a source, which the recipe lists in `package_patches` and
   the framework applies: its file's name, path in this tree (`packageFileName`) and digest.
-* **Relationships:** the image `CONTAINS` each package, and each patch is `PATCH_APPLIED` to the
-  package whose source it changes. Scanners do not read this: a vulnerability that a patch fixes is
-  reported all the same.
+* **Relationships:** the image `CONTAINS` each package, a package has a `STATIC_LINK` to each of its
+  crates, and each patch is `PATCH_APPLIED` to the package whose source it changes. Scanners do not
+  read this: a vulnerability that a patch fixes is reported all the same.
 * **Extracted licences:** the text of each `LicenseRef-*` (the Pi firmware's, the time zone
   database's), kept in the declaring package's files directory as `LicenseRef-<name>.txt`, as the
   source is not unpacked when the archive comes from a cache.
@@ -76,7 +81,8 @@ Identifiers
 -----------
 
 Scanners find a package's vulnerabilities by an identifier that their databases know: the NVD's CPE,
-for most packages, and a package URL of a language's ecosystem, for the Python libraries.
+for most packages, and a package URL of a language's ecosystem, for the Python libraries and the
+crates.
 
 * **CPE.** `part:vendor:product:version`, which the document completes into a CPE 2.3 name. By
   default, the product is the package's name, the version its own, and the vendor the owner of the
@@ -93,6 +99,7 @@ for most packages, and a package URL of a language's ecosystem, for the Python l
 * **PyPI.** A package whose source is on PyPI has the purl `pkg:pypi/<project>@<version>`, and the
   name of its PyPI project (`python-dateutil`, not `python/dateutil`), which scanners match against
   the advisories of Python's packages: they look a Python package up by its name. It has no CPE.
+* **Cargo.** A crate has the purl `pkg:cargo/<name>@<version>`, and no CPE.
 * **Others.** A purl of type `generic`, with the source's URL and digest, which identifies the
   package to people, and to no vulnerability database.
 
@@ -156,9 +163,10 @@ The scanners were tried in November 2026 on the documents of pi0, with old versi
 vulnerabilities added, so that a scanner that finds nothing is told from one that matches nothing:
 
 * **Grype** is the one that finds the packages' vulnerabilities from the document alone, given their
-  CPEs, or PyPI purls for the Python libraries.
+  CPEs, or the purls of the Python libraries and the crates.
 * **Trivy** finds nothing, and **`sbom-cve-check`** cannot read the document.
-* **OSV-Scanner** reads the PyPI purls alone, and no CPE.
+* **OSV-Scanner** reads the purls of PyPI and Cargo alone, and no CPE. It has the advisories of
+  RustSec, some of which Grype lacks, such as those of unmaintained crates.
 * **`cve-bin-tool`** matches by bare name, so most of its findings are false.
 
 The binaries of an image give Grype nothing, as the tree has no package database.
@@ -180,6 +188,8 @@ Choices for Later
 
 * **Suppliers.** NTIA's minimum elements also ask for each component's supplier. A
   `package_supplier` (e.g. `Organization: GNU Project`), or `NOASSERTION` until then.
+* **Rust's standard library**, which comes with the compiler and is in every program that it builds,
+  is not listed.
 * **Reproducible builds.** `created` could then be `SOURCE_DATE_EPOCH`, and per-file SHA-256s of the
   tree (`hasFiles`) would let a device check its own files against the SBOM, at the cost of a much
   larger document.

@@ -38,4 +38,5 @@ build() {
 install() {
     mkdir -pv $package_install_dir$prefix/bin
     cp -v target/$rust_target/release/vivid $package_install_dir$prefix/bin/
+    cargo_list_crates --target $rust_target --manifest-path $package_source_dir/Cargo.toml
 }

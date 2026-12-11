@@ -444,8 +444,8 @@ Cross-Compiling
   in it.
 * Rust: the seed is in `LFS_TOOL_DIR` (`package/rust.sh`, `lfs_tools_install rust`); the triple is
   `$target_arch-unknown-$target_kernel-$target_abi`; crates are fetched at fetch time and built
-  `--locked --offline`; `--remap-path-prefix` keeps build paths out of panics; binaries are
-  stripped.
+  `--locked --offline`; `install` lists them for the SBOM (`cargo_list_crates`);
+  `--remap-path-prefix` keeps build paths out of panics; binaries are stripped.
 * ARMv6: no `-march` or `-mcpu` overrides from a build system's guesses (`readelf -A` shows no
   v7-only instructions); 32-bit atomics are inline, 64-bit ones go through libatomic (shipped by
   `gcc#runtime`).

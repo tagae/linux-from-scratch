@@ -164,7 +164,8 @@ stage_root() {
             /home/*) [ ! -d $root_dir$home ] || chown -R $uid:$gid $root_dir$home ;;
         esac
     done < $root_dir/etc/passwd
-    # What the kernel was built from is kept next to the image (lfs_build_image), not in it.
+    # What the kernel and the programs of cargo were built from is for the files next to the image
+    # (lfs_build_image), which does not hold it.
     rm -rf $root_dir/usr/share/lfs
     # Boards without a battery-backed clock start at systemd's build date. systemd never starts the
     # clock earlier than the modification time of this file, so an image boots no earlier than the

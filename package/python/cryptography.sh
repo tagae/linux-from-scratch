@@ -55,4 +55,6 @@ install() {
     cp -v target/$rust_target/release/libcryptography_rust.so \
         $site_packages/cryptography/hazmat/bindings/_rust.abi3.so
     python_compile
+    cargo_list_crates --target $rust_target \
+        --manifest-path $package_source_dir/src/rust/Cargo.toml
 }
