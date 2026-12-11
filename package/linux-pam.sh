@@ -87,10 +87,10 @@ install() {
             [ "${man:-no}" != yes ] || [ -e $package_install_dir$prefix/share/man/man5/pam.conf.5 ]
 
             # Nothing uses the client library libpamc, nor the helper of pam_unix, which reads
-            # /etc/shadow itself: only root authenticates, and no program is setuid.
+            # /etc/shadow itself: only root authenticates, and no program is setuid. The header of
+            # libpamc stays, as pam_misc.h includes it.
             rm -v $package_install_dir$prefix/lib/libpamc.so* \
                 $package_install_dir$prefix/lib/pkgconfig/pamc.pc \
-                $package_install_dir$prefix/include/security/pam_client.h \
                 $package_install_dir$prefix/sbin/unix_chkpwd
             rm -fv $package_install_dir$prefix/share/man/man8/unix_chkpwd.8
             find $package_install_dir -type d -empty -delete
