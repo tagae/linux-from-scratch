@@ -1,6 +1,6 @@
-: ${package_version:=3.14.10}
+: ${package_version:=3.14.11}
 : ${package_source:=https://www.python.org/ftp/python/$package_version/Python-$package_version.tar.xz}
-: ${package_source_hash:=sha256:de414a57119abef52784d8993e341d53aed635fc2b05c2607d9f98a2c5b72032}
+: ${package_source_hash:=sha256:700b6544c39dab58dcde2d9358e77a3408995aa1bf9fa6eb51105432fe4e6335}
 : ${package_description:=Python programming language.}
 : ${package_license:=Python-2.0.1}
 # OpenSSL 4 support, from the LFS book's patches, 13.1, which names it for the Python of the book,
