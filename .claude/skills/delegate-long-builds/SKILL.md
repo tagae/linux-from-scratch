@@ -14,8 +14,8 @@ Decompose
 ---------
 
 1. RESEARCH first, read-only, parallel-safe: an agent writes a plan file (pins with hashes, recipes,
-   risks, test commands) to the scratchpad and reports back briefly, pointing at the file. It changes
-   and builds nothing; its plan is an untested sketch.
+   risks, test commands) to the scratchpad and reports back briefly, pointing at the file. It
+   changes and builds nothing; its plan is an untested sketch.
 2. IMPLEMENTATION in phases, ONE AT A TIME when they share files or build state. Order by
    dependency, the riskiest as early as it allows, with a TIMEBOX and FALLBACK in its brief; each
    phase ends in a verifiable artifact (an image that boots and passes named checks), so a failure
@@ -43,8 +43,8 @@ In every brief:
   proposal; helpers they need go inside the file they own.
 * A recipe changed after its build needs its archive deleted (lfs-build-iteration).
 * Emulated devices only; real keys, PINs and touches are the user's.
-* Reports: short enough for the main session to read whole without straining its context: one line of
-  evidence per claim, no pasted logs (grep them), what could not be verified, proposals not made.
+* Reports: short enough for the main session to read whole without straining its context: one line
+  of evidence per claim, no pasted logs (grep them), what could not be verified, proposals not made.
 
 Default model for routine phases; the strongest for the riskiest.
 
