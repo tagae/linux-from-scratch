@@ -97,7 +97,8 @@ A Linux host needs:
   later, `jq`, `shasum` and `realpath`, and, to sign with a security key, an `ssh-keygen` with FIDO
   support or an agent that holds the key;
 * to validate SBOMs (`make sbom-check`): `pyspdxtools`, of the [spdx-tools] Python package;
-* to scan them for vulnerabilities (`make vulnerability-check`): [Grype], `jq` and `curl`;
+* to scan them for vulnerabilities (`make vulnerability-check`): [Grype], [OSV-Scanner], `jq` and
+  `curl`;
 * to version the project: Git 2.36 or later, as the scripts read `bin/gitconfig` in place of the
   user's Git configuration.
 
@@ -190,11 +191,12 @@ Next to the image, `image/<key>.root.txt` lists the files of its root file syste
 Each image comes with an [SPDX 2.3][SPDX] document, `image/<key>.spdx.json`, which gives the hash of
 the image and describes each upstream package ([design](docs/sbom-design.md)).
 
-The SPDX project's validator checks the document, and [Grype] scans it for known vulnerabilities:
+The SPDX project's validator checks the document, and [Grype] and [OSV-Scanner] scan it for known
+vulnerabilities:
 
 ```shell
 make sbom-check            # validates every document under image/
-make vulnerability-check   # scans them with Grype, as CI does (fetches its data and CVE records)
+make vulnerability-check   # scans them, as CI does (fetches vulnerability data and CVE records)
 ```
 
 #### Signatures
@@ -242,5 +244,6 @@ licence. The images hold software under the licences that their bills of materia
 [Beyond Linux From Scratch]: https://www.linuxfromscratch.org/blfs/view/stable-systemd/
 [Grype]: https://github.com/anchore/grype
 [Linux From Scratch]: https://www.linuxfromscratch.org/lfs/view/systemd/
+[OSV-Scanner]: https://github.com/google/osv-scanner
 [SPDX]: https://spdx.github.io/spdx-spec/v2.3/
 [spdx-tools]: https://pypi.org/project/spdx-tools/

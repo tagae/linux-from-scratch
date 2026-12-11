@@ -56,17 +56,19 @@ jobs:
           unzip -q sbom.zip -d image
           ls image
 
-      # Homebrew, which the runner has but leaves off its PATH, has the current Grype. Only the
-      # release of the day is known, so the log tells which one ran.
-      - name: Install Grype
+      # Homebrew, which the runner has but leaves off its PATH, has the current Grype and
+      # OSV-Scanner. Only the releases of the day are known, so the log tells which ones ran.
+      - name: Install the scanners
         env:
           HOMEBREW_NO_AUTO_UPDATE: 1
           HOMEBREW_NO_ANALYTICS: 1
           HOMEBREW_NO_INSTALL_CLEANUP: 1
         run: |
-          /home/linuxbrew/.linuxbrew/bin/brew install grype
-          echo /home/linuxbrew/.linuxbrew/opt/grype/bin >> "$GITHUB_PATH"
-          /home/linuxbrew/.linuxbrew/opt/grype/bin/grype --version
+          /home/linuxbrew/.linuxbrew/bin/brew install grype osv-scanner
+          for scanner in grype osv-scanner; do
+            echo "/home/linuxbrew/.linuxbrew/opt/$scanner/bin" >> "$GITHUB_PATH"
+            "/home/linuxbrew/.linuxbrew/opt/$scanner/bin/$scanner" --version
+          done
 
       # `make vulnerability-check` is what a developer runs: it fails on a finding of high or
       # critical severity that a newer version fixes, after the findings are written for the steps
@@ -78,12 +80,19 @@ jobs:
         if: ${{ !cancelled() }}
         run: cat work/check/vulnerabilities/*.md >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Send the findings to code scanning
-        if: ${{ !cancelled() && hashFiles('work/check/vulnerabilities/*.sarif') != '' }}
+      - name: Send Grype's findings to code scanning
+        if: ${{ !cancelled() && hashFiles(format('work/check/vulnerabilities/{0}.sarif', matrix.profile)) != '' }}
         uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
-          sarif_file: work/check/vulnerabilities
+          sarif_file: work/check/vulnerabilities/${{ matrix.profile }}.sarif
           category: grype-${{ matrix.profile }}
+
+      - name: Send OSV-Scanner's findings to code scanning
+        if: ${{ !cancelled() && hashFiles(format('work/check/vulnerabilities/{0}.osv.sarif', matrix.profile)) != '' }}
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: work/check/vulnerabilities/${{ matrix.profile }}.osv.sarif
+          category: osv-scanner-${{ matrix.profile }}
 
       # The findings of the kernel that the scan leaves out, and why.
       - name: Keep the VEX document

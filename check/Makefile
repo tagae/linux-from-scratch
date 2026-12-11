@@ -22,6 +22,6 @@ sbom-check:
 signature-check:
 	check/signature
 
-# Scans the SBOMs under image/ for vulnerabilities with Grype.
+# Scans the SBOMs under image/ for vulnerabilities with Grype and OSV-Scanner.
 vulnerability-check:
 	check/vulnerabilities

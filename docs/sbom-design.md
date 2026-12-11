@@ -115,8 +115,8 @@ No existing generator understands these recipes, so the project writes the docum
 2. **Write the document.** `lib/sbom.sh` writes it, in plain shell, at the end of the image build,
    which knows the image's digest.
 3. **Check, scan and sign it.** The SPDX project's validator checks it (`make sbom-check`), Grype
-   scans it (`make vulnerability-check`, and CI), and OpenSSH signs it once the image is made
-   ([Signing](#signing)).
+   and OSV-Scanner scan it (`make vulnerability-check`, and CI), and OpenSSH signs it once the image
+   is made ([Signing](#signing)).
 
 
 Signing
@@ -164,9 +164,10 @@ vulnerabilities added, so that a scanner that finds nothing is told from one tha
 
 * **Grype** is the one that finds the packages' vulnerabilities from the document alone, given their
   CPEs, or the purls of the Python libraries and the crates.
-* **Trivy** finds nothing, and **`sbom-cve-check`** cannot read the document.
 * **OSV-Scanner** reads the purls of PyPI and Cargo alone, and no CPE. It has the advisories of
-  RustSec, some of which Grype lacks, such as those of unmaintained crates.
+  RustSec, some of which Grype lacks, such as those of unmaintained crates, so the scan runs it
+  beside Grype.
+* **Trivy** finds nothing, and **`sbom-cve-check`** cannot read the document.
 * **`cve-bin-tool`** matches by bare name, so most of its findings are false.
 
 The binaries of an image give Grype nothing, as the tree has no package database.

@@ -1,11 +1,13 @@
 #!/bin/sh
 
-# The vulnerabilities of the images, as Grype finds them from each image's SBOM, with the latest
-# vulnerability data. For each SBOM it writes, under work/check/vulnerabilities, the findings
-# (<name>.json), their SARIF for GitHub's code scanning (<name>.sarif), a summary (<name>.md), which
-# it prints as well, and the OpenVEX document of the findings that it leaves out of the kernel's
-# (<name>.openvex.json, from check/kernel-vex). The findings that do not concern the images are left
-# out by check/grype.yaml.
+# The vulnerabilities of the images, as Grype and OSV-Scanner find them from each image's SBOM, with
+# the latest vulnerability data. OSV-Scanner reads the crates and the Python libraries alone, and has
+# the advisories of RustSec, some of which Grype lacks. For each SBOM it writes, under
+# work/check/vulnerabilities, the findings of Grype (<name>.json) and of OSV-Scanner
+# (<name>.osv.json), their SARIF for GitHub's code scanning (<name>.sarif, <name>.osv.sarif), a
+# summary (<name>.md), which it prints as well, and the OpenVEX document of the findings that it
+# leaves out of the kernel's (<name>.openvex.json, from check/kernel-vex). The findings of Grype
+# that do not concern the images are left out by check/grype.yaml.
 #
 # Exits non-zero if a finding of high or critical severity has a fixed version, in any SBOM.
 #
@@ -18,13 +20,26 @@ set -o errexit -o nounset
 readonly urgent='.matches[] | select(.vulnerability.fix.state == "fixed"
     and (.vulnerability.severity == "High" or .vulnerability.severity == "Critical"))'
 
+# The findings of OSV-Scanner, one for each group of advisories that name one another, with the
+# highest of their CVSS scores, which is empty where none has one, and the versions that fix the
+# package. An advisory may spell the name of a Python package another way than the SBOM does.
+readonly osv='def spelled: ascii_downcase | gsub("[-_.]+"; "-");
+    .results[].packages[] | .package as $package | .vulnerabilities as $advisories | .groups[]
+    | .ids as $ids
+    | {package: "\($package.name) \($package.version)", id: $ids[0], score: .max_severity,
+        fixed: ([$advisories[] | select(.id | IN($ids[])) | .affected[]
+            | select((.package.name | spelled) == ($package.name | spelled))
+            | .ranges[]? | select(.type != "GIT") | .events[].fixed // empty] | unique)}'
+# High and critical are the CVSS scores from 7.
+readonly osv_urgent="$osv"' | select((.score | tonumber? // 0) >= 7 and .fixed != [])'
+
 readonly out=work/check/vulnerabilities
 
 [ -f check/grype.yaml ] || {
     echo "Run $0 from the repository root" >&2
     exit 2
 }
-for tool in grype jq; do
+for tool in grype osv-scanner jq; do
     command -v $tool > /dev/null 2>&1 || {
         echo "$tool is needed" >&2
         exit 2
@@ -66,7 +81,14 @@ for sbom; do
         $out/$name.sarif.tmp > $out/$name.sarif
     rm $out/$name.sarif.tmp
 
+    # OSV-Scanner writes one format at a time, and exits 1 when it finds anything.
+    for format in json sarif; do
+        osv-scanner scan source --verbosity error --format $format \
+            --output-file $out/$name.osv.$format --lockfile "$sbom" || [ $? -eq 1 ]
+    done
+
     count=$(jq "[$urgent] | length" $out/$name.json)
+    osv_count=$(jq "[$osv_urgent] | length" $out/$name.osv.json)
     {
         echo "## $name"
         echo
@@ -89,11 +111,26 @@ for sbom; do
         echo "|---|---|---|---|"
         jq -r "$urgent"' | "| \(.artifact.name) \(.artifact.version) | \(.vulnerability.id) | \(.vulnerability.severity) | \(.vulnerability.fix.versions | join(", ")) |"' \
             $out/$name.json
+        echo
+        echo "### OSV-Scanner"
+        echo
+        echo "$(jq "[$osv] | length" $out/$name.osv.json) findings in the crates and Python" \
+            "libraries, $osv_count of high or critical severity with a fixed version."
+        echo
+        echo "| Package | Advisory | CVSS | Fixed in |"
+        echo "|---|---|---|---|"
+        jq -r "$osv"' | "| \(.package) | \(.id) | \(.score) | \(.fixed | join(", ")) |"' \
+            $out/$name.osv.json
     } > $out/$name.md
     cat $out/$name.md
 
     if [ "$count" -gt 0 ]; then
-        echo "$name: $count findings of high or critical severity have a fixed version" >&2
+        echo "$name: Grype has $count findings of high or critical severity with a fixed version" >&2
+        failed=yes
+    fi
+    if [ "$osv_count" -gt 0 ]; then
+        echo "$name: OSV-Scanner has $osv_count findings of high or critical severity with a" \
+            "fixed version" >&2
         failed=yes
     fi
 done
