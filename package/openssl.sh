@@ -1,6 +1,6 @@
-: ${package_version:=4.0.3}
+: ${package_version:=4.0.4}
 : ${package_source:=https://github.com/openssl/openssl/releases/download/openssl-$package_version/openssl-$package_version.tar.gz}
-: ${package_source_hash:=sha256:325b5c806167c13b40b1ffeadfe0248197c00eccc4cf123ec1e28d2d2fd216d9}
+: ${package_source_hash:=sha256:88224ea8adb1e1802465e2c9095decc7ab8b44b55b9bcf734745bfc2acfa4cd2}
 : ${package_description:=TLS and general-purpose cryptography toolkit.}
 : ${package_license:=Apache-2.0}
 
