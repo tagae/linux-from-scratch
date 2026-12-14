@@ -122,10 +122,10 @@ the key of everything built for it: package archives, system tree, boot files an
 
 A package is compiled only if it has no archive: after changing a recipe, a profile or the
 framework, run `make invalidate` before the build. Through Docker, the targets are
-`docker-<profile>-system`, `docker-<profile>-image`, `docker-<profile>-test` and
-`docker-invalidate`; `./lfs qemu image/<profile>.img` then boots an image. `make system`,
-`make image`, `make qemu` and `make test` act on the profile that `LFS_PROFILE` names. Systems of
-different profiles can be built at once:
+`docker-<profile>-system`, `docker-<profile>-image`, `docker-<profile>-test`,
+`docker-<profile>-qemu` and `docker-invalidate`. `make system`, `make image`, `make qemu` and
+`make test` act on the profile that `LFS_PROFILE` names. Systems of different profiles can be built
+at once:
 
 ```shell
 make -j docker-test docker-pi0-trust-test

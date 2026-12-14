@@ -14,6 +14,7 @@
 	docker-tools \
 	docker-system \
 	docker-image \
+	docker-qemu \
 	docker-test \
 	docker-dev \
 	docker-invalidate \
@@ -127,6 +128,7 @@ export PWD := $(CURDIR)
 # Default Docker targets.
 docker-system: docker-$(LFS_PROFILE)-system
 docker-image: docker-$(LFS_PROFILE)-image
+docker-qemu: docker-$(LFS_PROFILE)-qemu
 docker-test: docker-$(LFS_PROFILE)-test
 
 # Environment variables picked up automatically by Docker Compose.
@@ -134,7 +136,7 @@ docker-test: docker-$(LFS_PROFILE)-test
 	@echo HOST_UID=$$(id -u) >> $@
 	@echo HOST_GID=$$(id -g) >> $@
 
-docker-%-system docker-%-image: export LFS_PROFILE = $*
+docker-%-system docker-%-image docker-%-qemu: export LFS_PROFILE = $*
 docker-tools-bootstrap docker-tools: export LFS_PROFILE =
 
 # The same rules through Docker Compose, up to the image.
@@ -163,6 +165,9 @@ docker-%-image: docker-%-system
 # The image built through Docker runs on the host.
 docker-%-test: docker-%-image
 	check/test $*
+
+docker-%-qemu: docker-%-image
+	./lfs qemu
 
 docker-dev: .env
 	# Directories mounted by Docker Compose, which would make a missing one as root's on Linux.
