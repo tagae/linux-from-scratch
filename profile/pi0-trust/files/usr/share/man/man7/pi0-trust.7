@@ -1,4 +1,4 @@
-.Dd December 8, 2026
+.Dd December 15, 2026
 .Dt PI0-TRUST 7
 .Os
 .Sh NAME
@@ -188,7 +188,8 @@ device whose partitions are mounted: unmount them first.
 An image of a device goes to a file on a mounted file system with room for it,
 as memory is too small for most.
 Writing over flash storage does not erase it for certain, as it keeps blocks
-that no write reaches.
+that no write reaches: erase an encrypted stick through its key slots
+.Pq see Sx \&An encrypted stick for the keys .
 .Ss Formatting a stick for the keys
 This erases the stick, here /dev/sda:
 .Bd -literal -offset indent
@@ -250,6 +251,17 @@ Close it with the second, which unmounts it, before you pull it out:
 doas systemctl start systemd-cryptsetup@keys
 doas systemctl stop systemd-cryptsetup@keys
 .Ed
+.Pp
+To erase the stick, close it and erase its key slots.
+Nothing of what it holds can then be read, with a passphrase or a YubiKey:
+.Bd -literal -offset indent
+cryptsetup erase /dev/sda
+.Ed
+.Pp
+cryptsetup asks you to type YES.
+The controller of the stick may keep an old copy of a key slot where no write
+reaches, and the passphrase still opens it: the longer the passphrase, the
+safer the stick.
 .Ss Several shells on the console
 .Ic tmux
 gives each shell a window or a pane of its own.
