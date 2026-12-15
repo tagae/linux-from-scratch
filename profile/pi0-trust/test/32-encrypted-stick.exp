@@ -1,6 +1,6 @@
 # The encrypted stick for the keys of the page of the system, pi0-trust(7), made from the stick of
 # the tests by the regular account as the page tells: opened with doas through systemd, whose
-# systemctl asks for the passphrase, mounted as the plain stick is, and closed. doas permits
+# systemctl asks for the passphrase, mounted as the plain stick is, closed and erased. doas permits
 # nothing else, and is the only setuid program. QEMU has no security key to enrol, so
 # systemd-cryptenroll adds a second passphrase, and finds no FIDO2 key.
 
@@ -67,6 +67,11 @@ expect_match [run_ok {systemd-cryptenroll --fido2-device=auto /dev/sda 2>&1} 1] 
 run_unlocking {doas systemctl start systemd-cryptsetup@keys}
 wait_for {grep -q what-the-stick-holds /mnt/keys/note}
 run_ok {doas systemctl stop systemd-cryptsetup@keys}
+
+# Erasing the key slots of the closed stick, as the page tells, leaves no passphrase that opens it.
+run_unlocking {cryptsetup erase /dev/sda}
+expect_match [run_ok {cryptsetup luksDump /dev/sda}] {Keyslots:\s+Tokens:} "the key slots after the erasure"
+expect_match [run_ok {printf '%s' "a passphrase of 2 words" | cryptsetup open --test-passphrase --key-file=- /dev/sda 2>&1} 1] {No usable keyslot} "opening the stick after the erasure"
 
 # doas runs those two commands alone, written as the page writes them.
 expect_refused {doas systemctl stop systemd-udevd} {Operation not permitted} "stopping another unit"
