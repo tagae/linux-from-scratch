@@ -90,13 +90,14 @@ lfs_system_install bash-completion
 # with libfdisk, libsmartcols and libuuid under them; blkid and lsblk, which tell what a device
 # holds, and findmnt, which tells what is mounted where; wipefs, which erases the signatures of file
 # systems, and blockdev, which tells and sets what a device is like; dmesg, to read the kernel log;
-# and more, which zmore, xzmore and bzmore page through compressed files with. With libudev, lsblk
-# and findmnt tell every account the file system types and labels that udev probed.
+# setterm, which sets the size of the serial console's terminal (etc/profile); and more, which
+# zmore, xzmore and bzmore page through compressed files with. With libudev, lsblk and findmnt tell
+# every account the file system types and labels that udev probed.
 (
     bindir=/usr/bin sbindir=/usr/sbin libdir=/usr/lib
     libblkid=yes libmount=yes libfdisk=yes libsmartcols=yes libuuid=yes
     fdisks=yes mount=yes blkid=yes agetty=yes sulogin=yes dmesg=yes more=yes
-    lsblk=yes findmnt=yes wipefs=yes blockdev=yes udev=yes
+    lsblk=yes findmnt=yes wipefs=yes blockdev=yes setterm=yes udev=yes
     lfs_system_install util-linux
     lfs_sysroot_install util-linux#dev
 )

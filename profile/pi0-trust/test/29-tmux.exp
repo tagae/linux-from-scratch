@@ -1,11 +1,14 @@
 # tmux: what runs in it has a UTF-8 locale and the description of its terminal, which top draws with,
-# and the console is a UTF-8 terminal to it. A session outlives the logout of its account, until it
-# is ended.
+# and the console is a UTF-8 terminal to it. Its panes keep a long history, and it takes the mouse. A
+# session outlives the logout of its account, until it is ended.
 
 login user
 run_ok {tmux new-session -d -s work}
 run_ok {tmux split-window -t work}
 expect_equal [run_ok {tmux list-panes -t work | wc -l}] 2 "the panes of the session"
+expect_equal [run_ok {tmux show -gv history-limit}] 50000 "the lines that a pane keeps"
+expect_equal [run_ok {tmux show -gv mouse}] on "the mouse"
+expect_equal [run_ok {tmux show -gwv window-status-current-style}] reverse "the current window on the status line"
 run_ok {tmux send-keys -t work 'echo "$TERM $LANG" > /tmp/pane; top' Enter}
 # The shell of the pane takes a while to start on the emulated Pi, and top to draw.
 run_ok {for i in $(seq 60); do tmux capture-pane -p -t work | grep -q 'load average:' && break; sleep 1; done}

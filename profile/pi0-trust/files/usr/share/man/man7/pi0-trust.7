@@ -48,6 +48,12 @@ localectl set-keymap dvorak
 .Pp
 .Ic localectl list-keymaps
 lists the layouts, and Tab completes their names.
+.Ss The serial console
+The layout of the keyboard and the size of the letters are those of the computer
+at its other end.
+After you resize the window of its terminal program,
+.Ic resize
+tells the shell the new size.
 .Ss Finding a USB device
 To plug in several devices, such as a keyboard, a YubiKey and a stick, connect
 a hub,
@@ -278,7 +284,8 @@ reaches, and the passphrase still opens it: the longer the passphrase, the
 safer the stick.
 .Ss Several shells on the console
 .Ic tmux
-gives each shell a window or a pane of its own.
+gives each shell a window or a pane of its own, and keeps what each has shown,
+which the display's console does not.
 These start a session, come back to it, and end every session of the account:
 .Bd -literal -offset indent
 tmux new-session -s work
@@ -290,6 +297,9 @@ In a session, Ctrl-b c makes a window, and Ctrl-b n goes to the next one.
 Ctrl-b % and Ctrl-b \(dq split a window into panes, and Ctrl-b o goes to the
 next pane.
 Ctrl-b d detaches from the session.
+Ctrl-b [ scrolls back with the arrows and Page Up, until q.
+On the serial console, the mouse's wheel scrolls too, and selecting text with
+the terminal's own mouse takes Shift.
 A session outlives a logout, with what its panes showed
 .Pq see Sx Powering off .
 .Ss Powering off
@@ -317,6 +327,7 @@ showed.
 .Xr mg 1 ,
 .Xr nano 1 ,
 .Xr rsync 1 ,
+.Xr setterm 1 ,
 .Xr systemctl 1 ,
 .Xr systemd-cryptenroll 1 ,
 .Xr tar 1 ,

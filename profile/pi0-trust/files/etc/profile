@@ -10,20 +10,42 @@ case :$PATH: in *:/usr/sbin:*) ;; *) PATH=$PATH:/usr/sbin ;; esac
 export LANG=C.UTF-8
 
 # bash's history is longer than its default, and leaves out a line that repeats the one before it or
-# starts with a space.
+# starts with a space. Its prompt is in colors, root's name in red, and tells the status of a command
+# that failed.
 if [ -n "${BASH_VERSION:-}" ]; then
     HISTSIZE=1000
     HISTCONTROL=ignoreboth
+
+    if [ "$EUID" = 0 ]; then user_color=31; else user_color=32; fi
+    PROMPT_COMMAND='failed=${?#0}'
+    PS1='\[\e[1;'$user_color'm\]\u@\h\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\]'
+    PS1=$PS1'${failed:+ \[\e[31m\]$failed\[\e[0m\]}\$ '
+    unset user_color
+fi
+
+# Ctrl-S searches the history forward, rather than stopping what the terminal shows until Ctrl-Q.
+if [ -t 0 ]; then
+    stty -ixon
 fi
 
 # The editor that other programs start, less with v among them.
 export EDITOR=nano
+
+# less searches without regard to case unless the pattern has a capital, and colors what a manual
+# page has in bold and underlined.
+export LESS='-iR --use-color -Dd+c -Du+g'
 
 # ls colors its listings with the colors of the terminal's own palette, which vivid's ansi theme
 # names, so that they suit the console, whatever the terminal at the other end of it.
 LS_COLORS=$(vivid generate ansi)
 export LS_COLORS
 alias ls='ls --color=auto'
+alias grep='grep --color=auto'
+alias diff='diff --color=auto'
+
+# Tells the shell the size of the serial console's terminal, which systemd asks it for as the login
+# starts: after the window is resized, or where the terminal was opened later.
+alias resize='setterm --resize'
 
 # bash-completion, with which Tab completes what commands take. Its script loads it in interactive
 # bash, and does nothing in dash.

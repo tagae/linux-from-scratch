@@ -17,8 +17,13 @@ proc expect_completion {typed completed} {
 login user
 # A second Tab lists what there is to choose from.
 send -- "man mkfs.\t\t"
+# The list is in colors, which may stand anywhere between the letters of its names.
+set list ""
+foreach name {btrfs exfat ext2 ext3 ext4 fat} {
+    append list "mkfs\\.(\x1b\\\[\[0-9;\]*\[mK\])*$name\[^\n\]*?\\s+(\x1b\\\[\[0-9;\]*\[mK\])*"
+}
 expect {
-    -re {mkfs\.btrfs\s+mkfs\.exfat\s+mkfs\.ext2\s+mkfs\.ext3\s+mkfs\.ext4\s+mkfs\.fat\s*\n} { }
+    -re $list { }
     timeout { fail "Tab did not list the pages that start with mkfs." }
     eof     { fail "QEMU exited at the Tab after man mkfs." }
 }

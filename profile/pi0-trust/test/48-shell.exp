@@ -1,0 +1,48 @@
+# The shell of the console: the clock before the login prompt, the status of a failed command in the
+# prompt, Up going through the lines that start with what is typed, Tab whatever the case, resize
+# taking the size that the terminal tells, and the colors of manual pages.
+
+# Sends the line and waits for the console to show what matches the regular expression.
+proc types {keys pattern what} {
+    send -- $keys
+    expect {
+        -re $pattern { }
+        timeout { fail "$what: the console showed no match for '$pattern'" }
+        eof     { fail "QEMU exited at $what" }
+    }
+}
+
+login user
+set before_login [logout]
+expect_match $before_login {The clock says \w{3} \w{3} +\d+ +\d{4}, \d\d:\d\d:\d\d\.} "the clock before the login"
+
+login user
+types "false\r" {\x1b\[31m1\x1b\[0m\$ $} "the status of a failed command in the prompt"
+# The directory is in blue, and nothing is between it and the $.
+types "true\r" {\x1b\[1;34m[^\x1b]*\x1b\[0m\$ $} "the prompt after a command that succeeded"
+
+types "echo alpha-one\r" {[\r\n]alpha-one.*\$ $} "the first line of the history"
+types "echo beta-two\r" {[\r\n]beta-two.*\$ $} "the second line of the history"
+# Up, with "echo al" typed, brings back the line that starts so, not the one before it.
+send -- "echo al\x1b\[A"
+types "\r" {[\r\n]alpha-one.*\$ $} "Up with the start of a line"
+
+# Tab completes the name of a file typed in the other case: ls then finds it.
+types "ls /usr/share/man/man7/PI0-TR\t\r" {[\r\n](\x1b\[[0-9;]*m)*/usr/share/man/man7/pi0-trust\.7[^\r\n]*[\r\n].*\$ $} "Tab whatever the case"
+
+# resize asks the terminal where its last line and column are, which the answer tells.
+run_ok {stty rows 24 cols 80}
+types "resize\r" {\x1b\[6n} "the question of resize"
+types "\x1b\[42;123R" {\$ $} "the prompt after resize"
+expect_equal [run_ok {stty size}] "42 123" "the size of the terminal after resize"
+run_ok {stty rows 24 cols 80}
+
+run_ok {stty -a | grep -q -- '-ixon'}
+
+run_ok {tmux new-session -d -s pager -x 80 -y 24 'bash -lc "man ls"'}
+wait_for {tmux capture-pane -p -t pager | grep -q 'list directory contents'}
+# Cyan, which less gives the bold text of the page.
+run_ok {tmux capture-pane -e -p -t pager | grep -q "$(printf '\033\[[0-9;]*36')"}
+run_ok {tmux send-keys -t pager q}
+wait_for {! tmux has-session -t pager 2> /dev/null}
+logout

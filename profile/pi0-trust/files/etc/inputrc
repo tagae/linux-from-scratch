@@ -1,0 +1,26 @@
+# How readline edits a line, in bash and in what else uses it. An account's ~/.inputrc takes the
+# place of this file.
+
+# Tab completes the names of files, commands and variables whatever the case of what is typed, takes
+# - and _ for each other, and lists the choices at once, in the colors of ls, with what is typed set
+# apart. What bash-completion matches itself, such as the names of manual pages, keeps its case.
+set completion-ignore-case on
+set completion-map-case on
+set show-all-if-ambiguous on
+set colored-stats on
+set colored-completion-prefix on
+set mark-symlinked-directories on
+
+# No bell, which the computer at the other end of the serial console would ring.
+set bell-style none
+
+# Up and Down go through the lines of the history that start with what is typed, whichever of its two
+# sequences the terminal sends for them.
+"\e[A": history-search-backward
+"\e[B": history-search-forward
+"\eOA": history-search-backward
+"\eOB": history-search-forward
+
+# Ctrl-Left and Ctrl-Right go by words.
+"\e[1;5D": backward-word
+"\e[1;5C": forward-word

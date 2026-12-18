@@ -48,6 +48,7 @@ prepare() {
                 ${wipefs:+--enable-wipefs=$wipefs} \
                 ${blockdev:+enable_blockdev=$blockdev} \
                 ${more:+--enable-more=$more} \
+                ${setterm:+--enable-setterm=$setterm} \
                 ${python:+--with-python=$python} \
                 ${systemd:+--with-systemd=$systemd} \
                 ${udev:+--with-udev=$udev} \

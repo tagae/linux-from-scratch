@@ -1,3 +1,4 @@
 An air-gapped system for private work: keys, certificates and USB storage.
-`localectl set-keymap` sets the keyboard's layout.
+Set the clock before you make keys or sign, with `timedatectl set-time`.
+`tmux` splits the console and scrolls back, and `localectl set-keymap` sets the keyboard's layout.
 Use `man pi0-trust` to know more.
