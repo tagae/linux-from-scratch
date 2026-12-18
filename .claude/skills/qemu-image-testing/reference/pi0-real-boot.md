@@ -2,10 +2,7 @@ What a real Pi Zero boot looks like (Pi Zero Rev 1.3, kernel 6.18.34-pi0, 32 GB 
 =====================================================================================================
 
 Measured on hardware on 2026-10-12, then updated for the later image changes. Use it to judge a QEMU
-run and the user's first real boot. The serial-console driver script and its rules (`pi_console.py`,
-a direct-termios driver with paced input: expect+tio dropped the stream) are in git history:
-`git log -p --diff-filter=D -- .claude/skills/pi-serial-console` shows them as deleted. Never
-`poweroff` a real Pi (no remote power-on): `reboot` is safe.
+run and the user's first real boot. The `pi-serial-console` skill drives a real Pi.
 
 The serial console shows kernel messages of errors and worse only
 (`CONFIG_CONSOLE_LOGLEVEL_DEFAULT=4`); the timings below are the kernel's own, from `dmesg`, which
@@ -66,4 +63,4 @@ sha256sum t.bin > t.sum; sync; echo 3 > /proc/sys/vm/drop_caches; sha256sum -c t
 rm -f t.bin t.sum
 ```
 
-On hardware, then `reboot --log` and check that the machine ID is unchanged and the boot ID differs.
+On hardware, then reboot, and check that the machine ID is unchanged and the boot ID differs.

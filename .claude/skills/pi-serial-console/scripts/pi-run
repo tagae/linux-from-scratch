@@ -1,0 +1,138 @@
+#!/usr/bin/env expect
+
+# Logs in on the serial console of a real Pi, runs each argument as a line of its shell, prints what
+# each wrote and its exit status if that is not 0, and logs out. With the procedures of
+# check/console.tcl, over tio.
+#
+# Usage: .claude/skills/pi-serial-console/scripts/pi-run root|user LINE...
+#
+# LFS_USER (who runs it), LFS_PASSWORD and LFS_ROOT_PASSWORD are as the image was built with.
+# SERIAL_PORT names the port, needed unless there is exactly one USB serial adapter. TIMEOUT: the
+# seconds that a line may take (420). With PASSPHRASE, each prompt for a passphrase is answered
+# with it, and each [y/n] question with y: for throwaway keys only.
+#
+# Exits 0 if every line did, and 1 if one did not or the console did not behave.
+
+log_user 0
+source [file join [file dirname [file normalize [info script]]] .. .. .. .. check console.tcl]
+match_max -d 500000
+set env(LFS_USER) [env_or LFS_USER [exec id -un]]
+
+# A failure in a session of its own interrupts what the line left running, and logs out.
+set session 0
+rename fail fail_console
+proc fail {message} {
+    global session
+    if {$session} {
+        catch {
+            send -- "\003"
+            after 1000
+            send -- "exit\r"
+        }
+    }
+    fail_console $message
+}
+
+# As run, but answers what the line asks. The prompts are matched only once the shell runs the line,
+# so that its echo does not count as one.
+proc run_answering {line passphrase} {
+    global commands
+    incr commands
+    set id A$commands
+    set answers 0
+    set output ""
+    send -- "echo BEGIN''_$id; $line; echo END''_$id=\$?\r"
+    expect {
+        -re "BEGIN_$id\[\r\n\]+" {}
+        timeout { fail "the shell did not start the line: $line" }
+    }
+    expect {
+        -re {(Passphrase|Repeat|[Pp]ass ?phrase[^\r\n]*): ?} {
+            append output $expect_out(buffer)
+            if {[incr answers] > 6} { fail "asked too often: $line" }
+            # cryptsetup turns the echo off after its prompt, which discards what has arrived.
+            after 1000
+            send -- "$passphrase\r"
+            exp_continue
+        }
+        -re {\[y/n\]:? ?} {
+            append output $expect_out(buffer)
+            if {[incr answers] > 6} { fail "asked too often: $line" }
+            send -- "y\r"
+            exp_continue
+        }
+        -re "END_$id=(\[0-9\]+)" {
+            append output $expect_out(buffer)
+            set status $expect_out(1,string)
+        }
+        timeout { fail "the line did not finish: $line" }
+        eof     { fail "the console closed during: $line" }
+    }
+    regsub "END_$id=.*" $output "" output
+    return [list [string trim [clean $output]] $status]
+}
+
+if {[llength $argv] < 2 || [lindex $argv 0] ni {root user}} {
+    puts "usage: pi-run root|user LINE..."
+    exit 1
+}
+set lines [lassign $argv who]
+
+set port [env_or SERIAL_PORT ""]
+if {$port eq ""} {
+    set ports [glob -nocomplain /dev/cu.usbserial* /dev/ttyUSB*]
+    if {[llength $ports] != 1} { fail "SERIAL_PORT is needed, with these ports: $ports" }
+    set port [lindex $ports 0]
+}
+# Two readers of a port split its bytes between them.
+if {![catch {exec lsof -t $port} holders]} { fail "$port is held by process $holders" }
+
+# What the console showed, for a failure to show the end of; it goes with the script.
+set console [file join [env_or TMPDIR /tmp] pi-run-[pid].log]
+exit -onexit [list file delete $console]
+
+# tio connects, and the Pi answers, at once or not at all.
+set timeout 5
+spawn -noecho tio -b 115200 $port
+expect {
+    -re {Connected[^\n]*\n} {}
+    timeout { fail "tio did not connect to $port" }
+    eof     { fail "tio exited" }
+}
+log_file -a $console
+
+# A login prompt is the only place where nobody's session receives what is typed. Ctrl-U first
+# discards a line that somebody left typed, which Enter would otherwise run.
+send -- "\025\r"
+expect {
+    "login:" {}
+    timeout { fail "no login prompt: the Pi is off, or somebody is logged in on the console" }
+}
+
+set timeout 30
+login $who
+set session 1
+# Nothing of this goes into the account's history, and no pager waits for a key.
+run_ok {unset HISTFILE; export SYSTEMD_PAGER=cat PAGER=cat}
+
+set timeout [env_or TIMEOUT 420]
+set failed 0
+foreach line $lines {
+    if {[info exists env(PASSPHRASE)]} {
+        lassign [run_answering $line $env(PASSPHRASE)] output status
+    } else {
+        lassign [run $line] output status
+    }
+    puts "\$ $line"
+    if {$output ne ""} { puts $output }
+    if {$status != 0} {
+        puts "\[exit $status\]"
+        set failed 1
+    }
+}
+
+set session 0
+logout
+send -- "\x14q"
+expect eof
+exit $failed
