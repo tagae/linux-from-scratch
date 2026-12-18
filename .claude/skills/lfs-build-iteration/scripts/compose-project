@@ -1,0 +1,6 @@
+#!/bin/sh
+# Prints the name of this checkout's Compose project, after which its volumes and images are named:
+# the checkout's directory, unless COMPOSE_PROJECT_NAME says otherwise.
+set -eu
+cd "$(dirname "$0")/../../../.."
+docker compose config | yq -er .name

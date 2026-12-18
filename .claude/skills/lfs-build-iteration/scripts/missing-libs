@@ -12,7 +12,8 @@
 # linker, ld-musl-<arch>.so.1, is that library itself.
 set -eu
 key=${1:?Usage: missing-libs KEY}
-docker run --rm -i -v linux-from-scratch_work:/i:ro linux-from-scratch-dev sh -s -- "/i/$key/system" <<'SCRIPT'
+project=$("$(dirname "$0")/compose-project")
+docker run --rm -i -v "${project}_work:/i:ro" "$project-dev" sh -s -- "/i/$key/system" <<'SCRIPT'
 root=$1
 [ -d "$root" ] || { echo "no system tree $root" >&2; exit 1; }
 find "$root" -type f -o -type l | sed 's#.*/##' | sort -u > /tmp/provided

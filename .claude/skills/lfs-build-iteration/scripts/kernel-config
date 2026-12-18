@@ -12,7 +12,8 @@
 set -eu
 key=${1:?Usage: kernel-config KEY OPTION...}
 shift
-docker run --rm -i -v linux-from-scratch_work:/w:ro linux-from-scratch-dev sh -s -- "$key" "$@" <<'SCRIPT'
+project=$("$(dirname "$0")/compose-project")
+docker run --rm -i -v "${project}_work:/w:ro" "$project-dev" sh -s -- "$key" "$@" <<'SCRIPT'
 key=$1; shift
 cfg=$(find "/w/$key" -maxdepth 5 -path '*build/linux/.config' | head -1)
 [ -n "$cfg" ] || { echo "no resolved .config for $key" >&2; exit 1; }

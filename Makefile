@@ -178,12 +178,15 @@ docker-dev: .env
 docker-invalidate:
 	bin/invalidate --docker
 
-# Besides the directories, these remove the volumes that Docker Compose keeps in their place.
+# Besides the directories, these remove the volumes that Docker Compose keeps in their place, which
+# it names after its project: the checkout's directory, unless COMPOSE_PROJECT_NAME says otherwise.
+compose_project = $$(docker compose config | yq -er .name)
+
 docker-clean:
-	docker volume rm -f linux-from-scratch_work
+	project=$(compose_project) && docker volume rm -f "$${project}_work"
 
 docker-distclean: docker-clean
-	docker volume rm -f linux-from-scratch_tools
+	project=$(compose_project) && docker volume rm -f "$${project}_tools"
 
 docker-pristine: docker-distclean
 	docker compose down -v --remove-orphans

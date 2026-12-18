@@ -23,6 +23,7 @@ stubs=${4:-}
 vars=${TRACE_VARS:-package_variant package_install_dir CC CXX PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR PKG_CONFIG_SYSTEM_INCLUDE_PATH PKG_CONFIG_SYSTEM_LIBRARY_PATH LDFLAGS GCONV_PATH prefix nls host}
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/env-trace.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
+project=$("$(dirname "$0")/compose-project")
 
 script() { # script FILE
     cat <<STUBS
@@ -52,7 +53,7 @@ for shell in bash dash; do
         f=$old; [ $v = new ] && f=$new
         script "$f" > "$tmp/$v.script"
         if [ $shell = bash ]; then bash "$tmp/$v.script" > "$tmp/$v.$shell" 2>&1 || true
-        else docker run --rm -i linux-from-scratch-dev dash -s < "$tmp/$v.script" > "$tmp/$v.$shell" 2>&1 || true; fi
+        else docker run --rm -i "$project-dev" dash -s < "$tmp/$v.script" > "$tmp/$v.$shell" 2>&1 || true; fi
     done
     n=$(wc -l < "$tmp/new.$shell" | tr -d ' ')
     if [ "$n" -eq 0 ]; then echo "$shell: the driver printed nothing (stubs missing?)"; status=1

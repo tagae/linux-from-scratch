@@ -104,6 +104,7 @@ A Linux host needs:
 
 Through Docker (`make docker-test`), containers build the tools and the images: the host, Linux or
 not, needs Docker Compose instead of the first two, and the others to boot, test, sign and version.
+`make docker-clean` and `make docker-distclean` need [yq] too.
 
 
 ### Building
@@ -248,3 +249,4 @@ licence. The images hold software under the licences that their bills of materia
 [OSV-Scanner]: https://github.com/google/osv-scanner
 [SPDX]: https://spdx.github.io/spdx-spec/v2.3/
 [spdx-tools]: https://pypi.org/project/spdx-tools/
+[yq]: https://github.com/mikefarah/yq
