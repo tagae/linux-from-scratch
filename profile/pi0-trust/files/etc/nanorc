@@ -1,0 +1,6 @@
+# Colors for the syntax of the files that nano knows.
+include "/usr/share/nano/*.nanorc"
+
+set autoindent
+# The line and column of the cursor are always on the screen.
+set constantshow

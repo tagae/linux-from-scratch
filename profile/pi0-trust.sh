@@ -223,6 +223,13 @@ lfs_sysroot_install cryptsetup#dev
 # program of the system.
 lfs_system_install opendoas
 
+#===[ Editors ]===
+
+# nano, which shows its keys on the screen (etc/nanorc), and mg, which has those of Emacs. Both
+# link ncurses.
+lfs_system_install nano
+lfs_system_install mg
+
 #===[ systemd ]===
 
 # systemd, with the strict minimum it needs to boot the system and log root in on the console: it

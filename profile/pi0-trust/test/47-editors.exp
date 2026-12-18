@@ -1,0 +1,29 @@
+# The editors, nano and mg, each write a file from a session of tmux, whose pane shows what they draw:
+# nano its keys and the colors of a script's syntax, without a complaint about its settings.
+
+# Runs the editor on the file in a session of tmux, waits for the screen to match, types the text and
+# the keys that save and leave, and fails unless the file then holds the text.
+proc edits {editor file shown keys} {
+    run_ok [format {tmux new-session -d -s edit -x 80 -y 24 '%s %s'} $editor $file]
+    wait_for [format {tmux capture-pane -p -t edit | grep -q -- '%s'} $shown]
+    run_ok "tmux send-keys -t edit 'written with $editor' $keys"
+    wait_for {! tmux has-session -t edit 2> /dev/null}
+    expect_equal [run_ok "cat $file"] "written with $editor" "what $editor wrote"
+}
+
+login user
+edits nano /tmp/nano.txt {Write Out} {C-o Enter C-x}
+# mg asks about a file whose last line does not end.
+edits mg /tmp/mg.txt {mg.txt} {Enter C-x C-s C-x C-c}
+
+run_ok {printf '#!/bin/sh\necho word\n' > /tmp/script.sh}
+run_ok {tmux new-session -d -s edit -x 80 -y 24 'nano /tmp/script.sh'}
+wait_for {tmux capture-pane -p -t edit | grep -q 'Write Out'}
+# A color of the foreground, before the command of the second line.
+run_ok {tmux capture-pane -e -p -t edit | grep 'word' | grep -q "$(printf '\033\[3')"}
+run_ok {! tmux capture-pane -p -t edit | grep -qi 'mistake'}
+run_ok {tmux send-keys -t edit C-x}
+wait_for {! tmux has-session -t edit 2> /dev/null}
+expect_equal [run_ok {echo "$EDITOR"}] nano "the editor that programs start"
+run_ok {rm /tmp/nano.txt /tmp/mg.txt /tmp/script.sh}
+logout
