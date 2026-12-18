@@ -13,6 +13,9 @@ device_tree=${dev_tree_blob##*/}
 enable_uart=1
 EOF
 
+    # Where the caller asks for it, the console is on a display too.
+    : ${display_console:=no}
+
     # The root file system is the subvolume that images boot (see lib/image.sh), which the kernel
     # mounts read-only when the caller asks for it: the systems have no fstab, so the root stays as
     # the kernel mounts it.
@@ -23,13 +26,21 @@ EOF
         no) root_mode=rw ;;
     esac
 
-    # Where the caller asks for it, the kernel's messages reach the display (tty0) as well as the
-    # serial line, which stays /dev/console, as the last console= of the command line.
-    : ${display_console:=no}
+    # The kernel's messages reach the display (tty0) as well as the serial line, which stays
+    # /dev/console, as the last console= of the command line. The firmware sets up the framebuffer as
+    # though a display were connected at power-on, so that one can be plugged in later, and leaves no
+    # black border around it.
     local display_args
     case $display_console in
-        yes) display_args='console=tty0 ' ;;
+        yes)
+            display_args='console=tty0 '
+            printf '%s\n' hdmi_force_hotplug=1 disable_overscan=1 >> config.txt
+            ;;
         no) display_args= ;;
     esac
-    echo "$display_args$(root_cmdline $root_mode)" > cmdline.txt
+
+    # More parameters of the caller's for the kernel come last, where a line that is too long for the
+    # kernel loses them first.
+    : ${kernel_args:=}
+    echo "$display_args$(root_cmdline $root_mode)${kernel_args:+ $kernel_args}" > cmdline.txt
 }

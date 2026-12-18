@@ -1,7 +1,8 @@
-# The console on the display: a login on tty1, the kernel's messages there as well as on the serial
-# line, the driver of the firmware's framebuffer, and a USB keyboard, plugged into the running
-# machine, which the virtual terminals take their input from. QEMU's firmware sets up no
-# framebuffer, and its USB controller carries no key presses.
+# The console on the display: a login on tty1 and, when the terminal is switched to, on tty2, the
+# kernel's messages there as well as on the serial line, the settings of the firmware and the colors
+# of the terminals, the driver of the firmware's framebuffer, the fonts, and a USB keyboard, plugged
+# into the running machine, which the virtual terminals take their input from. QEMU's firmware sets
+# up no framebuffer, and its USB controller carries no key presses.
 
 login root
 expect_equal [run_ok {systemctl is-active getty@tty1.service}] active "the login on tty1"
@@ -12,7 +13,25 @@ run_ok {modprobe simplefb}
 # The display's font is loaded by the unit that udev's rule runs, which has nothing to load it into
 # here.
 expect_equal [run_ok {systemctl show --value --property=Result systemd-vconsole-setup.service}] success "the setup of the console"
-run_ok {test -x /usr/bin/setfont && test -r /usr/share/consolefonts/spleen-8x16.psfu}
+run_ok {test -x /usr/bin/setfont}
+foreach size {8x16 12x24 16x32} {
+    run_ok "test -r /usr/share/consolefonts/spleen-$size.psfu"
+}
+expect_equal [run_ok {cat /sys/module/vt/parameters/default_blu}] 0,0,6,0,164,123,154,207,83,41,52,79,207,168,226,236 "the blue of the colors"
+# The boot partition, which is otherwise not mounted.
+run_ok {mount --mkdir -o ro /dev/mmcblk0p1 /tmp/boot}
+expect_equal [run_ok {grep -cx -e hdmi_force_hotplug=1 -e disable_overscan=1 /tmp/boot/config.txt}] 2 "the display's settings of the firmware"
+run_ok {umount /tmp/boot}
+
+# VT_ACTIVATE, as Alt-F2 does, for which logind starts a login.
+proc switch_to {terminal} {
+    run_ok "python3 -c 'import fcntl; fcntl.ioctl(open(\"/dev/tty0\"), 0x5606, $terminal)'"
+    wait_for "grep -qx tty$terminal /sys/class/tty/tty0/active"
+}
+switch_to 2
+wait_for {systemctl is-active -q getty@tty2.service}
+wait_for {grep -q 'login:' /dev/vcs2}
+switch_to 1
 
 expect_equal [regexp {Error} [monitor "device_add usb-kbd,id=keyboard"]] 0 "plugging the keyboard in"
 # The handler kbd of a keyboard is the virtual terminals'.

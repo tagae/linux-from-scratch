@@ -109,12 +109,13 @@ lfs_sysroot_install libseccomp#dev
 #===[ Kernel and boot ]===
 
 # The kernel, with the serial console, a console on an HDMI display with a USB keyboard, btrfs (the
-# root file system's, and that of sticks and drives), exFAT, ext4 and FAT file systems (sticks and drives), encrypted block devices (LUKS), its
-# self-protection, loadable modules, overlay file systems (memory over the read-only root), the
-# options that systemd relies on, USB devices (YubiKeys, USB sticks, drives and card readers, also
-# from user space through /dev/bus/usb), HID devices on USB as /dev/hidraw*, and the zeroing of
-# memory as it is freed, which keeps secrets from outliving the programs that held them. The
-# firmware's bootloader and configuration start it from the FAT partition of the Pi layout.
+# root file system's, and that of sticks and drives), exFAT, ext4 and FAT file systems (sticks and
+# drives), encrypted block devices (LUKS), its self-protection, loadable modules, overlay file
+# systems (memory over the read-only root), the options that systemd relies on, USB devices
+# (YubiKeys, USB sticks, drives and card readers, also from user space through /dev/bus/usb), HID
+# devices on USB as /dev/hidraw*, and the zeroing of memory as it is freed, which keeps secrets from
+# outliving the programs that held them. The firmware's bootloader and configuration start it from
+# the FAT partition of the Pi layout.
 (
     capabilities="btrfs console display-console dm-crypt exfat ext4 fat hardening hidraw modules overlay serial-console systemd usb usb-storage zero-on-free"
     lfs_system_install linux
@@ -128,6 +129,11 @@ lfs_system_install firmware
 (
     read_only_root=yes
     display_console=yes
+    # The colors of the virtual terminals, those of the Tango palette, on black: the kernel's own
+    # dark blue is hard to read there.
+    kernel_args="vt.default_red=0,204,78,196,52,117,6,211,85,239,138,252,114,173,52,238\
+ vt.default_grn=0,0,154,160,101,80,152,215,87,41,226,233,159,127,226,238\
+ vt.default_blu=0,0,6,0,164,123,154,207,83,41,52,79,207,168,226,236"
     lfs_system_install boot
 )
 
@@ -135,7 +141,8 @@ lfs_system_install firmware
 
 # setfont and loadkeys, with which systemd loads the font and the keymap of the virtual terminals
 # that etc/vconsole.conf of the profile names, and the keymaps that localectl chooses from. The font
-# is Spleen, which has the rounded corners and half lines of the issue.
+# is Spleen, which has the rounded corners and half lines of the issue, in the sizes that the
+# account can set on its terminal with setfont.
 lfs_system_install kbd
 lfs_system_install spleen
 
@@ -256,6 +263,10 @@ lfs_system_install mg
     lfs_system_install systemd
 )
 lfs_sysroot_install systemd#dev
+# logind starts a login on a virtual terminal that is switched to (Alt-F2...) as the unit autovt@,
+# the alias that `systemctl enable getty@.service` makes.
+mkdir -pv $system_dir/etc/systemd/system
+ln -sv /usr/lib/systemd/system/getty@.service $system_dir/etc/systemd/system/autovt@.service
 
 # D-Bus, which systemctl, timedatectl, busctl and systemd-run reach systemd through (systemctl, for
 # any user but root), started by its socket. polkit (below) says what an account other than root

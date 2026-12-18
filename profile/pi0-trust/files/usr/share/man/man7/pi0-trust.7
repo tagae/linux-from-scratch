@@ -48,6 +48,14 @@ localectl set-keymap dvorak
 .Pp
 .Ic localectl list-keymaps
 lists the layouts, and Tab completes their names.
+.Pp
+.Ic setfont spleen-16x32
+makes the letters of the terminal that runs it larger;
+.Cm spleen-12x24
+is in between, and
+.Cm spleen-8x16
+is what it starts with.
+Alt-F2 to Alt-F6 give further logins, and Alt-F1 goes back to the first.
 .Ss The serial console
 The layout of the keyboard and the size of the letters are those of the computer
 at its other end.
@@ -365,6 +373,7 @@ showed.
 .Xr mount 8 ,
 .Xr poweroff 8 ,
 .Xr resize2fs 8 ,
+.Xr setfont 8 ,
 .Xr sfdisk 8 ,
 .Xr tune2fs 8 ,
 .Xr wipefs 8
