@@ -45,10 +45,11 @@ proc fail {message} {
     exit 1
 }
 
-# Waits for the login prompt, and returns the console up to there (the issue is the end of it).
+# Waits for the login prompt, and returns the console up to there (the issue is the end of it). The
+# match takes the whole prompt, its space too, which leaves nothing unread.
 proc wait_for_login_prompt {what} {
     expect {
-        "login:" { return [clean $expect_out(buffer)] }
+        "login: " { return [clean $expect_out(buffer)] }
         timeout  { fail "timed out waiting for the login prompt $what" }
         eof      { fail "QEMU exited before the login prompt $what" }
     }

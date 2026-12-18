@@ -88,7 +88,9 @@ proc stick {} {
 # Fails if the console prints anything within the seconds. The system is idle at the login prompt, and
 # a message there would land in the middle of what a person types.
 proc expect_silence {seconds what} {
-    expect -timeout $seconds {
+    # The proc's own timeout, as expect takes a braced list after -timeout for a single pattern.
+    set timeout $seconds
+    expect {
         -re {.+}  { fail "the console printed $what: [string trim [clean $expect_out(buffer)]]" }
         timeout   { }
         eof       { fail "QEMU exited while the console was idle $what" }
