@@ -30,6 +30,14 @@ across calls, `EXPECT_SCRIPT=` runs your own script (see Prompts), `VERBOSE=1`, 
 `image/KEY.qemu.qcow2`; delete both after): to see what a platform runs, or to hand the user a
 command that needs root.
 
+The console on a display
+------------------------
+
+`$Q/screenshot-display KEY OUTDIR [LINE...]` (pi0 images with a display console) types each line on
+`tty1` as the regular account and saves a screenshot after each, to read back: fonts, colors, what
+an editor or a pager draws. No key presses can be emulated, so a keymap is checked by reading the
+kernel's keys (`KDGKBENT`, as test 46 of pi0-trust does).
+
 The project's tests
 -------------------
 
@@ -174,8 +182,8 @@ Traps
 What QEMU cannot tell
 ---------------------
 
-The real firmware's answer to the USB power-domain request and the framebuffer it sets up, a USB
-keyboard's key presses (pi0's dwc2 model refuses the transfers or hangs), OTG adapter and ID-pin
-host mode, current draw, SD speed, whether DMA and the caches agree, real timing (TCG is not an
-ARM1176; an accelerated guest is not a slow board), and every PIN or touch path. Say which of these
-a result leaves open.
+The real firmware's answer to the USB power-domain request and the framebuffer it sets up (mode,
+overscan, a display plugged in late), a USB keyboard's key presses (pi0's dwc2 model refuses the
+transfers or hangs), OTG adapter and ID-pin host mode, current draw, SD speed, whether DMA and the
+caches agree, real timing (TCG is not an ARM1176; an accelerated guest is not a slow board), and
+every PIN or touch path. Say which of these a result leaves open.

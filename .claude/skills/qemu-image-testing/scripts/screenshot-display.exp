@@ -1,0 +1,51 @@
+#!/usr/bin/expect -f
+# The part of screenshot-display that drives QEMU: screenshot-display.exp OUTDIR [LINE...].
+#
+# QEMU's pi0 USB controller carries no key presses: root, on the serial console, puts the characters
+# into the input of tty1 instead (TIOCSTI), and QEMU's monitor takes the screenshots.
+source [file join [file dirname [file normalize [info script]]] .. .. .. .. check console.tcl]
+
+set timeout [env_or TIMEOUT 400]
+set env(LFS_USER) [env_or LFS_USER [exec id -un]]
+set out [lindex $argv 0]
+set pause [expr {[env_or WAIT 8] * 1000}]
+log_user 0
+
+proc monitor {command} {
+    send -- "\001c"
+    expect "(qemu) "
+    send -- "$command\r"
+    expect "(qemu) "
+    send -- "\001c"
+}
+
+set shots 0
+proc screenshot {} {
+    global out shots pause
+    after $pause
+    monitor "screendump $out/[incr shots].ppm"
+}
+
+proc type_tty1 {line} {
+    binary scan [encoding convertto utf-8 "$line\r"] H* hex
+    run_ok "python3 -c 'import fcntl, sys, termios; tty = open(\"/dev/tty1\"); \[fcntl.ioctl(tty, termios.TIOCSTI, bytes(\[b\])) for b in bytes.fromhex(sys.argv\[1\])\]' $hex"
+}
+
+# Waits until tty1 shows what matches the pattern, a basic regular expression of grep.
+proc wait_for_screen {pattern} {
+    run_ok "for i in \$(seq 90); do grep -q '$pattern' /dev/vcs1 && break; sleep 1; done; grep -q '$pattern' /dev/vcs1"
+}
+
+boot_image $out/$env(LFS_PROFILE).img
+login root
+wait_for_screen {login:}
+screenshot
+type_tty1 $env(LFS_USER)
+wait_for_screen {localhost:}
+screenshot
+foreach line [lrange $argv 1 end] {
+    type_tty1 $line
+    screenshot
+}
+send -- "poweroff\r"
+expect eof

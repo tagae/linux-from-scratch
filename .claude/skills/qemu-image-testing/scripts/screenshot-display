@@ -1,0 +1,48 @@
+#!/bin/sh
+# Screenshots of the console on a display, for a Pi image that has one: boots it under QEMU with a
+# framebuffer that QEMU shows, a simple-framebuffer node in a copy of the device tree, logs in on
+# tty1 as the regular account, types each LINE there, and saves the screen after the login prompt,
+# after the login and after each line as OUTDIR/<number>.png (.ppm without Pillow). Needs fdtput
+# (dtc), expect and the built image.
+#
+# Usage: screenshot-display KEY OUTDIR [LINE...]
+#   screenshot-display pi0-trust "$TMPDIR/screens" 'clear; man ls' q 'setfont spleen-16x32'
+#
+# A LINE ends with Enter. WAIT is the seconds before each screenshot (8). LFS_USER and
+# LFS_ROOT_PASSWORD are as the image was built with; the account has to have no password.
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$here/../../../.." && pwd)
+key=${1:?Usage: screenshot-display KEY OUTDIR [LINE...]}
+mkdir -p "${2:?Usage: screenshot-display KEY OUTDIR [LINE...]}"
+out=$(cd "$2" && pwd)
+shift 2
+
+boot=$out/work/boot/$key
+mkdir -p "$boot"
+cp "$root/work/boot/$key/"* "$boot/"
+# The framebuffer of QEMU's raspi0: 640x480, 16 bits, at the start of the GPU's memory.
+for dtb in "$boot"/*.dtb; do
+    node=/framebuffer@1c100000
+    fdtput -c "$dtb" $node
+    fdtput -t s "$dtb" $node compatible simple-framebuffer
+    fdtput -t x "$dtb" $node reg 1c100000 96000
+    fdtput -t u "$dtb" $node width 640
+    fdtput -t u "$dtb" $node height 480
+    fdtput -t u "$dtb" $node stride 1280
+    fdtput -t s "$dtb" $node format r5g6b5
+done
+
+# A link gives the overlay that takes the writes a directory of its own, made anew.
+ln -sfn "$root/image/$key.img" "$out/$key.img"
+rm -f "$out/$key.qcow2"
+
+cd "$root"
+LFS_PROFILE=$key LFS_WORK_DIR=$out/work expect "$here/screenshot-display.exp" "$out" "$@"
+
+python3 -I -c 'import pathlib, sys
+from PIL import Image
+for ppm in pathlib.Path(sys.argv[1]).glob("*.ppm"):
+    Image.open(ppm).save(ppm.with_suffix(".png"))
+    ppm.unlink()' "$out" || echo "screenshot-display: no Pillow: the screenshots stay .ppm" >&2
+echo "screenshots in $out"
