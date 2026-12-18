@@ -104,6 +104,25 @@ proc expect_no_failed_steps {text what} {
     if {$failed ne ""} { fail "$what: [join $failed {; }]" }
 }
 
+# Gives QEMU's monitor a command, which Ctrl-A c switches the console to and back, and returns what
+# the monitor printed.
+proc monitor {command} {
+    send -- "\001c"
+    expect {
+        "(qemu) " { }
+        timeout { fail "QEMU's monitor did not come up" }
+        eof     { fail "QEMU exited when its monitor was asked for" }
+    }
+    send -- "$command\r"
+    expect {
+        "(qemu) " { set output [clean $expect_out(buffer)] }
+        timeout { fail "QEMU's monitor did not answer: $command" }
+        eof     { fail "QEMU exited on the monitor's command: $command" }
+    }
+    send -- "\001c"
+    return $output
+}
+
 # Boots the image up to the login prompt. The argument is more QEMU arguments (lfs qemu reads them
 # from LFS_QEMU_EXTRA), such as `-device usb-ccid`.
 proc boot {{qemu_extra ""}} {

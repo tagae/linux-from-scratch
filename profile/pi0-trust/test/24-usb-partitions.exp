@@ -2,25 +2,6 @@
 # udev make the devices of the partitions, which the account's group reaches. fdisk lists the table,
 # cfdisk runs on the console, and the SD card stays root's.
 
-# Gives QEMU's monitor a command, which Ctrl-A c switches the console to and back, and returns what
-# the monitor printed.
-proc monitor {command} {
-    send -- "\001c"
-    expect {
-        "(qemu) " { }
-        timeout { fail "QEMU's monitor did not come up" }
-        eof     { fail "QEMU exited when its monitor was asked for" }
-    }
-    send -- "$command\r"
-    expect {
-        "(qemu) " { set output [clean $expect_out(buffer)] }
-        timeout { fail "QEMU's monitor did not answer: $command" }
-        eof     { fail "QEMU exited on the monitor's command: $command" }
-    }
-    send -- "\001c"
-    return $output
-}
-
 # Plugs a blank drive of 512 MiB into the machine, which has a stick already: it is /dev/sdb.
 set drive [blank_disk drive 512]
 expect_match [monitor "drive_add 0 if=none,id=drive,file=$drive,format=raw"] {OK} "the drive for QEMU"

@@ -1,4 +1,4 @@
-.Dd December 15, 2026
+.Dd December 18, 2026
 .Dt PI0-TRUST 7
 .Os
 .Sh NAME
@@ -36,7 +36,8 @@ timedatectl refuses a time before the date of its systemd release; as root,
 .Ic date -s
 sets any.
 .Ss Finding a USB device
-To plug in several devices, such as a YubiKey and a stick, connect a hub,
+To plug in several devices, such as a keyboard, a YubiKey and a stick, connect
+a hub,
 through an OTG adapter, to the Pi's one USB data port, marked USB.
 USB sticks and drives are sda, sdb and so on, in the order the Pi finds them,
 and mmcblk0 is the SD card, which is root's.
@@ -289,8 +290,9 @@ Run
 as the regular account or as root, wait for the console to show
 .Ql reboot: Power down ,
 and unplug the Pi.
-Then discard the log and the scrollback of the terminal program on the computer
-at the other end of the console, which hold what the session showed.
+If you used the serial console, then discard the log and the scrollback of the
+terminal program on the computer at its other end, which hold what the session
+showed.
 .Sh SEE ALSO
 .Xr bzip2 1 ,
 .Xr date 1 ,

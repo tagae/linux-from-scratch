@@ -174,7 +174,8 @@ Traps
 What QEMU cannot tell
 ---------------------
 
-The real firmware's answer to the USB power-domain request, OTG adapter and ID-pin host mode,
-current draw, SD speed, whether DMA and the caches agree, real timing (TCG is not an ARM1176; an
-accelerated guest is not a slow board), and every PIN or touch path. Say which of these a result
-leaves open.
+The real firmware's answer to the USB power-domain request and the framebuffer it sets up, a USB
+keyboard's key presses (pi0's dwc2 model refuses the transfers or hangs), OTG adapter and ID-pin
+host mode, current draw, SD speed, whether DMA and the caches agree, real timing (TCG is not an
+ARM1176; an accelerated guest is not a slow board), and every PIN or touch path. Say which of these
+a result leaves open.

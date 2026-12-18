@@ -1,0 +1,22 @@
+# The console on the display: a login on tty1, the kernel's messages there as well as on the serial
+# line, the driver of the firmware's framebuffer, and a USB keyboard, plugged into the running
+# machine, which the virtual terminals take their input from. QEMU's firmware sets up no
+# framebuffer, and its USB controller carries no key presses.
+
+login root
+expect_equal [run_ok {systemctl is-active getty@tty1.service}] active "the login on tty1"
+expect_match [run_ok {cat /dev/vcs1}] {login:} "the login prompt on tty1"
+# The last of them is /dev/console.
+expect_equal [run_ok {cat /sys/class/tty/console/active}] "tty0 ttyAMA0" "the kernel's consoles"
+run_ok {modprobe simplefb}
+# The display's font is loaded by the unit that udev's rule runs, which has nothing to load it into
+# here.
+expect_equal [run_ok {systemctl show --value --property=Result systemd-vconsole-setup.service}] success "the setup of the console"
+run_ok {test -x /usr/bin/setfont && test -r /usr/share/consolefonts/spleen-8x16.psfu}
+
+expect_equal [regexp {Error} [monitor "device_add usb-kbd,id=keyboard"]] 0 "plugging the keyboard in"
+# The handler kbd of a keyboard is the virtual terminals'.
+wait_for {grep -A5 'USB Keyboard' /proc/bus/input/devices | grep -qw kbd}
+monitor "device_del keyboard"
+wait_for {! grep -q 'USB Keyboard' /proc/bus/input/devices}
+logout

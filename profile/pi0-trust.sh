@@ -1,7 +1,7 @@
 # A Raspberry Pi Zero as an air-gapped computer for private, sensitive work (profile/pi0-trust.md):
 # OpenPGP keys and YubiKeys, certificate authorities, and USB sticks and drives. There is no network
 # and no key server; the system keeps nothing across boots; and what goes in or out of it goes over
-# USB or the serial console.
+# USB, the serial console, or the console on an HDMI display with a USB keyboard.
 #
 # The key's smart card interface is reached through pcscd (pcsc-lite with the CCID driver), started
 # by systemd when a program connects to it, and its FIDO2 and OTP interfaces through hidraw.
@@ -107,15 +107,15 @@ lfs_sysroot_install libseccomp#dev
 
 #===[ Kernel and boot ]===
 
-# The kernel, with the serial console, btrfs (the root file system's, and that of sticks and drives),
-# exFAT, ext4 and FAT file systems (sticks and drives), encrypted block devices (LUKS), its
+# The kernel, with the serial console, a console on an HDMI display with a USB keyboard, btrfs (the
+# root file system's, and that of sticks and drives), exFAT, ext4 and FAT file systems (sticks and drives), encrypted block devices (LUKS), its
 # self-protection, loadable modules, overlay file systems (memory over the read-only root), the
 # options that systemd relies on, USB devices (YubiKeys, USB sticks, drives and card readers, also
 # from user space through /dev/bus/usb), HID devices on USB as /dev/hidraw*, and the zeroing of
 # memory as it is freed, which keeps secrets from outliving the programs that held them. The
 # firmware's bootloader and configuration start it from the FAT partition of the Pi layout.
 (
-    capabilities="btrfs console dm-crypt exfat ext4 fat hardening hidraw modules overlay serial-console systemd usb usb-storage zero-on-free"
+    capabilities="btrfs console display-console dm-crypt exfat ext4 fat hardening hidraw modules overlay serial-console systemd usb usb-storage zero-on-free"
     lfs_system_install linux
 )
 lfs_system_install firmware
@@ -126,8 +126,16 @@ lfs_system_install firmware
 # made.
 (
     read_only_root=yes
+    display_console=yes
     lfs_system_install boot
 )
+
+#===[ Console font ]===
+
+# setfont, with which systemd loads the font of the virtual terminals that etc/vconsole.conf of the
+# profile names: Spleen, which has the rounded corners and half lines of the issue.
+lfs_system_install kbd
+lfs_system_install spleen
 
 #===[ Libraries and tools ]===
 
@@ -231,6 +239,8 @@ lfs_system_install opendoas
     timedated=yes
     # logind, whose poweroff and reboot the regular account runs, as polkit lets it.
     logind=yes
+    # The setup of the display's font, with setfont (below).
+    vconsole=yes
     libcryptsetup=yes libfido2=yes openssl=yes
     lfs_system_install systemd
 )
@@ -324,7 +334,7 @@ lfs_system_install procps-ng
 
 #===[ Terminal multiplexer ]===
 
-# tmux, which runs several shells on the one serial console, and keeps them running while it is
+# tmux, which runs several shells on one console, and keeps them running while it is
 # detached from. It links ncurses, and libevent for its event loop.
 lfs_system_install libevent
 lfs_sysroot_install libevent#dev

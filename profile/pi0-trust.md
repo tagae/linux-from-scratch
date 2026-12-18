@@ -29,16 +29,17 @@ the networked computers that it exchanges files with. A certificate authority si
 computers ask it to: read each request before you sign it.
 
 * The system is on no network: its kernel has no TCP/IP, no network devices, no Wi-Fi and no
-  Bluetooth, and the Zero (unlike the Zero W) has no radio. What goes in or out goes over USB, or
-  over the serial console.
+  Bluetooth, and the Zero (unlike the Zero W) has no radio. What goes in or out goes over USB, the
+  serial console or HDMI.
 * It keeps nothing: the SD card is not written while the system runs, memory never swaps and is
   zeroed as it is freed, and powering off forgets what was done.
 * The steps that make keys draw on two random generators, the Pi's and the YubiKey's, either of
   which would make them unpredictable.
 
 It does not encrypt the SD card, nor check at boot that the card holds what was written to it
-([Checking the Card](#checking-the-card)). Its kernel reads what is plugged into it, and a device or
-a file system made to attack it can exploit a flaw in that code.
+([Checking the Card](#checking-the-card)). Its kernel reads what is plugged into it: a device or a
+file system made to attack it can exploit a flaw in that code, and a device that poses as a keyboard
+can type on the console.
 
 The USB stick for the keys holds secret keys encrypted with passphrases, which are hashed to slow
 down guessing: as many times as OpenPGP can encode for OpenPGP keys, and with scrypt (X.509) or
@@ -60,10 +61,14 @@ What You Need
 -------------
 
 * A Raspberry Pi Zero and an SD card.
-* A computer with a USB to TTL serial adapter, for the console, the only one that the system has.
-  That computer is inside the air gap: it sees all that is typed, passphrases and PINs included, and
-  all that the Pi prints, and it can type into a session. Trust it as much as the Pi: use one that
-  is on no network, or booted from a live system with its networking off.
+* A console, either of these:
+  * An HDMI display and a USB keyboard, which keep all that is typed and shown on the Pi. The Zero's
+    HDMI port is a mini one. Connect the display before powering on. The keyboard's layout is US.
+    The display shows the login prompt, but not the progress of the boot.
+  * A computer with a USB to TTL serial adapter. That computer is inside the air gap: it sees all
+    that is typed there, passphrases and PINs included, and all that the Pi prints there, and it can
+    type into a session. Trust it as much as the Pi: use one that is on no network, or booted from a
+    live system with its networking off.
 * To plug several USB devices into the Zero's one data port, an OTG adapter and a USB hub. A hard
   disk may draw more power than the Zero gives: it needs a powered hub, or a supply of its own.
 * For OpenPGP keys, a USB stick, and a YubiKey to take their subkeys. A copy on paper takes a
@@ -95,7 +100,7 @@ Quick Start
    sudo dd if=image/pi0-trust.img of=/dev/$SD_CARD_DEV bs=4M status=progress
    ```
 
-4. Boot the SD card on the Pi, and log in on the serial console.
+4. Boot the SD card on the Pi, and log in on the display or the serial console.
 
 
 Checking the Card
@@ -152,4 +157,5 @@ device_add usb-storage,id=drive,drive=drive
 
 `device_del drive` pulls it out, however it went in.
 
-QEMU emulates no YubiKey: the key can only be tried on the Pi.
+QEMU emulates no YubiKey, sets up no framebuffer and carries no key presses from a USB keyboard:
+those can only be tried on the Pi.

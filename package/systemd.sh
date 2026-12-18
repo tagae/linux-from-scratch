@@ -27,6 +27,9 @@ prepare() {
             # systemd-hwdb alone, linked statically with the code that it shares with the rest, and
             # without libkmod and libseccomp, which the tools lack.
             : ${hwdb:=no}
+            # systemd-vconsole-setup, which udev's rule runs for every console driver that appears,
+            # to load the font and the keymap of vconsole.conf with kbd's programs.
+            : ${vconsole:=no}
             local runtime_libs=enabled storage_libs=enabled udev_shared=true
             case ${package_variant:-} in
                 libudev)
@@ -115,7 +118,7 @@ prepare() {
                 -Dquotacheck=false \
                 -Dbacklight=false \
                 -Drfkill=false \
-                -Dvconsole=false \
+                -Dvconsole=$([ $vconsole = yes ] && echo true || echo false) \
                 -Defi=false \
                 -Dremote=disabled \
                 -Dxdg-autostart=false \
