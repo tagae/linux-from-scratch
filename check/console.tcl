@@ -6,7 +6,7 @@
 # The console is the one of `./lfs qemu`, run from the repository root.
 
 # The console of a boot is longer than the 2000 bytes that expect keeps by default.
-match_max 16384
+match_max -d 16384
 
 # Commands run, to tell their markers apart.
 set commands 0
