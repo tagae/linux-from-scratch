@@ -7,6 +7,9 @@ CA_DIR = /mnt/keys/ca
 # The names that a server certificate is for (DNS:www.example.org), from SAN in the environment:
 # without them, signing one fails.
 SAN =
+# The domain that an intermediate authority is limited to (home.arpa), from DOMAIN in the
+# environment: without it, signing one fails.
+DOMAIN =
 
 # openssl takes from here the settings that a section lacks.
 database = ${ENV::CA_DIR}/index.txt
@@ -78,6 +81,10 @@ subjectKeyIdentifier = hash
 # It signs certificates, but no further authorities.
 basicConstraints = critical, CA:true, pathlen:0
 keyUsage = critical, keyCertSign, cRLSign
+# Of the hosts that its certificates name, clients accept those of the domain and its subdomains,
+# and no IP address (IPv4 or IPv6).
+nameConstraints = critical, permitted;DNS:${ENV::DOMAIN}, \
+    excluded;IP:0.0.0.0/0.0.0.0, excluded;IP:::/::
 subjectKeyIdentifier = hash
 authorityKeyIdentifier = keyid:always
 

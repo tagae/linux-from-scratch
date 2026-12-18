@@ -1,4 +1,4 @@
-.Dd December 5, 2026
+.Dd December 17, 2026
 .Dt PI0-CA 7
 .Os
 .Sh NAME
@@ -83,9 +83,19 @@ SAN=DNS:www.example.org,DNS:example.org openssl ca \e
     -out /mnt/usb-storage/www.crt
 .Ed
 .Pp
+For an intermediate authority, DOMAIN gives the domain that limits it:
+clients accept the certificates that it signs for hosts of that domain and its
+subdomains only, and for no IP address.
+.Bd -literal -offset indent
+DOMAIN=home.arpa openssl ca \e
+    -name intermediate -notext -in /mnt/usb-storage/issuing.csr \e
+    -out /mnt/usb-storage/issuing.crt
+.Ed
+.Pp
 openssl asks for the passphrase of the authority's key, shows the certificate,
 and asks twice to confirm.
-It refuses to sign a server's without SAN.
+It refuses to sign a server's without SAN, or an intermediate authority's
+without DOMAIN.
 Server and client certificates last 397 days, and an intermediate authority's 5
 years, which
 .Fl days
