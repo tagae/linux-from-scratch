@@ -89,8 +89,8 @@ Also
 * Clock across boots: nothing saves it. Every boot starts at the image's build time, the date of
   `/usr/lib/clock-epoch`, whatever was set before (`date -u` right after a boot shows it).
 * pi0-trust's root is read-only (`ro` in its `cmdline.txt`, and a read-only subvolume): to change a
-  file of the image for a probe, write it in `/home`, `/root`, `/var` or `/tmp` (memory, gone at the
-  next boot), or rebuild the image.
+  file of the image for a probe, write it in `/etc`, `/home`, `/root`, `/var` or `/tmp` (memory,
+  gone at the next boot), or rebuild the image.
 * Probes in the same line: `ykman --version`, `python3 -c 'import cryptography'`,
   `gpg-connect-agent "scd getinfo reader_list" /bye` (after `mkdir -p -m700 /root/.gnupg`).
 

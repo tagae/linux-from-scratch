@@ -41,6 +41,7 @@ services:
       LFS_PROFILE:
       LFS_ERASE:
       LFS_TIMEZONE:
+      LFS_KEYMAP:
       LFS_USER:
       LFS_PASSWORD:
       LFS_ROOT_PASSWORD:

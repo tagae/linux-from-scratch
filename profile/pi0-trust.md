@@ -63,8 +63,8 @@ What You Need
 * A Raspberry Pi Zero and an SD card.
 * A console, either of these:
   * An HDMI display and a USB keyboard, which keep all that is typed and shown on the Pi. The Zero's
-    HDMI port is a mini one. Connect the display before powering on. The keyboard's layout is US.
-    The display shows the login prompt, but not the progress of the boot.
+    HDMI port is a mini one. Connect the display before powering on. The display shows the login
+    prompt, but not the progress of the boot.
   * A computer with a USB to TTL serial adapter. That computer is inside the air gap: it sees all
     that is typed there, passphrases and PINs included, and all that the Pi prints there, and it can
     type into a session. Trust it as much as the Pi: use one that is on no network, or booted from a
@@ -80,10 +80,11 @@ What You Need
 Quick Start
 -----------
 
-1. Build the image, with the time zone that the system is to use, which it cannot change later:
+1. Build the image, with the time zone and the keyboard layout that the system is to start with,
+   which the login prompt already has:
 
    ```shell
-   make docker-pi0-trust-image LFS_TIMEZONE=Europe/Brussels
+   make docker-pi0-trust-image LFS_TIMEZONE=Europe/Brussels LFS_KEYMAP=dvorak
    ```
 
 2. Explore it in an emulated host:

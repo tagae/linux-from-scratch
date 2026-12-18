@@ -60,6 +60,7 @@ if ! ${LFS_CLEAN_ENV:-false}; then
          "LFS_DOWNLOAD_DIR=$LFS_DOWNLOAD_DIR" "LFS_TOOL_DIR=$LFS_TOOL_DIR" \
          "LFS_ARCHIVE_DIR=$LFS_ARCHIVE_DIR" "LFS_IMAGE_DIR=$LFS_IMAGE_DIR" \
          "LFS_PROFILE=${LFS_PROFILE:-}" "LFS_TIMEZONE=${LFS_TIMEZONE:-}" \
+         "LFS_KEYMAP=${LFS_KEYMAP:-}" \
          "LFS_USER=${LFS_USER:-}" "LFS_PASSWORD=${LFS_PASSWORD:-}" \
          "LFS_ROOT_PASSWORD=${LFS_ROOT_PASSWORD:-}" "LFS_RELEASE=${LFS_RELEASE:-}" \
          "LFS_ERASE=${LFS_ERASE:-}" \
@@ -239,6 +240,7 @@ case "${1:-help}" in
         echo "Environment:"
         echo "  LFS_PROFILE      The system to build, as profile/<profile>.sh lists it; virt-systemd by default"
         echo "  LFS_TIMEZONE     The image's time zone, as named in the tz database; UTC by default"
+        echo "  LFS_KEYMAP       The keyboard layout of a display's console, as kbd names it; US by default"
         echo "  LFS_USER         The name of the regular account of the profiles that have one"
         echo "  LFS_PASSWORD     That account's password; none by default, which lets it log in without one"
         echo "  LFS_ROOT_PASSWORD"

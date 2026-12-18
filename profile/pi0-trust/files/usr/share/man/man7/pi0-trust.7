@@ -8,7 +8,8 @@
 The SD card of this Raspberry Pi Zero is read-only: whatever is not written to
 a USB device or a security key is in memory, which never swaps, and is gone
 when the Pi powers off.
-The home directories and
+.Pa /etc ,
+the home directories and
 .Pa /var
 share 64 MB of that memory.
 .Pp
@@ -22,8 +23,8 @@ The regular account does all that these pages describe, except where they say
 root.
 It reads the state of the system
 .Pq Ic systemctl status , Ic systemctl --failed ,
-powers the machine off, restarts and halts it, and sets its clock, but changes
-nothing else of the system.
+powers the machine off, restarts and halts it, sets its clock, its time zone
+and its keyboard layout, but changes nothing else of the system.
 .Ss Setting the clock
 The clock starts each boot at the time the image was made, and keys and
 certificates take their dates from it, so set it before you make keys or sign:
@@ -31,10 +32,22 @@ certificates take their dates from it, so set it before you make keys or sign:
 timedatectl set-time 'YYYY-MM-DD HH:MM:SS UTC'
 .Ed
 .Pp
-Without UTC, the time is read in the image's time zone.
+Without UTC, the time is read in the image's time zone, or in the one that
+.Ic timedatectl set-timezone
+sets until the Pi powers off.
 timedatectl refuses a time before the date of its systemd release; as root,
 .Ic date -s
 sets any.
+.Ss The display and its keyboard
+A USB keyboard has the layout that the image was built with, US unless the build
+says otherwise.
+This changes it until the Pi powers off:
+.Bd -literal -offset indent
+localectl set-keymap dvorak
+.Ed
+.Pp
+.Ic localectl list-keymaps
+lists the layouts, and Tab completes their names.
 .Ss Finding a USB device
 To plug in several devices, such as a keyboard, a YubiKey and a stick, connect
 a hub,
@@ -300,6 +313,7 @@ showed.
 .Xr diff 1 ,
 .Xr doas 1 ,
 .Xr gzip 1 ,
+.Xr localectl 1 ,
 .Xr rsync 1 ,
 .Xr systemctl 1 ,
 .Xr systemd-cryptenroll 1 ,

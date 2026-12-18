@@ -1,2 +1,3 @@
 An air-gapped system for private work: keys, certificates and USB storage.
+`localectl set-keymap` sets the keyboard's layout.
 Use `man pi0-trust` to know more.

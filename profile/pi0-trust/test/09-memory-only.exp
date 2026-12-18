@@ -1,19 +1,19 @@
 # What the machine keeps is in memory: the root file system is read-only, even to root, and the boot
-# partition is not mounted; the home directories and /var are overlays that write to a tmpfs that
-# never swaps, and /tmp is a tmpfs; there is no swap, and the journal is in /run.
+# partition is not mounted; /etc, the home directories and /var are overlays that write to a tmpfs
+# that never swaps, and /tmp is a tmpfs; there is no swap, and the journal is in /run.
 #
 # A line of /proc/self/mountinfo has the mount point in its fifth field, the options of the mount in
 # its sixth, and after the separator the type of the file system, its source and its own options.
 
 login root
 expect_match [run_ok {awk '$5 == "/"' /proc/self/mountinfo}] { ro,.* - btrfs } "the mount of the root file system"
-expect_refused {touch /etc/probe} {Read-only file system} "writing to the root file system as root"
+expect_refused {touch /usr/probe} {Read-only file system} "writing to the root file system as root"
 expect_equal [run_ok {awk '$5 == "/boot"' /proc/self/mountinfo}] "" "the mount of the boot partition"
 set memory [run_ok {awk '$5 == "/run/memory"' /proc/self/mountinfo}]
 foreach option {nosuid nodev { - tmpfs } noswap mode=700} {
     expect_match $memory $option "the mount of /run/memory"
 }
-foreach dir {/home /root /var} {
+foreach dir {/etc /home /root /var} {
     expect_match [run_ok "awk '\$5 == \"$dir\"' /proc/self/mountinfo"] " - overlay .*lowerdir=$dir,upperdir=/run/memory$dir/upper," "the overlay of $dir"
 }
 expect_match [run_ok {awk '$5 == "/home"' /proc/self/mountinfo}] { /home [^ ]*noexec} "the mount of /home"

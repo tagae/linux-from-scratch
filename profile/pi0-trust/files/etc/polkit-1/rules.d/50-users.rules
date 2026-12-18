@@ -1,7 +1,8 @@
-// The regular account, of the group `users`, powers the machine off, restarts it, halts it and sets
-// its clock, and is refused everything else (an account that could ask for more has nobody to
-// authenticate it). logind asks for the action of each, and for its variant when the sessions of
-// other accounts are open, but not for the one that overrides an inhibitor, which stays refused.
+// The regular account, of the group `users`, powers the machine off, restarts it, halts it, sets its
+// clock and the keyboard layout of its virtual terminals, and is refused everything else (an account
+// that could ask for more has nobody to authenticate it). logind asks for the action of each, and
+// for its variant when the sessions of other accounts are open, but not for the one that overrides
+// an inhibitor, which stays refused.
 // timedated asks for set-time, which timedated's policy extends to set-timezone and set-ntp,
 // whatever a rule answers for those.
 polkit.addRule(function(action, subject) {
@@ -16,7 +17,8 @@ polkit.addRule(function(action, subject) {
          "org.freedesktop.login1.halt-multiple-sessions"].indexOf(action.id) >= 0) {
         return polkit.Result.YES;
     }
-    if (action.id == "org.freedesktop.timedate1.set-time") {
+    if (["org.freedesktop.timedate1.set-time",
+         "org.freedesktop.locale1.set-keyboard"].indexOf(action.id) >= 0) {
         return polkit.Result.YES;
     }
     return polkit.Result.NO;

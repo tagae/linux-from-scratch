@@ -16,6 +16,9 @@ prepare() {
             # its own that stops before the file systems unmount, and powers the machine off and
             # restarts it for whoever polkit lets. It brings pam_systemd, which links PAM.
             : ${timedated:=no} ${logind:=no} ${man:=no} ${bash_completion:=no}
+            # localed sets the keymap of vconsole.conf over D-Bus (localectl), for root and for
+            # whoever polkit lets.
+            : ${localed:=no}
             # The devices of crypttab(5) (libcryptsetup), and the unlocking of them with FIDO2
             # security keys (libfido2, which takes openssl too). The variant `libudev` builds
             # that library alone, for what is built against it before systemd. It does without
@@ -96,7 +99,8 @@ prepare() {
                 -Dresolve=false \
                 -Dtimesyncd=false \
                 -Dhostnamed=false \
-                -Dlocaled=false \
+                -Dlocaled=$([ $localed = yes ] && echo true || echo false) \
+                -Dxkbcommon=disabled \
                 -Dtimedated=$([ $timedated = yes ] && echo true || echo false) \
                 -Dmachined=false \
                 -Dnspawn=disabled \
@@ -202,7 +206,7 @@ install() {
                 $udev/rules.d/73-seat-late.rules $udev/hwdb.d/60-seat.hwdb
 
             # The root is read-only, so the database is compiled now rather than by
-            # systemd-hwdb-update.service, which ConditionNeedsUpdate=/etc keeps from running there.
+            # systemd-hwdb-update.service, which the compiled database keeps from running.
             # The program is the build machine's (`lfs_tools_install systemd`), and the file is
             # the same on the platform: its format has fixed sizes, little-endian.
             [ "${hwdb:-no}" != yes ] || systemd-hwdb --root=$package_install_dir --usr update

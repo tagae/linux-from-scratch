@@ -140,6 +140,7 @@ The settings are environment variables, which `make` also takes as arguments:
 |---------------------|----------------|------------------------------------------------------------|
 | `LFS_PROFILE`       | `virt-systemd` | The system that `make test`, `make image`... act on        |
 | `LFS_TIMEZONE`      | `UTC`          | The image's time zone, in a profile that installs `tzdata` |
+| `LFS_KEYMAP`        | US             | The layout of a keyboard, in a profile that installs `kbd` |
 | `LFS_USER`          | `$USER`        | The name of the regular account, in a profile that has one |
 | `LFS_PASSWORD`      | none           | That account's password; with none, it logs in without one |
 | `LFS_ROOT_PASSWORD` | none           | root's password; with none, root logs in without one       |

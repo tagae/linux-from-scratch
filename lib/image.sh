@@ -181,6 +181,13 @@ stage_root() {
     elif [ -n "${LFS_TIMEZONE:-}" ]; then
         bail "Unknown time zone '$timezone': time zones come with the tzdata package"
     fi
+    # So does the keyboard layout of the virtual terminals, LFS_KEYMAP, which vconsole.conf names:
+    # the last assignment is the one that counts. Without it, the system keeps its own.
+    if [ -n "${LFS_KEYMAP:-}" ]; then
+        [ -n "$(find $root_dir/usr/share/keymaps -name "$LFS_KEYMAP.map" 2> /dev/null)" ] \
+            || bail "Unknown keymap '$LFS_KEYMAP': keymaps come with the kbd package"
+        echo "KEYMAP=$LFS_KEYMAP" >> $root_dir/etc/vconsole.conf
+    fi
     # With a machine ID, the first boot is an ordinary one. Without it, systemd presets every unit
     # at the first boot, and warns about each unit that a generator made. The ID belongs to the
     # image: cards written from the same image share it. Systems without systemd have no use for it.

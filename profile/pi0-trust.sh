@@ -120,20 +120,21 @@ lfs_sysroot_install libseccomp#dev
 )
 lfs_system_install firmware
 # The root file system is read-only, so that the system keeps nothing of what is done on it: what is
-# written to the home directories and to /var goes to memory, through the overlays of the profile
-# (home.mount, root.mount, var.mount), and /tmp is systemd's tmpfs. The boot partition is not
-# mounted. The clock, which the Pi has no battery for, starts every boot at the time the image was
-# made.
+# written to /etc, the home directories and /var goes to memory, through the overlays of the profile
+# (etc.mount, home.mount, root.mount, var.mount), and /tmp is systemd's tmpfs. The boot partition is
+# not mounted. The clock, which the Pi has no battery for, starts every boot at the time the image
+# was made.
 (
     read_only_root=yes
     display_console=yes
     lfs_system_install boot
 )
 
-#===[ Console font ]===
+#===[ Console font and keyboard layouts ]===
 
-# setfont, with which systemd loads the font of the virtual terminals that etc/vconsole.conf of the
-# profile names: Spleen, which has the rounded corners and half lines of the issue.
+# setfont and loadkeys, with which systemd loads the font and the keymap of the virtual terminals
+# that etc/vconsole.conf of the profile names, and the keymaps that localectl chooses from. The font
+# is Spleen, which has the rounded corners and half lines of the issue.
 lfs_system_install kbd
 lfs_system_install spleen
 
@@ -239,8 +240,10 @@ lfs_system_install opendoas
     timedated=yes
     # logind, whose poweroff and reboot the regular account runs, as polkit lets it.
     logind=yes
-    # The setup of the display's font, with setfont (below).
+    # The setup of the display's font and keymap, with setfont and loadkeys (above), and localectl,
+    # with which the regular account changes the keymap, as polkit lets it.
     vconsole=yes
+    localed=yes
     libcryptsetup=yes libfido2=yes openssl=yes
     lfs_system_install systemd
 )

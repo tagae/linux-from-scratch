@@ -1,0 +1,14 @@
+[Unit]
+Description=/etc in memory, over the image's
+RequiresMountsFor=/run/memory
+# systemd takes /etc for part of the system, and gives a mount there no ordering of its own.
+Before=local-fs.target
+
+[Mount]
+What=overlay
+Where=/etc
+Type=overlay
+# The image's /etc underneath, read-only like the rest of the root file system; what localectl and
+# timedatectl set there, and what root changes, goes to memory (run-memory.mount), and is gone when
+# the Pi powers off.
+Options=lowerdir=/etc,upperdir=/run/memory/etc/upper,workdir=/run/memory/etc/work,nosuid,nodev

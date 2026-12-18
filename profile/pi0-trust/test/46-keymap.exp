@@ -1,0 +1,42 @@
+# The keyboard layout of the virtual terminals: the regular account changes it with localectl, as
+# polkit lets it, and the kernel's keys are then those of that layout. The change is in the memory
+# over /etc, and the account is refused the rest of localectl's.
+
+# Fails unless the key of the keycode types the character on the virtual terminals: KDGKBENT reads the
+# plain keymap of the kernel.
+proc expect_key {keycode character} {
+    set entry {fcntl.ioctl(open("/dev/tty1"), 0x4B46, struct.pack("BBH", 0, %d, 0))}
+    set read "import fcntl, struct; print(chr(struct.unpack(\"BBH\", $entry)\[2\] & 255))"
+    wait_for [format "\[ \"\$(python3 -c '$read')\" = \"%s\" \]" $keycode $character]
+}
+
+# Changes the layout as the regular account, and returns to a shell of root, which reads the keys.
+proc set_keymap {keymap} {
+    logout
+    login user
+    run_ok "localectl set-keymap $keymap"
+    expect_match [run_ok {localectl status}] "VC Keymap: $keymap" "the keymap of $keymap"
+    logout
+    login root
+}
+
+login root
+# The key right of Tab (keycode 16) types q in the kernel's own keymap, that of a US keyboard.
+expect_key 16 q
+expect_match [run_ok {localectl list-keymaps | grep -cx -e us -e dvorak -e de-latin1}] {^3$} "the keymaps"
+
+set_keymap dvorak
+expect_key 16 '
+expect_equal [run_ok {grep -c '^KEYMAP=dvorak$' /run/memory/etc/upper/vconsole.conf}] 1 "the keymap over /etc"
+# Keymaps include others, which loadkeys has to find: the German one swaps the keys of y and z.
+set_keymap de-latin1
+expect_key 21 z
+set_keymap us
+expect_key 16 q
+expect_equal [run_ok {systemctl show --value --property=Result systemd-vconsole-setup.service}] success "the setup of the console"
+logout
+
+login user
+expect_refused {localectl set-locale LANG=C} {Access denied} "setting the locale"
+expect_equal [run_ok {systemctl --failed --no-pager --no-legend --plain}] "" "the failed units"
+logout
