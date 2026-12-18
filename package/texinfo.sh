@@ -6,9 +6,7 @@
 
 # Only the Info reader and its index tool are built, not the Perl programs that turn Texinfo into
 # documents (texi2any...). When cross compiling, configure builds the program that generates the
-# reader's command table (makedoc) natively first, in the tools subdirectory, with BUILD_CC. That
-# configure runs without TMPDIR, so it reports being unable to set up dependency tracking, which
-# doesn't affect the build.
+# reader's command table (makedoc) natively first, in the tools subdirectory, with BUILD_CC.
 prepare() {
     case $package_component in
         texinfo)

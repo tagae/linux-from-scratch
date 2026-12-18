@@ -45,6 +45,8 @@ services:
       LFS_PASSWORD:
       LFS_ROOT_PASSWORD:
       LFS_RELEASE:
+    # The image has no /tmp, where a program that is run without TMPDIR puts its temporary files.
+    tmpfs: /tmp
     volumes:
       - ./lfs:${PWD}/lfs
       - ./lib:${PWD}/lib
