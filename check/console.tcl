@@ -20,9 +20,10 @@ proc env_or {name default} {
     expr {[info exists env($name)] ? $env($name) : $default}
 }
 
-# Without the carriage returns and the escape sequences of the terminal (colours, bracketed paste).
+# Without the carriage returns and the escape sequences of the terminal (colours and character sets,
+# bracketed paste, keypad mode).
 proc clean {text} {
-    regsub -all {\x1b\[[0-9;:?]*[a-zA-Z]} [string map {"\r" ""} $text] "" text
+    regsub -all {\x1b(\[[0-9;:?]*[a-zA-Z]|\([A-Z0-9]|[=>])} [string map {"\r" ""} $text] "" text
     return $text
 }
 

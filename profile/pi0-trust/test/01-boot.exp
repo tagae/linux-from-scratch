@@ -1,3 +1,6 @@
-# The machine boots up to the login prompt, with a smart card reader and a USB stick that has nothing on it.
+# The machine boots up to the login prompt, with a smart card reader and a USB stick that has nothing
+# on it, and sends the terminal no device control string (ESC P) on the way, which some terminal
+# programs print.
 
-boot "-device usb-ccid [stick]"
+set transcript [boot "-device usb-ccid [stick]"]
+expect_equal [regexp -all {\x1bP} $transcript] 0 "the device control strings sent during the boot"
