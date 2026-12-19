@@ -74,7 +74,8 @@ What You Need
 * For OpenPGP keys, a USB stick, and a YubiKey to take their subkeys. A copy on paper takes a
   printer that a cable connects to a computer on no network, or a pen. To read its QR code back with
   a Pi camera, the system has to be enhanced and rebuilt to support one.
-* For a certificate authority, a USB stick for it, and another to carry requests and certificates.
+* For a certificate authority, a USB stick for it, and another to carry requests and certificates. A
+  server authority that signs on a networked computer also takes a YubiKey, which holds its key.
 
 
 Quick Start

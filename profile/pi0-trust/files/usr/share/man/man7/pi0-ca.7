@@ -1,4 +1,4 @@
-.Dd December 17, 2026
+.Dd December 18, 2026
 .Dt PI0-CA 7
 .Os
 .Sh NAME
@@ -27,8 +27,8 @@ in
 .Xr pi0-pgp 7 .
 .Pp
 The commands for the authority find its folder in CA_DIR, so set it first.
-An authority kept elsewhere, such as an intermediate one on a stick of its own,
-has its folder there.
+Another authority, such as one for client certificates, has a folder of its
+own.
 .Bd -literal -offset indent
 export CA_DIR=/mnt/keys/ca
 .Ed
@@ -64,12 +64,19 @@ cp $CA_DIR/ca.crt /mnt/usb-storage/
 .El
 .Ss Signing certificates
 A request for a certificate, or CSR, comes on a stick, here as
-.Pa /mnt/usb-storage/www.csr .
+.Pa /mnt/usb-storage/nas.csr .
 Read it first.
 A certificate takes the request's public key and its subject, the name,
 organisation and place, and nothing else of it.
 .Bd -literal -offset indent
-openssl req -in /mnt/usb-storage/www.csr -noout -text -verify
+openssl req -in /mnt/usb-storage/nas.csr -noout -text -verify
+.Ed
+.Pp
+A request can be swapped on its way: check that the computer which made it gets
+the same hash of its key from this command.
+.Bd -literal -offset indent
+openssl req -in /mnt/usb-storage/nas.csr -noout -pubkey |
+    openssl sha256
 .Ed
 .Pp
 Sign it with
@@ -78,19 +85,16 @@ and its type: server, client or intermediate.
 For a server, SAN gives the names that the certificate is for, which are yours
 to check:
 .Bd -literal -offset indent
-SAN=DNS:www.example.org,DNS:example.org openssl ca \e
-    -name server -notext -in /mnt/usb-storage/www.csr \e
-    -out /mnt/usb-storage/www.crt
+SAN=DNS:nas.local,DNS:photos.local openssl ca \e
+    -name server -notext -in /mnt/usb-storage/nas.csr \e
+    -out /mnt/usb-storage/nas.crt
 .Ed
 .Pp
-For an intermediate authority, DOMAIN gives the domain that limits it:
-clients accept the certificates that it signs for hosts of that domain and its
-subdomains only, and for no IP address.
-.Bd -literal -offset indent
-DOMAIN=home.arpa openssl ca \e
-    -name intermediate -notext -in /mnt/usb-storage/issuing.csr \e
-    -out /mnt/usb-storage/issuing.crt
-.Ed
+An intermediate authority signs the certificates of servers, and no further
+authorities.
+DOMAIN gives the domain that limits it: clients accept its certificates for
+hosts of that domain and its subdomains only, and for no IP address
+.Pq see Sx A server authority on a YubiKey .
 .Pp
 openssl asks for the passphrase of the authority's key, shows the certificate,
 and asks twice to confirm.
@@ -100,12 +104,95 @@ Server and client certificates last 397 days, and an intermediate authority's 5
 years, which
 .Fl days
 changes.
-An intermediate authority signs certificates, but no further authorities.
 .Pa /etc/ssl/openssl.cnf
 says what each type holds.
 Give the certificate, and
 .Pa ca.crt ,
 to whoever asked for it.
+.Ss A server authority on a YubiKey
+A server authority that signs on a networked computer, as step-ca does, is an
+intermediate one whose key is made in a YubiKey, which never gives it out.
+The root authority signs its certificate here.
+There is no copy of the key: without the YubiKey, make another such authority.
+Plug in the YubiKey and the root authority's KEYS stick, and set CA_DIR to its
+folder.
+.Bl -enum -width 2n
+.It
+Set a PIN and a PUK of your own, and a new management key, which the PIN then
+protects:
+.Bd -literal
+ykman piv access change-pin
+ykman piv access change-puk
+ykman piv access change-management-key --protect
+.Ed
+.It
+Make the key in slot 9c, which loses what that slot held, and a request for its
+certificate.
+The key signs with the PIN, which the networked computer is given, and asks for
+no touch:
+.Bd -literal
+ykman piv keys generate --algorithm eccp384 --pin-policy once \e
+    --touch-policy never 9c /tmp/server-ca.pub
+ykman piv certificates request --hash-algorithm sha384 \e
+    --subject 'CN=Example Server CA,O=Example' \e
+    9c /tmp/server-ca.pub /tmp/server-ca.csr
+.Ed
+.It
+Sign the request with the root authority, for the hosts of one domain:
+.Bd -literal
+DOMAIN=local openssl ca -name intermediate -notext \e
+    -in /tmp/server-ca.csr -out /tmp/server-ca.crt
+.Ed
+.It
+Put the certificate in the slot, and copy it and the root's to the other stick,
+for the networked computer:
+.Bd -literal
+ykman piv certificates import --verify 9c /tmp/server-ca.crt
+cp /tmp/server-ca.crt /mnt/usb-storage/
+cp $CA_DIR/ca.crt /mnt/usb-storage/root-ca.crt
+.Ed
+.El
+.Ss \&An authority for client certificates
+Give the devices that log in to servers an authority of their own, which the
+servers alone are told to trust.
+Make it as in
+.Sx Making an X.509 authority ,
+on a KEYS stick other than the root authority's, with a folder and a name of its
+own, such as
+.Dq Example Client CA :
+.Bd -literal -offset indent
+export CA_DIR=/mnt/keys/client-ca
+.Ed
+.Pp
+The servers take its certificate under a name apart from the root's:
+.Bd -literal -offset indent
+cp $CA_DIR/ca.crt /mnt/usb-storage/client-ca.crt
+.Ed
+.Pp
+It signs the request of a device with
+.Fl name Cm client ,
+after the same checks as any.
+Name each certificate after its owner and device, such as alice-laptop.
+.Ss Certificates for phones and tablets
+A device that cannot make a request gets its key from the Pi, with its
+certificate, in a PKCS#12 file that a passphrase encrypts.
+With CA_DIR at the client authority's folder, these make one for alice's phone.
+The key stays in memory, and openssl asks twice for the file's passphrase:
+.Bd -literal -offset indent
+openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-384 \e
+    -noenc -subj /CN=alice-phone -keyout /tmp/alice-phone.key \e
+    -out /tmp/alice-phone.csr
+openssl ca -name client -notext -in /tmp/alice-phone.csr \e
+    -out /mnt/usb-storage/alice-phone.crt
+openssl pkcs12 -export -iter 600000 -name alice-phone \e
+    -inkey /tmp/alice-phone.key \e
+    -in /mnt/usb-storage/alice-phone.crt \e
+    -out /mnt/usb-storage/alice-phone.p12
+rm /tmp/alice-phone.key
+.Ed
+.Pp
+The passphrase is all that protects the key in the file: choose a long one, and
+delete the file once the device has the key.
 .Ss Revoking certificates
 .Pa index.txt
 in the authority's folder lists what it signed, with serial numbers and
@@ -175,8 +262,10 @@ too.
 .Xr openssl 1 ,
 .Xr openssl-ca 1 ,
 .Xr openssl-genpkey 1 ,
+.Xr openssl-pkcs12 1 ,
 .Xr openssl-pkcs8 1 ,
 .Xr openssl-req 1 ,
 .Xr ssh-keygen 1 ,
+.Xr ykman 1 ,
 .Xr pi0-pgp 7 ,
 .Xr pi0-trust 7

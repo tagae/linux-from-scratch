@@ -78,9 +78,10 @@ keyUsage = critical, keyCertSign, cRLSign
 subjectKeyIdentifier = hash
 
 [intermediate_extensions]
-# It signs certificates, but no further authorities.
+# It signs no further authorities, and its certificates hold for servers alone.
 basicConstraints = critical, CA:true, pathlen:0
 keyUsage = critical, keyCertSign, cRLSign
+extendedKeyUsage = serverAuth
 # Of the hosts that its certificates name, clients accept those of the domain and its subdomains,
 # and no IP address (IPv4 or IPv6).
 nameConstraints = critical, permitted;DNS:${ENV::DOMAIN}, \
