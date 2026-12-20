@@ -15,6 +15,24 @@ wait_for {[ -s /tmp/who ]}
 expect_equal [run_ok {cat /tmp/who}] "$user /run/user/$uid $user" "the account, its runtime directory and the owner of its terminal"
 expect_equal [run_ok {stat -c %U $(tmux display-message -p -t both:user '#{pane_tty}')}] root "the owner of the window's terminal"
 
+# run0 puts a yellow circle in the title of the window, which tmux shows on its status line. The
+# display's console shows no emoji, so a client on it has a bullet there, and any other the circle.
+foreach {terminal mark} {linux {\u2022} xterm-256color {\U1F7E1}} {
+    send -- "TERM=$terminal tmux attach -t both\r"
+    expect {
+        -ex {[both]} { }
+        timeout      { fail "tmux showed no status line to a $terminal client" }
+        eof          { fail "QEMU exited while tmux was attached" }
+    }
+    send -- "tmux display-message -p -t both:user '#{E:status-right}' > /tmp/status; tmux detach-client\r"
+    expect {
+        -re {detached \(from session both\).*[#$] $} { }
+        timeout { fail "tmux did not detach" }
+        eof     { fail "QEMU exited while tmux detached" }
+    }
+    run_ok "grep -F \"\$(printf '$mark')\" /tmp/status"
+}
+
 run_ok {tmux send-keys -t both:user 'echo secret > /tmp/plain; gpg --no-symkey-cache -c /tmp/plain; echo $? > /tmp/gpg' Enter}
 foreach prompt {Passphrase Repeat} {
     wait_for "tmux capture-pane -p -t both:user | grep -q '^$prompt:'" 60

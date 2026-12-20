@@ -141,9 +141,10 @@ lfs_system_install firmware
 
 # setfont and loadkeys, with which systemd loads the font and the keymap of the virtual terminals
 # that etc/vconsole.conf of the profile names, and the keymaps that localectl chooses from. The font
-# is Spleen, which has the rounded corners and half lines of the issue, in the sizes that the
-# account can set on its terminal with setfont.
+# is GNU Unifont's APL one, which has the rounded corners and half lines of the issue; Spleen has
+# larger sizes, and more letters, for the account to set on its terminal with setfont.
 lfs_system_install kbd
+lfs_system_install unifont
 lfs_system_install spleen
 
 #===[ Libraries and tools ]===

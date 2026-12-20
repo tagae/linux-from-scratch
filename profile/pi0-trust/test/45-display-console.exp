@@ -17,6 +17,25 @@ run_ok {test -x /usr/bin/setfont}
 foreach size {8x16 12x24 16x32} {
     run_ok "test -r /usr/share/consolefonts/spleen-$size.psfu"
 }
+expect_equal [run_ok {grep -x FONT=Unifont-APL8x16 /etc/vconsole.conf}] FONT=Unifont-APL8x16 "the display's font"
+# Every character that the issue draws with has a glyph of its own in that font: one that lends a
+# glyph to another draws the letters wrong. The font is a PSF1: a header, the glyphs, and for each
+# glyph the characters that it draws, ended by 0xFFFF.
+run_ok {python3 -c '
+import struct
+font = open("/usr/share/consolefonts/Unifont-APL8x16.psf", "rb").read()
+assert font[:2] == bytes([0x36, 0x04])
+glyphs, height = 512 if font[2] & 1 else 256, font[3]
+table = 4 + glyphs * height
+shapes, glyph = {}, 0
+for code in struct.unpack("<%dH" % ((len(font) - table) // 2), font[table:]):
+    if code == 0xFFFF:
+        glyph += 1
+    else:
+        shapes[code] = font[4 + glyph * height:4 + (glyph + 1) * height]
+drawn = {c for c in open("/etc/issue", encoding="utf-8").read() if ord(c) > 127}
+assert drawn and len({shapes[ord(c)] for c in drawn}) == len(drawn), drawn
+'}
 expect_equal [run_ok {cat /sys/module/vt/parameters/default_blu}] 0,0,6,0,164,123,154,207,83,41,52,79,207,168,226,236 "the blue of the colors"
 # The boot partition, which is otherwise not mounted.
 run_ok {mount --mkdir -o ro /dev/mmcblk0p1 /tmp/boot}
