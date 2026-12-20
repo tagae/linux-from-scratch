@@ -10,5 +10,5 @@ All work should take place on the `main` branch. Create no other branch.
 Retrospective
 -------------
 
-End each task with a retrospective on the skills that it used. Where one gave you difficulties,
-propose how to improve it.
+Where a skill that a task used gave you difficulties, or could be improved, end the task with a
+proposal of how to improve it. Otherwise, do not mention a retrospective.
