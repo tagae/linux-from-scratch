@@ -94,7 +94,7 @@ Update memory (state, hazards, decisions, lessons) and the repo docs the feature
 you created (test sticks, scratch images). The final message: what works and how it was verified;
 what is NOT verified and needs the user (PINs, hardware); what changed outside the feature and why;
 what is left odd (files you did not touch); the exact command to try it; the battery if the project
-asks. Commit nothing unless asked.
+asks. Commit the work as lfs-build-iteration says.
 
 Keep your own context short: point at files, make agents summarise, grep and `build-summary` instead
 of logs, keep plans and scripts in the scratchpad, and save what matters to memory as you go.

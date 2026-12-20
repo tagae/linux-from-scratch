@@ -82,8 +82,10 @@ $B/build-summary LOG        # make's exit status, "compiled" (0 = only archives 
 
 Wait on the PID: `pgrep -f make` in a wait loop matches itself. `sleep N; other` in one Bash call is
 blocked (use `until ...; do sleep 5; done`). The network is needed only for missing sources. Minutes
-for a kernel plus a few packages; a cold system takes over half an hour. Do not commit or push
-unless asked (signing needs the user's YubiKey touch).
+for a kernel plus a few packages; a cold system takes over half an hour.
+
+Commit verified work without being asked, amending the topic's commit for a follow-up. Commits here
+are unsigned. Push only when asked: a push to `github` needs a touch of the user's YubiKey.
 
 Docker, Colima, the Mac shell
 -----------------------------
