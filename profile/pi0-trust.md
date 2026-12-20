@@ -71,6 +71,9 @@ What You Need
     live system with its networking off.
 * To plug several USB devices into the Zero's one data port, an OTG adapter and a USB hub. A hard
   disk may draw more power than the Zero gives: it needs a powered hub, or a supply of its own.
+* Power that holds up when a USB device is plugged in. The Zero neither limits what a device draws
+  nor warns of low voltage: powered from a computer's USB port, it may restart as a stick is plugged
+  in, and lose all that was not saved. Plug devices into a powered hub, or in before powering on.
 * For OpenPGP keys, a USB stick, and a YubiKey to take their subkeys. A copy on paper takes a
   printer that a cable connects to a computer on no network, or a pen. To read its QR code back with
   a Pi camera, the system has to be enhanced and rebuilt to support one.
