@@ -1,4 +1,4 @@
-.Dd December 18, 2026
+.Dd December 20, 2026
 .Dt PI0-CA 7
 .Os
 .Sh NAME
@@ -100,10 +100,11 @@ openssl asks for the passphrase of the authority's key, shows the certificate,
 and asks twice to confirm.
 It refuses to sign a server's without SAN, or an intermediate authority's
 without DOMAIN.
-Server and client certificates last 397 days, and an intermediate authority's 5
+Server and client certificates last 800 days, and an intermediate authority's 5
 years, which
 .Fl days
 changes.
+Keep a server's at 825 days or less, as Apple's systems reject longer ones.
 .Pa /etc/ssl/openssl.cnf
 says what each type holds.
 Give the certificate, and
@@ -210,7 +211,7 @@ Then make the revocation list, and give it to whoever checks the certificates:
 openssl ca -gencrl -out /mnt/usb-storage/ca.crl
 .Ed
 .Pp
-The list expires after 180 days, and programs that check it then reject every
+The list expires after 800 days, and programs that check it then reject every
 certificate of the authority.
 Make a new one before that, whether or not you have revoked any.
 .Ss SSH certificates
@@ -227,12 +228,12 @@ cp $CA_DIR/ssh_ca.pub /mnt/usb-storage/
 .Ed
 .Pp
 These sign a user's key, for the account alice, and a host's, for
-www.example.org, for 52 weeks, and write each certificate next to its key, as
+www.example.org, for 800 days, and write each certificate next to its key, as
 NAME-cert.pub:
 .Bd -literal -offset indent
-ssh-keygen -s $CA_DIR/ssh_ca -I alice -n alice -V +52w \e
+ssh-keygen -s $CA_DIR/ssh_ca -I alice -n alice -V +800d \e
     /mnt/usb-storage/id_ed25519.pub
-ssh-keygen -s $CA_DIR/ssh_ca -I www -h -n www.example.org -V +52w \e
+ssh-keygen -s $CA_DIR/ssh_ca -I www -h -n www.example.org -V +800d \e
     /mnt/usb-storage/ssh_host_ed25519_key.pub
 .Ed
 .Pp

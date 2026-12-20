@@ -90,7 +90,7 @@ expect_refused {openssl ca -batch -passin 'pass:a passphrase of 2 words' -in /mn
 run_answering {SAN=DNS:nas.local,DNS:photos.local openssl ca -name server -notext -in /mnt/usb-storage/nas.csr -out /mnt/usb-storage/nas.crt}
 expect_equal [powers /mnt/usb-storage/nas.crt] "X509v3 Basic Constraints: critical CA:FALSE X509v3 Key Usage: critical Digital Signature X509v3 Extended Key Usage: TLS Web Server Authentication X509v3 Subject Alternative Name: DNS:nas.local, DNS:photos.local" "what the server's certificate can do"
 run_ok {! openssl x509 -in /mnt/usb-storage/nas.crt -noout -text | grep -q asked}
-expect_equal [last_day /mnt/usb-storage/nas.crt] 2033-06-07 "the last day of the server's certificate"
+expect_equal [last_day /mnt/usb-storage/nas.crt] 2034-07-15 "the last day of the server's certificate"
 run_ok {openssl verify -x509_strict -purpose sslserver -CAfile $CA_DIR/ca.crt /mnt/usb-storage/nas.crt}
 
 #===[ The server authority ]===
@@ -135,7 +135,7 @@ run_ok {cp $CA_DIR/ca.crt /mnt/usb-storage/client-ca.crt}
 request client
 run_answering {openssl ca -name client -notext -in /mnt/usb-storage/client.csr -out /mnt/usb-storage/client.crt}
 expect_equal [powers /mnt/usb-storage/client.crt] "X509v3 Basic Constraints: critical CA:FALSE X509v3 Key Usage: critical Digital Signature X509v3 Extended Key Usage: TLS Web Client Authentication" "what the client's certificate can do"
-expect_equal [last_day /mnt/usb-storage/client.crt] 2033-06-07 "the last day of the client's certificate"
+expect_equal [last_day /mnt/usb-storage/client.crt] 2034-07-15 "the last day of the client's certificate"
 run_ok {openssl verify -x509_strict -purpose sslclient -CAfile $CA_DIR/ca.crt /mnt/usb-storage/client.crt}
 run_ok {openssl verify -CAfile /mnt/keys/ca/ca.crt /mnt/usb-storage/client.crt 2>&1} 2
 
@@ -149,11 +149,11 @@ expect_equal [run_ok {openssl pkcs12 -in /mnt/usb-storage/alice-phone.p12 -passi
 run_ok {openssl verify -x509_strict -purpose sslclient -CAfile $CA_DIR/ca.crt /mnt/usb-storage/alice-phone.crt}
 run_ok {export CA_DIR=/mnt/keys/ca}
 
-# The server's certificate is revoked, and the list says so for 180 days.
+# The server's certificate is revoked, and the list says so for 800 days.
 run_ok {serial=$(openssl x509 -in /mnt/usb-storage/nas.crt -noout -serial | cut -d= -f2)}
 run_answering {openssl ca -revoke $CA_DIR/certs/$serial.pem}
 run_answering {openssl ca -gencrl -out /mnt/usb-storage/ca.crl}
-expect_equal [run_ok {openssl crl -in /mnt/usb-storage/ca.crl -noout -nextupdate -dateopt iso_8601 | cut -c12-21}] 2032-11-02 "the day the revocation list expires"
+expect_equal [run_ok {openssl crl -in /mnt/usb-storage/ca.crl -noout -nextupdate -dateopt iso_8601 | cut -c12-21}] 2034-07-15 "the day the revocation list expires"
 expect_match [run_ok {openssl verify -crl_check -CAfile $CA_DIR/ca.crt -CRLfile /mnt/usb-storage/ca.crl /mnt/usb-storage/nas.crt 2>&1} 2] {certificate revoked} "the revoked certificate"
 run_ok {openssl verify -crl_check -CAfile $CA_DIR/ca.crt -CRLfile /mnt/usb-storage/ca.crl /tmp/server-ca.crt}
 
@@ -164,11 +164,11 @@ run_answering {ssh-keygen -t ed25519 -a 100 -C 'Example SSH CA' -f $CA_DIR/ssh_c
 run_ok {cp $CA_DIR/ssh_ca.pub /mnt/usb-storage/}
 run_ok {ssh-keygen -q -t ed25519 -N '' -f /tmp/id_ed25519 && cp /tmp/id_ed25519.pub /mnt/usb-storage/}
 run_ok {ssh-keygen -q -t ed25519 -N '' -f /tmp/ssh_host_ed25519_key && cp /tmp/ssh_host_ed25519_key.pub /mnt/usb-storage/}
-run_answering {ssh-keygen -s $CA_DIR/ssh_ca -I alice -n alice -V +52w /mnt/usb-storage/id_ed25519.pub}
-run_answering {ssh-keygen -s $CA_DIR/ssh_ca -I www -h -n www.example.org -V +52w /mnt/usb-storage/ssh_host_ed25519_key.pub}
+run_answering {ssh-keygen -s $CA_DIR/ssh_ca -I alice -n alice -V +800d /mnt/usb-storage/id_ed25519.pub}
+run_answering {ssh-keygen -s $CA_DIR/ssh_ca -I www -h -n www.example.org -V +800d /mnt/usb-storage/ssh_host_ed25519_key.pub}
 set user [run_ok {ssh-keygen -L -f /mnt/usb-storage/id_ed25519-cert.pub}]
 expect_match $user {Type: ssh-ed25519-cert-v01@openssh.com user certificate} "the type of the user's certificate"
-expect_match $user {Key ID: "alice"\s+Serial: 0\s+Valid: from 2032-05-0\S+ to 2033-05-0\S+\s+Principals:\s+alice\s} "who the user's certificate is for, and when"
+expect_match $user {Key ID: "alice"\s+Serial: 0\s+Valid: from 2032-05-0\S+ to 2034-07-1\S+\s+Principals:\s+alice\s} "who the user's certificate is for, and when"
 expect_match [run_ok {ssh-keygen -L -f /mnt/usb-storage/ssh_host_ed25519_key-cert.pub}] {host certificate.*Principals:\s+www\.example\.org\s} "the host's certificate"
 
 run_ok {cp /mnt/usb-storage/id_ed25519-cert.pub $CA_DIR/alice-cert.pub}
