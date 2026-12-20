@@ -1,0 +1,26 @@
+# The regular account makes the encrypted stick for the keys as the page of the system,
+# pi0-trust(7), says: a LUKS device, opened with doas through systemd, whose systemctl asks for the
+# passphrase, and an ext4 file system in it that the account owns, which systemd mounts when
+# something reads /mnt/keys, and lets the account write there.
+
+login user
+set passphrase {a passphrase of 2 words}
+# The kernel finds the stick a while after the boot, and udev its label a while after it is made.
+wait_for {[ -b /dev/sda ]} 60
+run_unlocking {cryptsetup luksFormat --label keys-luks --sector-size 4096 --cipher xchacha12,aes-adiantum-plain64 /dev/sda}
+wait_for {blkid -t LABEL=keys-luks > /dev/null}
+expect_match [run_ok {cryptsetup luksDump /dev/sda}] {cipher:\s+xchacha12,aes-adiantum-plain64} "the cipher of the stick"
+run_unlocking {doas systemctl start systemd-cryptsetup@keys}
+wait_for {[ -w /dev/mapper/keys ]}
+run_ok {mkfs.ext4 -L keys -E root_owner=$(id -u):$(id -g) /dev/mapper/keys}
+wait_for {[ /dev/disk/by-label/keys -ef /dev/mapper/keys ]}
+expect_equal [run_ok {blkid -t LABEL=keys | wc -l}] 1 "the devices labelled keys"
+wait_for {ls /mnt/keys > /dev/null 2>&1}
+run_ok {[ ! -e /dev/usb-storage ]}
+run_ok {[ "$(stat -c %U /mnt/keys)" = "$(id -un)" ]}
+run_ok {echo probe > /mnt/keys/probe.txt}
+expect_equal [run_ok {cat /mnt/keys/probe.txt}] probe "what was written to the stick"
+set mount [run_ok {findmnt -n -r -t ext4 -o TARGET,SOURCE,OPTIONS /mnt/keys}]
+expect_match $mount {^/mnt/keys /dev/mapper/keys rw,nosuid,nodev,noexec,} "the mount of the stick"
+expect_match $mount {,sync(,|$)} "the writes of the stick"
+logout

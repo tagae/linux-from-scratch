@@ -1,7 +1,7 @@
-# An exFAT stick that is not labelled KEYS is mounted on /mnt/usb-storage, whoever reads it, as a FAT
-# one is. The stick of the tests is made one as sticks come, with an MBR partition of type 7, which
-# the regular account makes, after it erases the signatures of the exFAT file system on the drive,
-# which would be /dev/usb-storage as well.
+# An exFAT stick is mounted on /mnt/usb-storage, whoever reads it, as a FAT one is. The stick of the
+# tests is made one as sticks come, with an MBR partition of type 7, which the regular account makes,
+# after it erases the signatures of the exFAT file system on the drive, which would be
+# /dev/usb-storage as well.
 
 login user
 run_ok {wipefs --all /dev/sdb1}

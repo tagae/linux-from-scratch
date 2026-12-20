@@ -1,9 +1,13 @@
-# After the restart, the keys are gone from memory, and are on the stick, whose secret key works, as
-# does the one that the copy on paper and the public key rebuild.
+# After the restart, the keys are gone from memory, and are on the stick, which is closed and opens
+# again with its passphrase, and whose secret key works, as does the one that the copy on paper and
+# the public key rebuild.
 
 login user
+set passphrase {a passphrase of 2 words}
 run_ok {gpg --list-secret-keys test@example.org} 2
-wait_for {ls /mnt/keys > /dev/null 2>&1} 60
+wait_for {blkid -t LABEL=keys-luks > /dev/null} 60
+run_unlocking {doas systemctl start systemd-cryptsetup@keys}
+wait_for {ls /mnt/keys > /dev/null 2>&1}
 expect_match [run_ok {head -n 1 /mnt/keys/test@example.org-secret.asc}] {BEGIN PGP PRIVATE KEY BLOCK} "the secret key on the stick"
 # The clock goes back to the time the image was made at a restart, which makes the key younger than
 # the machine.

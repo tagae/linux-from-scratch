@@ -77,12 +77,12 @@ proc blank_disk {name mib} {
 }
 
 # QEMU arguments that attach a USB stick, for `boot`: a disk of 128 MiB, made blank once, which then
-# keeps what is written to it.
+# keeps what is written to it. The monitor can unplug it (device_del stick) and plug it in again.
 proc stick {} {
     global work
     set image $work/stick.img
     if {![file exists $image]} { blank_disk stick 128 }
-    return "-drive if=none,id=stick,file=$image,format=raw -device usb-storage,drive=stick"
+    return "-drive if=none,id=stick,file=$image,format=raw -device usb-storage,id=stick,drive=stick"
 }
 
 # Fails if the console prints anything within the seconds. The system is idle at the login prompt, and
@@ -148,6 +148,40 @@ proc expect_refused {line pattern what} {
 # has not after the seconds.
 proc wait_for {condition {seconds 30}} {
     run_ok "n=0; until $condition || \[ \$n -ge $seconds \]; do sleep 1; n=\$((n + 1)); done; $condition"
+}
+
+# Runs a line as run_ok does, typing the passphrase in the variable of that name at each prompt for
+# one, and YES at each confirmation that asks for it in capital letters. cryptsetup, systemd's
+# ask-password agent and systemd-cryptenroll ask like that.
+proc run_unlocking {line} {
+    global commands passphrase
+    incr commands
+    set id L$commands
+    set output ""
+    send -- "echo BEGIN''_$id; $line; echo END''_$id=\$?\r"
+    expect {
+        -re {Type 'yes' in capital letters\): ?} {
+            append output $expect_out(buffer)
+            send -- "YES\r"
+            exp_continue
+        }
+        -re {(?:nter|erify)[^\r\n]*pass(?:phrase|word)[^\r\n]*?: ?} {
+            append output $expect_out(buffer)
+            # cryptsetup writes its prompt, and only then turns the echo off, which discards what
+            # has arrived by then: the answer follows the prompt by a moment.
+            after 1000
+            send -- "$passphrase\r"
+            exp_continue
+        }
+        -re "END_$id=(\[0-9\]+)" {
+            append output $expect_out(buffer)
+            set status $expect_out(1,string)
+        }
+        timeout { fail "the command did not finish: $line" }
+        eof     { fail "QEMU exited during the command: $line" }
+    }
+    if {$status != 0} { fail "'$line' exited with $status, saying: [clean $output]" }
+    return [clean $output]
 }
 
 #===[ The suite ]===

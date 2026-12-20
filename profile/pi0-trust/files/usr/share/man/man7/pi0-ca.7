@@ -18,7 +18,7 @@ The client authority stands apart: it signs the certificates of the devices
 that log in to servers, which alone trust it.
 .Pp
 The Pi keeps nothing, so the root and the client authority each live in a
-folder of a KEYS stick of its own,
+folder of an encrypted stick of its own,
 .Pa ca
 and
 .Pa client-ca ,
@@ -51,7 +51,7 @@ dates from it:
 timedatectl set-time 'YYYY-MM-DD HH:MM:SS UTC'
 .Ed
 .It
-Plug in the authority's KEYS stick, and open it if it is encrypted
+Plug in the authority's stick for the keys, and open it
 .Pq see Xr pi0-trust 7 .
 Plug in the stick that carries requests and certificates too.
 .It
@@ -62,27 +62,43 @@ in
 .Xr pi0-pgp 7 .
 .El
 .Ss Ending a ceremony
-After a ceremony that changes an authority, copy its folder: without it the
-authority is lost.
-The copy goes on a stick that no networked computer sees, as it holds the keys,
-and that is not labelled KEYS, so that it is mounted on
-.Pa /mnt/usb-storage :
-unplug the stick that carries certificates first.
+After a ceremony that changes an authority, copy its folder to an encrypted
+stick for backups, made like the authority's, and kept where no networked
+computer sees it: without the copy the authority is lost.
+Only one stick is open at a time, and the sticks have the same name, so the
+folder goes through memory while you swap them:
 .Bd -literal -offset indent
-cp -r $CA_DIR /mnt/usb-storage/
+cp -r $CA_DIR /tmp/
+doas systemctl stop systemd-cryptsetup@keys
+.Ed
+.Pp
+Unplug the authority's stick, plug in the stick for backups, and copy the folder
+to it:
+.Bd -literal -offset indent
+doas systemctl start systemd-cryptsetup@keys
+cp -r /tmp/${CA_DIR##*/} /mnt/keys/
 .Ed
 .Pp
 Then power off
 .Pq see Xr pi0-trust 7 .
 .Ss Restoring an authority
-Copy its folder from the backup to a new KEYS stick.
-This does so for the root authority's:
+Copy its folder from the stick for backups to a new encrypted stick for the
+keys, the other way round.
+This starts so for the root authority's:
 .Bd -literal -offset indent
-cp -r /mnt/usb-storage/ca /mnt/keys/
+doas systemctl start systemd-cryptsetup@keys
+cp -r /mnt/keys/ca /tmp/
+doas systemctl stop systemd-cryptsetup@keys
+.Ed
+.Pp
+Swap the sticks, as above, and copy the folder to the new one:
+.Bd -literal -offset indent
+doas systemctl start systemd-cryptsetup@keys
+cp -r /tmp/ca /mnt/keys/
 .Ed
 .Sh AUTHORITIES
 .Ss Making the root or the client authority
-Make each on a KEYS stick of its own
+Make each on an encrypted stick of its own
 .Pq see Xr pi0-trust 7 .
 Set these for the root authority, with the names of your own organisation and
 authority:
@@ -152,7 +168,7 @@ A server authority that signs on a networked computer, as step-ca does, is an
 intermediate one whose key is made in a YubiKey, which never gives it out.
 There is no copy of that key.
 The root authority signs its certificate here: plug in the YubiKey with the root
-authority's KEYS stick, and set:
+authority's stick, and set:
 .Bd -literal -offset indent
 export CA_DIR=/mnt/keys/ca
 .Ed

@@ -109,10 +109,8 @@ their vendors and products.
 The regular account can write to every USB stick and drive, so check the name
 before any command here that erases one.
 .Ss FAT and exFAT file systems
-systemd mounts a FAT or exFAT file system labelled KEYS on
-.Pa /mnt/keys ,
-and one of the others, labelled or not, on
-.Pa /mnt/usb-storage ,
+systemd mounts a FAT or exFAT file system on
+.Pa /mnt/usb-storage
 when something reads the directory, and unmounts it after about 10 seconds of
 disuse: wait 15 seconds, or until
 .Ic findmnt -t vfat,exfat
@@ -160,6 +158,10 @@ mkfs.btrfs -L backup /dev/sda3
 exFAT, which holds files of over 4 GiB, takes the place of FAT on the first
 partition:
 .Ic mkfs.exfat -L PHOTOS /dev/sda1 .
+mkfs.fat makes a file system on a whole device, with no partition table, only
+with
+.Fl I :
+.Ic mkfs.fat -I -F 32 -n PHOTOS /dev/sda .
 Where there is a file system, mkfs.ext4 asks before it erases it, mkfs.btrfs
 refuses to without
 .Fl f ,
@@ -244,27 +246,9 @@ as memory is too small for most.
 Writing over flash storage does not erase it for certain, as it keeps blocks
 that no write reaches: erase an encrypted stick through its key slots
 .Pq see Sx \&An encrypted stick for the keys .
-.Ss Formatting a stick for the keys
-This erases the stick, here /dev/sda:
-.Bd -literal -offset indent
-mkfs.fat -I -F 32 -n KEYS /dev/sda
-.Ed
-.Pp
-The file system takes the whole device, which
-.Fl I
-allows.
-To make it on a partition, name the partition, such as /dev/sda1, and leave
-.Fl I
-out.
-.Ic fatlabel /dev/sda1 KEYS
-gives the label to a file system that exists, and any other label moves a stick
-from
-.Pa /mnt/keys
-to
-.Pa /mnt/usb-storage .
 .Ss \&An encrypted stick for the keys
-The stick for the keys can be encrypted with LUKS: whoever gets it then reads
-nothing of it without its passphrase, or a YubiKey enrolled for it.
+The stick for the keys is encrypted with LUKS: whoever gets it reads nothing of
+it without its passphrase, or a YubiKey enrolled for it.
 Opening and closing it takes root, which
 .Xr doas 1
 gives the regular account for these two commands alone, written as below.
@@ -272,17 +256,21 @@ Making such a stick erases it, here /dev/sda, so check first with
 .Ic lsblk -f
 that it is the stick:
 .Bd -literal
-cryptsetup luksFormat --label KEYS-LUKS --sector-size 4096 \e
+cryptsetup luksFormat --label keys-luks --sector-size 4096 \e
     --cipher xchacha12,aes-adiantum-plain64 /dev/sda
 doas systemctl start systemd-cryptsetup@keys
-mkfs.fat -I -n KEYS /dev/mapper/keys
+mkfs.ext4 -L keys -E root_owner=$(id -u):$(id -g) /dev/mapper/keys
 .Ed
 .Pp
 cryptsetup asks you to type YES, then twice for a new passphrase.
 Choose a long one, as whoever guesses it reads the stick.
 The second command opens the stick, and asks for the passphrase.
-The stick is then used as a plain one, as
-.Pa /mnt/keys .
+The third makes the file system that holds the keys, which belongs to the
+regular account.
+systemd mounts it on
+.Pa /mnt/keys
+when something reads the directory, and unmounts it after about 10 seconds of
+disuse.
 .Pp
 To open the stick with a YubiKey as well, enrol it, with the stick and the
 YubiKey plugged in.

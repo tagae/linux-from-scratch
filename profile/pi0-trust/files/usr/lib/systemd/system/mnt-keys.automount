@@ -1,5 +1,5 @@
 [Unit]
-Description=Mount of the USB stick with the label KEYS on first access
+Description=Mount of the encrypted USB stick for the keys on first access
 
 [Automount]
 Where=/mnt/keys

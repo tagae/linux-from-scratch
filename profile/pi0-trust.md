@@ -4,10 +4,9 @@ Air-gapped Privacy System for Raspberry Pi Zero
 A Raspberry Pi Zero Linux for private, sensitive work, on a computer that is on no network and keeps
 nothing of what is done on it. Its uses:
 
-* making OpenPGP keys, keeping them on USB storage and on paper, and moving their subkeys to a
-  YubiKey, which `ykman` also manages;
-* running a certificate authority kept on a USB stick, for X.509 and SSH certificates;
-* keeping keys on an encrypted USB stick (LUKS), which a passphrase or a YubiKey opens;
+* making OpenPGP keys, keeping them on an encrypted USB stick and on paper, and moving their subkeys
+  to a YubiKey, which `ykman` also manages;
+* running a certificate authority kept on an encrypted USB stick, for X.509 and SSH certificates;
 * partitioning USB sticks and drives, making and checking FAT, exFAT, ext4 and BTRFS file systems on
   them, moving files between them, and copying them whole.
 
@@ -41,16 +40,16 @@ It does not encrypt the SD card, nor check at boot that the card holds what was 
 file system made to attack it can exploit a flaw in that code, and a device that poses as a keyboard
 can type on the console.
 
-The USB stick for the keys holds secret keys encrypted with passphrases, which are hashed to slow
-down guessing: as many times as OpenPGP can encode for OpenPGP keys, and with scrypt (X.509) or
-bcrypt (SSH) for the keys of certificate authorities. Whoever gets the stick has to guess the
-passphrases: choose long ones. A copy of an OpenPGP key on paper is protected by the same
-passphrase.
+The USB stick for the keys is encrypted as a whole (LUKS), and opens with a passphrase, or with a
+YubiKey enrolled for it and its PIN. If both are lost, so is what it holds. The regular account
+makes it, and opens and closes it with `doas`.
 
-A stick for the keys may be encrypted as a whole, which also hides the rest of what it holds: public
-keys, revocation certificates and the records of certificate authorities. It opens with a
-passphrase, or with a YubiKey enrolled for it and its PIN. If both are lost, so is what it holds.
-The regular account makes it, and opens and closes it with `doas`.
+It holds secret keys encrypted with passphrases of their own, which are hashed to slow down
+guessing: as many times as OpenPGP can encode for OpenPGP keys, and with scrypt (X.509) or bcrypt
+(SSH) for the keys of certificate authorities. Whoever gets the stick and its passphrase or YubiKey
+has to guess those passphrases too: choose long ones. A copy of an OpenPGP key on paper is protected
+by the same passphrase. The stick also hides the rest of what it holds: public keys, revocation
+certificates and the records of certificate authorities.
 
 Beyond its reach are attacks on the hardware, such as probing or freezing the memory, or measuring
 its power and radiation; Broadcom's boot firmware, which nothing on the Pi Zero can check; and a
@@ -77,8 +76,9 @@ What You Need
 * For OpenPGP keys, a USB stick, and a YubiKey to take their subkeys. A copy on paper takes a
   printer that a cable connects to a computer on no network, or a pen. To read its QR code back with
   a Pi camera, the system has to be enhanced and rebuilt to support one.
-* For a certificate authority, a USB stick for it, and another to carry requests and certificates. A
-  server authority that signs on a networked computer also takes a YubiKey, which holds its key.
+* For a certificate authority, a USB stick for it, another for its backup, and a third to carry
+  requests and certificates. A server authority that signs on a networked computer also takes a
+  YubiKey, which holds its key.
 
 
 Quick Start

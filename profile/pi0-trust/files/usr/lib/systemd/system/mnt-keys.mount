@@ -1,13 +1,17 @@
 [Unit]
-Description=USB stick with the label KEYS
+Description=Encrypted USB stick for the keys, opened as /dev/mapper/keys
 # Without a stick, the access that triggered the mount fails after this long, rather than after the
 # 90 seconds that systemd waits for a device.
 JobTimeoutSec=10s
+# Closing the stick unmounts this first, as the close fails while the file system is mounted.
+After=systemd-cryptsetup@keys.service
+PartOf=systemd-cryptsetup@keys.service
 
 [Mount]
-# mount tells FAT from exFAT by probing the device.
-What=/dev/disk/by-label/KEYS
+# The file system that pi0-trust(7) makes in the opened stick, labelled keys. Only ext4 is mounted
+# here: a FAT or exFAT file system with that label is /dev/usb-storage's.
+What=/dev/disk/by-label/keys
 Where=/mnt/keys
-# FAT and exFAT have no owners: the files belong to the regular account (UID 1000), and to nobody
-# else but root. Writes reach the stick as they are made.
-Options=nosuid,nodev,noexec,sync,uid=1000,gid=999,umask=0077
+Type=ext4
+# The files belong to the account that makes them. Writes reach the stick as they are made.
+Options=nosuid,nodev,noexec,sync

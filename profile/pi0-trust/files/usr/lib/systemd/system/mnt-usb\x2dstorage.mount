@@ -1,5 +1,5 @@
 [Unit]
-Description=USB stick with a FAT or exFAT file system that is not labelled KEYS
+Description=USB stick with a FAT or exFAT file system
 # Without a stick, the access that triggered the mount fails after this long, rather than after the
 # 90 seconds that systemd waits for a device.
 JobTimeoutSec=10s

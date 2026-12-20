@@ -460,7 +460,7 @@ lfs_system_install polkit
 # rights, but for the opening and closing of the encrypted stick with doas (above): LFS_USER, of
 # the group `users`, with bash for shell. Its group reaches the security keys' hidraw devices and
 # the devices of USB sticks and drives (the profile's udev rules), and the files of the sticks
-# that mnt-keys.mount and mnt-usb\x2dstorage.mount mount.
+# that mnt-usb\x2dstorage.mount mounts.
 (
     user_shell=/bin/bash
     lfs_system_add_user

@@ -2,7 +2,7 @@
 # `openssl req` makes and `openssl ca` runs. One directory holds one authority: its key (ca.key) and certificate (ca.crt), the
 # certificates that it signed (certs/), their database (index.txt) and the number of its next
 # revocation list (crlnumber). It is the one that CA_DIR names in the environment, or else the
-# folder `ca` of the KEYS stick.
+# folder `ca` of the stick for the keys.
 CA_DIR = /mnt/keys/ca
 # The names that a server certificate is for (DNS:www.example.org), from SAN in the environment:
 # without them, signing one fails.

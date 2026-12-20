@@ -1,21 +1,20 @@
-# A FAT stick with another label than KEYS is mounted on /mnt/usb-storage, whoever reads it, and is
-# not the stick of the keys: the stick of the tests, which holds the keys' files, gets another
-# label.
+# A FAT stick is mounted on /mnt/usb-storage, whoever reads it, and is not the stick of the keys: the
+# stick of the tests, which held the keys, is made one with another file system, whose signatures,
+# among them the second header of the LUKS device, are erased first.
 
 login user
-# fatlabel writes to the stick, which must not be mounted: systemd unmounts it when it is idle.
-wait_for {! grep -q ' /mnt/keys .* vfat ' /proc/self/mountinfo}
-run_ok {fatlabel /dev/sda DATA}
-# udev finds the new label a while after it is written.
-wait_for {[ -e /dev/usb-storage ]}
+run_ok {wipefs --all /dev/sda}
+run_ok {mkfs.fat -I -F 32 -n DATA /dev/sda}
+# udev finds the file system a while after it is made.
+wait_for {[ /dev/usb-storage -ef /dev/sda ]}
 wait_for {ls /mnt/usb-storage > /dev/null 2>&1}
-expect_match [run_ok {ls /mnt/usb-storage}] {test@example\.org-secret\.asc} "the files of the stick"
 run_ok {echo probe > /mnt/usb-storage/probe.txt}
 expect_equal [run_ok {cat /mnt/usb-storage/probe.txt}] probe "what was written to the stick"
 set mount [run_ok {grep ' /mnt/usb-storage .* vfat ' /proc/self/mountinfo}]
 foreach option {nosuid nodev noexec} {
     expect_match $mount $option "the mount options of /mnt/usb-storage"
 }
-# Without the label KEYS, nothing is on /mnt/keys: the access fails after the job's ten seconds.
+# With no stick for the keys open, nothing is on /mnt/keys: the access fails after the job's ten
+# seconds.
 run_ok {! ls /mnt/keys > /dev/null 2>&1}
 logout

@@ -1,11 +1,12 @@
-# The ceremonies of pi0-ca(7), typed as it gives them, on the stick of the tests, made the stick of
-# the keys again, with requests and certificates on the drive. The one stick holds both authorities.
+# The ceremonies of pi0-ca(7), typed as it gives them, on the stick of the tests, made the encrypted
+# stick of the keys again, with requests and certificates on the drive. The one stick holds both
+# authorities.
 # The X.509 certificates hold what openssl.cnf of the profile says, whatever a request asks for, an
 # intermediate authority's is good for the servers of one domain, and a revoked one is on the
-# revocation list; a copy of an authority's folder gets it back; SSH certificates are signed and
-# revoked. Two years on, certificates are signed anew, and what a renewed authority signed before
-# stays valid. QEMU emulates no YubiKey: the server authority's request is openssl's, in place of
-# ykman's.
+# revocation list; a second encrypted stick, swapped in for the first, keeps a copy of an
+# authority's folder and gives it back; SSH certificates are signed and revoked. Two years on,
+# certificates are signed anew, and what a renewed authority signed before stays valid. QEMU
+# emulates no YubiKey: the server authority's request is openssl's, in place of ykman's.
 
 # Runs a line as run_ok does, typing the passphrase at each prompt for one, and y at each question.
 proc run_answering {line} {
@@ -53,13 +54,16 @@ proc request {name} {
 
 login user
 set passphrase {a passphrase of 2 words}
-wait_for {! grep -qE ' /mnt/(keys|usb-storage) .* vfat ' /proc/self/mountinfo}
-run_ok {mkfs.fat -I -F 32 -n KEYS /dev/sda}
+wait_for {! grep -q ' /mnt/usb-storage .* vfat ' /proc/self/mountinfo}
+run_unlocking {cryptsetup luksFormat --label keys-luks --sector-size 4096 --cipher xchacha12,aes-adiantum-plain64 /dev/sda}
 run_ok {mkfs.fat -I -F 32 -n CERTS /dev/sdb}
 # The drive's earlier partitions are gone once the kernel has read it anew.
 wait_for {[ ! -e /dev/sdb2 ]}
-wait_for {blkid -t LABEL=KEYS > /dev/null}
+wait_for {blkid -t LABEL=keys-luks > /dev/null}
 wait_for {blkid -t LABEL=CERTS > /dev/null}
+run_unlocking {doas systemctl start systemd-cryptsetup@keys}
+wait_for {[ -w /dev/mapper/keys ]}
+run_ok {mkfs.ext4 -L keys -E root_owner=$(id -u):$(id -g) /dev/mapper/keys}
 wait_for {[ -e /dev/usb-storage ]}
 wait_for {ls /mnt/keys > /dev/null 2>&1}
 wait_for {ls /mnt/usb-storage > /dev/null 2>&1}
@@ -164,13 +168,43 @@ run_ok {openssl verify -x509_strict -purpose sslclient -CAfile $CA_DIR/ca.crt /m
 
 #===[ Ending a ceremony, and restoring an authority ]===
 
+# Closes the open stick, and swaps the stick of the QEMU device $out for the one of $in, which
+# is a disk image: both are called keys-luks, so only one is plugged in. The one that comes is
+# /dev/sda, as the first was. QEMU drops a drive with the device that it was unplugged from.
+proc swap_sticks {out in image} {
+    run_ok {doas systemctl stop systemd-cryptsetup@keys}
+    wait_for {[ ! -e /dev/mapper/keys ]}
+    expect_equal [regexp {Error} [monitor "device_del $out"]] 0 "unplugging the stick $out"
+    wait_for {[ ! -e /dev/sda ]}
+    expect_match [monitor "drive_add 0 if=none,id=$in,file=$image,format=raw"] {OK} "the drive of the stick $in"
+    expect_equal [regexp {Error} [monitor "device_add usb-storage,id=$in,drive=$in"]] 0 "plugging the stick $in in"
+    # udev gives the stick to the group a while after the kernel finds it.
+    wait_for {[ "$(stat -c %G /dev/sda 2> /dev/null)" = users ]} 60
+}
+
 run_ok {export CA_DIR=/mnt/keys/ca}
+set backup [blank_disk backup 64]
 # A copy that is made again goes into the folder of the last one.
-run_ok {cp -r $CA_DIR /mnt/usb-storage/}
-run_ok {cp -r $CA_DIR /mnt/usb-storage/}
-run_ok {diff -r $CA_DIR /mnt/usb-storage/ca}
-run_ok {mv $CA_DIR /tmp/lost-ca}
-run_ok {cp -r /mnt/usb-storage/ca /mnt/keys/}
+run_ok {cp -r $CA_DIR /tmp/}
+run_ok {cp -r $CA_DIR /tmp/}
+run_ok {diff -r $CA_DIR /tmp/ca}
+swap_sticks stick backup $backup
+run_unlocking {cryptsetup luksFormat --label keys-luks --sector-size 4096 --cipher xchacha12,aes-adiantum-plain64 /dev/sda}
+run_unlocking {doas systemctl start systemd-cryptsetup@keys}
+wait_for {[ -w /dev/mapper/keys ]}
+run_ok {mkfs.ext4 -L keys -E root_owner=$(id -u):$(id -g) /dev/mapper/keys}
+wait_for {ls /mnt/keys > /dev/null 2>&1}
+run_ok {cp -r /tmp/${CA_DIR##*/} /mnt/keys/}
+run_ok {diff -r /tmp/ca $CA_DIR}
+run_ok {mv /tmp/ca /tmp/lost-ca}
+
+# The authority's stick comes back with the folder lost, and the backup's gives it back.
+run_ok {cp -r /mnt/keys/ca /tmp/}
+swap_sticks backup stick $work/stick.img
+run_unlocking {doas systemctl start systemd-cryptsetup@keys}
+wait_for {ls /mnt/keys > /dev/null 2>&1}
+run_ok {rm -r $CA_DIR}
+run_ok {cp -r /tmp/ca /mnt/keys/}
 run_ok {diff -r /tmp/lost-ca $CA_DIR}
 
 #===[ Revocation ]===

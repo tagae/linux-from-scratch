@@ -20,8 +20,7 @@ and put your own name and address in the commands.
 For RSA keys, give rsa4096 in place of ed25519 and of cv25519.
 .Bl -enum -width 2n
 .It
-Plug in the YubiKey and a USB stick with a FAT file system labelled KEYS, or open
-an encrypted one
+Plug in the YubiKey and the encrypted USB stick for the keys, and open it
 .Pq see Xr pi0-trust 7 .
 This lists what the stick holds, and fails without one:
 .Bd -literal
@@ -76,11 +75,11 @@ gpg --quick-add-key $fpr ed25519 auth 0
 .It
 Write the secret key, the public key and the revocation certificate to the
 stick.
-First check that this lists one device, as of two sticks labelled KEYS, either
-may be the one on
+First check that this lists one device, as of two file systems labelled keys,
+either may be the one on
 .Pa /mnt/keys :
 .Bd -literal
-blkid -t LABEL=KEYS
+blkid -t LABEL=keys
 .Ed
 .Pp
 Then write them:
