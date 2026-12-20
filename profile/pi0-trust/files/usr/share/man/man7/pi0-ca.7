@@ -9,35 +9,93 @@
 signs X.509 certificates, such as those of web servers, and
 .Xr ssh-keygen 1
 signs SSH certificates.
-The Pi keeps nothing, so an authority lives in a folder of a KEYS stick, such as
-.Pa ca :
-its keys, encrypted with their passphrases, and its records.
-Keep a copy of the folder on another stick, as without it the authority is lost
-.Pq see Sx Backing up an authority .
-.Pp
-.Xr pi0-trust 7
-describes the system, the KEYS stick and powering off, which is what protects
-your work.
-Set the clock before you make keys or sign, as certificates take their dates
-from it
-.Pq see Xr pi0-trust 7 .
-Before you make keys, add the randomness of a YubiKey, if you have one, as in
-step 3 of
-.Dq Making an OpenPGP key
-in
-.Xr pi0-pgp 7 .
 .Pp
 Three X.509 authorities share the work.
 The root authority, which your devices trust, signs the server authority, whose
-key is in a YubiKey and which signs the certificates of servers.
+key is in a YubiKey and which signs the certificates of servers on a networked
+computer.
 The client authority stands apart: it signs the certificates of the devices
 that log in to servers, which alone trust it.
 .Pp
-The commands for an authority find its folder in CA_DIR, so set it first.
+The Pi keeps nothing, so the root and the client authority each live in a
+folder of a KEYS stick of its own,
+.Pa ca
+and
+.Pa client-ca ,
+with the authority's key, encrypted with a passphrase, its certificate and its
+records.
+The commands find the folder in CA_DIR.
+.Pp
+Each task of this page is a ceremony: begin it as
+.Sx Beginning a ceremony
+says, run its commands, and end it as
+.Sx Ending a ceremony
+says.
+.Ss Lifetimes
+.Bl -column "server and client certificates" "20 years"
+.It Sy What Ta Sy Lasts Ta Sy Renew it
+.It root authority Ta 20 years Ta with 5 years left
+.It client authority Ta 20 years Ta with 800 days left
+.It server authority Ta 5 years Ta some months ahead
+.It server and client certificates Ta 800 days Ta before they expire
+.It revocation lists Ta 800 days Ta before they expire
+.It SSH certificates Ta 800 days Ta before they expire
+.El
+.Sh CEREMONIES
+.Ss Beginning a ceremony
+.Bl -enum -width 2n
+.It
+Log in as the regular account, and set the clock, as certificates take their
+dates from it:
+.Bd -literal
+timedatectl set-time 'YYYY-MM-DD HH:MM:SS UTC'
+.Ed
+.It
+Plug in the authority's KEYS stick, and open it if it is encrypted
+.Pq see Xr pi0-trust 7 .
+Plug in the stick that carries requests and certificates too.
+.It
+Before a ceremony that makes keys, add the randomness of a YubiKey, if you have
+one, as in step 3 of
+.Dq Making an OpenPGP key
+in
+.Xr pi0-pgp 7 .
+.El
+.Ss Ending a ceremony
+After a ceremony that changes an authority, copy its folder: without it the
+authority is lost.
+The copy goes on a stick that no networked computer sees, as it holds the keys,
+and that is not labelled KEYS, so that it is mounted on
+.Pa /mnt/usb-storage :
+unplug the stick that carries certificates first.
+.Bd -literal -offset indent
+cp -r $CA_DIR /mnt/usb-storage/
+.Ed
+.Pp
+Then power off
+.Pq see Xr pi0-trust 7 .
+.Ss Restoring an authority
+Copy its folder from the backup to a new KEYS stick.
+This does so for the root authority's:
+.Bd -literal -offset indent
+cp -r /mnt/usb-storage/ca /mnt/keys/
+.Ed
+.Sh AUTHORITIES
+.Ss Making the root or the client authority
+Make each on a KEYS stick of its own
+.Pq see Xr pi0-trust 7 .
+Set these for the root authority, with the names of your own organisation and
+authority:
 .Bd -literal -offset indent
 export CA_DIR=/mnt/keys/ca
+name='/O=Example/CN=Example Root CA' file=root-ca.crt
 .Ed
-.Ss Making the root authority
+.Pp
+Or these for the client authority:
+.Bd -literal -offset indent
+export CA_DIR=/mnt/keys/client-ca
+name='/O=Example/CN=Example Client CA' file=client-ca.crt
+.Ed
 .Bl -enum -width 2n
 .It
 Make the folder and its records.
@@ -57,27 +115,51 @@ openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 |
     openssl pkcs8 -topk8 -scrypt -scrypt_p 5 -out $CA_DIR/ca.key
 .Ed
 .It
-Make the authority's certificate, which lasts 20 years, with the names of your
-own organisation and authority, and copy it to another stick, for whoever is to
-trust it:
+Make the authority's certificate, and copy it to the other stick, for those who
+are to trust it: your devices the root authority's, your servers the client
+authority's.
 .Bd -literal
-openssl req -x509 -new -days 7305 \e
-    -subj '/O=Example/CN=Example Root CA' \e
+openssl req -x509 -new -days 7305 -subj "$name" \e
     -key $CA_DIR/ca.key -out $CA_DIR/ca.crt
-cp $CA_DIR/ca.crt /mnt/usb-storage/
+cp $CA_DIR/ca.crt /mnt/usb-storage/$file
 .Ed
 .El
-.Ss Making the server authority on a YubiKey
+.Ss Renewing the root or the client authority
+The new certificate has the key and the name of the old one, so all that the
+authority signed stays valid.
+Set CA_DIR and file as for making it.
+This shows when the certificate expires:
+.Bd -literal -offset indent
+openssl x509 -in $CA_DIR/ca.crt -noout -enddate
+.Ed
+.Pp
+This signs it anew, for 20 years from today, with a new serial number, and
+copies it out; openssl asks for the passphrase of the key:
+.Bd -literal -offset indent
+openssl x509 -in $CA_DIR/ca.crt -key $CA_DIR/ca.key -days 7305 \e
+    -set_serial 0x$(openssl rand -hex 16) -out $CA_DIR/new.crt &&
+    mv $CA_DIR/new.crt $CA_DIR/ca.crt
+cp $CA_DIR/ca.crt /mnt/usb-storage/$file
+.Ed
+.Pp
+Give it to all who trust the authority before the old one expires.
+.Pp
+An authority whose key is disclosed, or whose passphrase is lost, is replaced
+rather than renewed: make a new one in an empty folder, hand out its
+certificate, and sign anew all that the old one signed.
+.Ss Making the server authority
 A server authority that signs on a networked computer, as step-ca does, is an
 intermediate one whose key is made in a YubiKey, which never gives it out.
-The root authority signs its certificate here.
-There is no copy of the key: without the YubiKey, make another such authority.
-Plug in the YubiKey and the root authority's KEYS stick, and set CA_DIR to its
-folder.
+There is no copy of that key.
+The root authority signs its certificate here: plug in the YubiKey with the root
+authority's KEYS stick, and set:
+.Bd -literal -offset indent
+export CA_DIR=/mnt/keys/ca
+.Ed
 .Bl -enum -width 2n
 .It
-Set a PIN and a PUK of your own, and a new management key, which the PIN then
-protects:
+The first time that you use a YubiKey, set a PIN and a PUK of your own, and a
+new management key, which the PIN then protects:
 .Bd -literal
 ykman piv access change-pin
 ykman piv access change-puk
@@ -96,7 +178,11 @@ ykman piv certificates request --hash-algorithm sha384 \e
     9c /tmp/server-ca.pub /tmp/server-ca.csr
 .Ed
 .It
-Sign the request with the root authority, for the hosts of one domain:
+Sign the request with the root authority, for the hosts of one domain, which
+DOMAIN gives: clients accept the server authority's certificates for hosts of
+that domain and its subdomains only, and for no IP address.
+openssl asks for the passphrase of the root's key, shows the certificate, which
+lasts 5 years, and asks twice to confirm.
 .Bd -literal
 DOMAIN=local openssl ca -name intermediate -notext \e
     -in /tmp/server-ca.csr -out /tmp/server-ca.crt
@@ -110,50 +196,36 @@ cp /tmp/server-ca.crt /mnt/usb-storage/
 cp $CA_DIR/ca.crt /mnt/usb-storage/root-ca.crt
 .Ed
 .El
-.Ss Making the client authority
-It is made as the root authority is, on a KEYS stick of its own, in a folder of
-its own:
-.Bd -literal -offset indent
-export CA_DIR=/mnt/keys/client-ca
-.Ed
+.Ss Renewing the server authority
+Do this some months before its certificate expires, which the root authority's
+records show
+.Pq see Sx Renewing a certificate .
+Set CA_DIR as for making it, do steps 2 to 4 of
+.Sx Making the server authority ,
+and give the networked computer the new certificate.
+The new key takes the place of the old one in slot 9c.
+What the old key signed stays valid until it expires, as long as the old
+certificate does, and devices need no change.
 .Pp
-Do steps 1 and 2 of
-.Sx Making the root authority .
-Then make its certificate, under a name of its own, and copy it to another
-stick, for the servers:
-.Bd -literal -offset indent
-openssl req -x509 -new -days 7305 \e
-    -subj '/O=Example/CN=Example Client CA' \e
-    -key $CA_DIR/ca.key -out $CA_DIR/ca.crt
-cp $CA_DIR/ca.crt /mnt/usb-storage/client-ca.crt
-.Ed
-.Pp
-It signs the request of a device with
-.Fl name Cm client ,
-after the same checks as any
-.Pq see Sx Signing certificates .
-Name each certificate after its owner and device, such as alice-laptop.
-.Ss Backing up an authority
-Copy an authority once you have made it, and again after it signs or revokes, as
-its records change.
-The copy goes on a stick that no networked computer sees, as it holds the keys,
-and that is not labelled KEYS, so that it is mounted on
-.Pa /mnt/usb-storage :
-unplug the stick that carries certificates first.
-.Bd -literal -offset indent
-cp -r $CA_DIR /mnt/usb-storage/
-.Ed
-.Pp
-To get an authority back, copy its folder from there to a new KEYS stick.
-This does so for the folder
-.Pa ca :
-.Bd -literal -offset indent
-cp -r /mnt/usb-storage/ca /mnt/keys/
-.Ed
-.Ss Signing certificates
+A lost or broken YubiKey is replaced the same way, with all four steps, and the
+old authority's certificate revoked
+.Pq see Sx Revoking a certificate .
+.Sh CERTIFICATES
+openssl signs with the authority that CA_DIR names, and
+.Fl name
+gives the type, server or client.
+It asks for the passphrase of the authority's key, shows the certificate, and
+asks twice to confirm.
+.Fl days
+changes how long the certificate lasts: keep a server's at 825 days or less, as
+Apple's systems reject longer ones.
+.Pa /etc/ssl/openssl.cnf
+says what each type holds.
+.Ss Reading a request
 A request for a certificate, or CSR, comes on a stick, here as
-.Pa /mnt/usb-storage/nas.csr .
-Read it first.
+.Pa /mnt/usb-storage/nas.csr ,
+which stands for any request.
+Read it before you sign it.
 A certificate takes the request's public key and its subject, the name,
 organisation and place, and nothing else of it.
 .Bd -literal -offset indent
@@ -166,44 +238,33 @@ the same hash of its key from this command.
 openssl req -in /mnt/usb-storage/nas.csr -noout -pubkey |
     openssl sha256
 .Ed
-.Pp
-Sign it with
-.Fl name
-and its type: server, client or intermediate.
-For a server, SAN gives the names that the certificate is for, which are yours
-to check:
+.Ss Signing a server's certificate
+A server that the server authority does not sign for gets its certificate from
+the root authority.
+Read its request first.
+SAN gives the names that the certificate is for, which are yours to check.
+Give the certificate and the root's to whoever asked for it.
 .Bd -literal -offset indent
-SAN=DNS:nas.local,DNS:photos.local openssl ca \e
-    -name server -notext -in /mnt/usb-storage/nas.csr \e
-    -out /mnt/usb-storage/nas.crt
+export CA_DIR=/mnt/keys/ca
+SAN=DNS:nas.local,DNS:photos.local openssl ca -name server -notext \e
+    -in /mnt/usb-storage/nas.csr -out /mnt/usb-storage/nas.crt
+cp $CA_DIR/ca.crt /mnt/usb-storage/root-ca.crt
 .Ed
-.Pp
-An intermediate authority signs the certificates of servers, and no further
-authorities.
-DOMAIN gives the domain that limits it: clients accept its certificates for
-hosts of that domain and its subdomains only, and for no IP address
-.Pq see Sx Making the server authority on a YubiKey .
-.Pp
-openssl asks for the passphrase of the authority's key, shows the certificate,
-and asks twice to confirm.
-It refuses to sign a server's without SAN, or an intermediate authority's
-without DOMAIN.
-Server and client certificates last 800 days, and an intermediate authority's 5
-years, which
-.Fl days
-changes.
-Keep a server's at 825 days or less, as Apple's systems reject longer ones.
-.Pa /etc/ssl/openssl.cnf
-says what each type holds.
-Give the certificate, and
-.Pa ca.crt ,
-to whoever asked for it.
-.Ss Certificates for phones and tablets
-A device that cannot make a request gets its key from the Pi, with its
-certificate, in a PKCS#12 file that a passphrase encrypts.
-With CA_DIR at the client authority's folder, these make one for alice's phone.
+.Ss Signing a client's certificate
+Read the request first: the certificate takes its name, so check that it names
+the owner and the device, such as alice-laptop.
+.Bd -literal -offset indent
+export CA_DIR=/mnt/keys/client-ca
+openssl ca -name client -notext -in /mnt/usb-storage/alice-laptop.csr \e
+    -out /mnt/usb-storage/alice-laptop.crt
+.Ed
+.Ss Making a phone's key and certificate
+A device that cannot make a request, such as a phone or a tablet, gets its key
+from the Pi, with its certificate, in a PKCS#12 file that a passphrase
+encrypts.
 The key stays in memory, and openssl asks twice for the file's passphrase:
 .Bd -literal -offset indent
+export CA_DIR=/mnt/keys/client-ca
 openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-384 \e
     -noenc -subj /CN=alice-phone -keyout /tmp/alice-phone.key \e
     -out /tmp/alice-phone.csr
@@ -218,19 +279,40 @@ rm /tmp/alice-phone.key
 .Pp
 The passphrase is all that protects the key in the file: choose a long one, and
 delete the file once the device has the key.
-.Ss Revoking certificates
+.Ss Renewing a certificate
+Set CA_DIR to the folder of the authority that signed it.
 .Pa index.txt
-in the authority's folder lists what it signed, with serial numbers and
-subjects, and
+there lists what it signed: the second column is when each
+certificate expires, as YYMMDDHHMMSSZ.
 .Pa certs
-holds a copy of each, named after its serial number.
-Revoke one with that number in place of SERIAL:
+holds a copy of each, named after its serial number, which shows its names, with
+that number in place of SERIAL:
+.Bd -literal -offset indent
+cat $CA_DIR/index.txt
+openssl x509 -in $CA_DIR/certs/SERIAL.pem -noout \e
+    -subject -ext subjectAltName
+.Ed
+.Pp
+Sign the new certificate as the old one was, from the same request or one with a
+new key, with the same names.
+A phone gets a new key and file.
+The old certificate needs no revoking, as it expires.
+.Sh REVOCATION
+The authority that signed a certificate revokes it, so set CA_DIR to its
+folder,
+.Pa /mnt/keys/ca
+or
+.Pa /mnt/keys/client-ca .
+.Ss Revoking a certificate
+Find its serial number, and put it in place of SERIAL:
 .Bd -literal -offset indent
 cat $CA_DIR/index.txt
 openssl ca -revoke $CA_DIR/certs/SERIAL.pem
 .Ed
 .Pp
-Then make the revocation list, and give it to whoever checks the certificates:
+Then make the revocation list.
+.Ss Making a revocation list
+Give the list to whoever checks the certificates:
 .Bd -literal -offset indent
 openssl ca -gencrl -out /mnt/usb-storage/ca.crl
 .Ed
@@ -238,10 +320,18 @@ openssl ca -gencrl -out /mnt/usb-storage/ca.crl
 The list expires after 800 days, and programs that check it then reject every
 certificate of the authority.
 Make a new one before that, whether or not you have revoked any.
-.Ss SSH certificates
-The authority signs the SSH keys of users and hosts with a key of its own.
-Make it once; ssh-keygen asks twice for its passphrase.
-Its public key, copied to another stick, is what SSH servers trust to sign the
+.Pp
+Programs that check no list trust a revoked certificate until it expires: if the
+server authority's key is disclosed, replace the root authority.
+.Sh SSH CERTIFICATES
+The SSH authority signs the keys of users and hosts, with a key of its own in
+the root authority's folder, so set:
+.Bd -literal -offset indent
+export CA_DIR=/mnt/keys/ca
+.Ed
+.Ss Making the SSH authority
+ssh-keygen asks twice for the passphrase of the key.
+The public key, copied to another stick, is what SSH servers trust to sign the
 keys of users
 .Pq Cm TrustedUserCAKeys No in sshd_config ,
 and clients the keys of hosts.
@@ -250,15 +340,17 @@ mkdir -p $CA_DIR
 ssh-keygen -t ed25519 -a 100 -C 'Example SSH CA' -f $CA_DIR/ssh_ca
 cp $CA_DIR/ssh_ca.pub /mnt/usb-storage/
 .Ed
-.Pp
+.Ss Signing a user's or a host's key
 These sign a user's key, for the account alice, and a host's, for
-www.example.org, for 800 days, and write each certificate next to its key, as
-NAME-cert.pub:
+www.example.org, for 800 days, write each certificate next to its key, as
+NAME-cert.pub, and keep a copy of it, which revoking it takes:
 .Bd -literal -offset indent
 ssh-keygen -s $CA_DIR/ssh_ca -I alice -n alice -V +800d \e
     /mnt/usb-storage/id_ed25519.pub
+cp /mnt/usb-storage/id_ed25519-cert.pub $CA_DIR/alice-cert.pub
 ssh-keygen -s $CA_DIR/ssh_ca -I www -h -n www.example.org -V +800d \e
     /mnt/usb-storage/ssh_host_ed25519_key.pub
+cp /mnt/usb-storage/ssh_host_ed25519_key-cert.pub $CA_DIR/www-cert.pub
 .Ed
 .Pp
 .Fl n
@@ -266,23 +358,32 @@ names the accounts or hosts that the certificate is for, which are yours to
 check, and
 .Fl I
 names it in the logs of servers.
-This shows a certificate:
+.Ss Renewing an SSH certificate
+This shows whom a certificate is for, and when it expires:
 .Bd -literal -offset indent
-ssh-keygen -L -f /mnt/usb-storage/id_ed25519-cert.pub
+ssh-keygen -L -f $CA_DIR/alice-cert.pub
 .Ed
 .Pp
-Revoking a certificate takes a copy of it, so keep one of each.
-These put one on a revocation list, which SSH servers read
-.Pq Cm RevokedKeys No in sshd_config :
+Before then, sign the key again as above.
+The authority's key does not expire.
+.Ss Revoking an SSH certificate
+SSH servers read a revocation list
+.Pq Cm RevokedKeys No in sshd_config .
+This makes the list, with a first certificate:
 .Bd -literal -offset indent
-cp /mnt/usb-storage/id_ed25519-cert.pub $CA_DIR/alice-cert.pub
 ssh-keygen -k -f $CA_DIR/revoked.krl -s $CA_DIR/ssh_ca.pub \e
     $CA_DIR/alice-cert.pub
+cp $CA_DIR/revoked.krl /mnt/usb-storage/
 .Ed
 .Pp
 To add to a list that exists, which ssh-keygen otherwise replaces, give
 .Fl u
-too.
+too:
+.Bd -literal -offset indent
+ssh-keygen -k -u -f $CA_DIR/revoked.krl -s $CA_DIR/ssh_ca.pub \e
+    $CA_DIR/www-cert.pub
+cp $CA_DIR/revoked.krl /mnt/usb-storage/
+.Ed
 .Sh SEE ALSO
 .Xr openssl 1 ,
 .Xr openssl-ca 1 ,
@@ -290,6 +391,7 @@ too.
 .Xr openssl-pkcs12 1 ,
 .Xr openssl-pkcs8 1 ,
 .Xr openssl-req 1 ,
+.Xr openssl-x509 1 ,
 .Xr ssh-keygen 1 ,
 .Xr ykman 1 ,
 .Xr pi0-pgp 7 ,
