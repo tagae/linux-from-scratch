@@ -77,7 +77,7 @@ Run a build
 ```sh
 $B/build-image KEY LOGDIR   # background; prints "pid N log PATH"; refuses if a build is running
 $B/wait-pid N               # "finished" or "still running", before the tool's 600 s limit; call again
-$B/build-summary LOG        # errors, "compiled" (0 = only archives used), how it ended
+$B/build-summary LOG        # make's exit status, "compiled" (0 = only archives used), first errors
 ```
 
 Wait on the PID: `pgrep -f make` in a wait loop matches itself. `sleep N; other` in one Bash call is

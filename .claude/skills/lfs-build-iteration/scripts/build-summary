@@ -1,13 +1,17 @@
 #!/bin/sh
-# Summarises the log of a build: errors, whether anything was compiled, and how it ended.
+# Summarises the log of a build of build-image: how it ended, whether anything was compiled, and,
+# unless it succeeded, the first errors and the last lines.
 #
 # Usage: build-summary LOG
 # "compiled" counts lines of compilers (C, ninja, cargo) and configure scripts: a build that only unpacked archives
 # has about none, so a number there means some package ran (its archive was missing or deleted).
 log=${1:?Usage: build-summary LOG}
+status=$(sed -n 's/^build-image: make exited //p' "$log" | tail -1)
 echo "lines: $(wc -l < "$log" | tr -d ' ')"
-echo "errors: $(grep -c -E 'make: \*\*\*|rror:|FAILED|Failed to' "$log" || true)"
+echo "exit status: ${status:-none yet (running, killed, or not a log of build-image)}"
 echo "compiled: $(grep -c -E '^\[[0-9]+/[0-9]+\] |^  (CC|CXX|LD|CCLD) |^checking for |^ +Compiling ' "$log" || true)"
-grep -n -m3 -E 'make: \*\*\*|rror:|FAILED' "$log" | cut -c1-200
-grep -m1 -E '^image \(done\)' "$log" || true
-tail -3 "$log" | cut -c1-120
+# Source lines and file names match these too, in builds that succeed.
+if [ "$status" != 0 ]; then
+    grep -n -m3 -E 'make(\[[0-9]+\])?: \*\*\*|rror:|FAILED' "$log" | cut -c1-200
+    tail -3 "$log" | cut -c1-120
+fi

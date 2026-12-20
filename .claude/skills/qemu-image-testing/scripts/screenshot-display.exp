@@ -8,7 +8,7 @@ source [file join [file dirname [file normalize [info script]]] .. .. .. .. chec
 set timeout [env_or TIMEOUT 400]
 set env(LFS_USER) [env_or LFS_USER [exec id -un]]
 set out [lindex $argv 0]
-set pause [expr {[env_or WAIT 8] * 1000}]
+set pause [env_or WAIT 8]
 log_user 0
 
 proc monitor {command} {
@@ -22,7 +22,8 @@ proc monitor {command} {
 set shots 0
 proc screenshot {} {
     global out shots pause
-    after $pause
+    # Reading the serial console meanwhile: left unread, it fills up and stalls the guest.
+    expect -timeout $pause timeout {}
     monitor "screendump $out/[incr shots].ppm"
 }
 
@@ -40,7 +41,7 @@ boot_image $out/$env(LFS_PROFILE).img
 login root
 wait_for_screen {login:}
 screenshot
-type_tty1 $env(LFS_USER)
+type_tty1 [expr {[env_or LOGIN_AS user] eq "root" ? "root" : $env(LFS_USER)}]
 wait_for_screen {localhost:}
 screenshot
 foreach line [lrange $argv 1 end] {

@@ -43,6 +43,8 @@ In every brief:
   proposal; helpers they need go inside the file they own.
 * A recipe changed after its build needs its archive deleted (lfs-build-iteration).
 * Emulated devices only; real keys, PINs and touches are the user's.
+* Options for the user to choose from: what each loses against today's system, not only what it
+  adds, shown by a diff or a screenshot next to today's.
 * Reports: short enough for the main session to read whole without straining its context: one line
   of evidence per claim, no pasted logs (grep them), what could not be verified, proposals not made.
 
@@ -65,6 +67,7 @@ the agent was denied is refused and surfaced to the user. Verify:
 * read what it wrote (the kernel capability, a recipe, the units);
 * rerun the real build: a no-op (`compiled: 0`) proves archives match recipes;
 * test the final artifact yourself, with the real harness;
+* before the user chooses between options, check yourself what each gives up;
 * `git status`: stray files, unexpected deletions, helper images, test sticks;
 * what the agent could not test stays untested in your report. An agent's "needs approval" is a
   design question: decide it by the user's documented preferences, find a way inside the allowed

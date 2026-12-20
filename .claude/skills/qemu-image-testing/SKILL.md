@@ -1,6 +1,6 @@
 ---
 name: qemu-image-testing
-description: Boot-test a built image (pi0, virt) under QEMU - run guest commands, diff the boot's warnings against a baseline, emulate USB sticks and readers, pass a real YubiKey through, answer PIN prompts, test the clock across boots. Use after any change that ends up in an image, and before burning a card or trusting a build. Not for the real Pi or for building (lfs-build-iteration).
+description: Boot-test a built image (pi0, virt) under QEMU - run guest commands, diff the boot's warnings against a baseline, emulate USB sticks and readers, pass a real YubiKey through, answer PIN prompts, screenshot the HDMI console, test the clock across boots. Use after any change that ends up in an image, and before burning a card or trusting a build. Not for the real Pi or for building (lfs-build-iteration).
 model: sonnet
 ---
 
@@ -34,9 +34,23 @@ The console on a display
 ------------------------
 
 `$Q/screenshot-display KEY OUTDIR [LINE...]` (pi0 images with a display console) types each line on
-`tty1` as the regular account and saves a screenshot after each, to read back: fonts, colors, what
-an editor or a pager draws. No key presses can be emulated, so a keymap is checked by reading the
-kernel's keys (`KDGKBENT`, as test 46 of pi0-trust does).
+`tty1` as the regular account, or as root with `LOGIN_AS=root`, and saves a screenshot after each,
+to read back: fonts, colors, what an editor or a pager draws. No key presses can be emulated, so a
+keymap is checked by reading the kernel's keys (`KDGKBENT`, as test 46 of pi0-trust does).
+
+* A font that has a character may draw it with another's glyph (Spleen's half lines are full ones):
+  judge shapes on screen, or compare the glyphs.
+* `setfont` repaints what is on screen from the old font's glyph positions, so non-ASCII text turns
+  into other characters: print it again after switching.
+* The kernel's console maps no character above U+FFFF, so no font shows an emoji there. systemd
+  leaves emoji out where `TERM=linux`, which it is not inside `tmux`.
+
+Kernel messages and crashes
+---------------------------
+
+`echo '<0>text' > /dev/kmsg` sends an emergency message, which every console shows.
+`echo 2 > /proc/sys/vm/panic_on_oom; tail /dev/zero` panics the kernel, after up to a minute on pi0
+(`WAIT=90`). Nothing answers afterwards, so a script ends at its timeout.
 
 The project's tests
 -------------------
@@ -47,7 +61,8 @@ procedures in `check/console.tcl`). It boots through a link to the image, so it 
 it was. Run it after a change that ends up in an image, and add a test for what the change does.
 `LFS_TEST_TIMEOUT` (120 s a phase) for a slow machine. Never run it while a build saturates the
 host: guests stall for minutes, a getty seems hung, QEMU dies in the middle of a command, and every
-one of those failures vanishes on an idle machine.
+one of those failures vanishes on an idle machine. The whole suite of pi0-trust outlasts the Bash
+tool's 600 s: start it in the background, its output in a file.
 
 Checks and baselines
 --------------------
@@ -110,6 +125,10 @@ USB devices (extra args, every platform)
 `-drive if=none,id=stick,file=<copy>,format=raw -device usb-storage,drive=stick` (copy the stick
 too; it is /dev/sda, /dev/sda1). There is no emulated smart card or U2F device.
 
+Files or a program for a guest, without a build: a tar archive as the whole stick
+(`tar -cf files.tar -C DIR .`, attached the same way), then in the guest, once /dev/sda is there,
+`tar -xmf /dev/sda -C /tmp`. /tmp runs programs.
+
 A real YubiKey (needs the user: give them the command)
 ------------------------------------------------------
 
@@ -165,9 +184,15 @@ Traps
 * Login: wait for the glob `login:`, send `root`; root has no password, unless the image was built
   with `LFS_ROOT_PASSWORD`, which then answers `Password:`; skipping that hangs silently. Never wait
   twice for one marker.
-* Keep expect in the FOREGROUND with `TIMEOUT` below the tool's 600 s, so failures print:
+* Keep a single check in the FOREGROUND with `TIMEOUT` below the tool's 600 s, so failures print:
   backgrounded expect hung QEMU repeatedly. Builds are the long things; those go in the background.
   Redirect to files, not `| tail`.
+* A script that waits has to go on reading the console (`expect -timeout`, never `after`): unread,
+  it fills up, and the guest stalls once the kernel prints much.
+* `cp`, `mv` and `rm` ask before they overwrite, in the Bash tool's shell: without `command`, a
+  script waits for the answer until the tool's limit.
+* A message missing from a screenshot proves nothing alone: check on serial that the event happened,
+  and take the same steps on the unchanged image.
 * Tcl evaluates `$` and `[` in double-quoted `send` strings: type a guest `$(...)` as `\$(...)`.
   Guest markers come from the guest, typed from split strings (`QEMU_CHECK''_END`), never matched
   against `send`'s echo. `log_user 0` also empties `log_file`.

@@ -7,17 +7,20 @@
 #
 # It runs `make docker-KEY-image`, which builds the tools (stamped), the system from archives and
 # the packages whose archive is missing, and the image. Never start two builds of one profile at
-# once: they share and wipe work/<profile>/sysroot (see the skill).
+# once: they share and wipe work/<profile>/sysroot (see the skill). The log ends with make's exit
+# status, which nothing else in it tells.
 set -eu
 key=${1:?Usage: build-image KEY [LOGDIR]}
 logdir=${2:-${TMPDIR:-/tmp}}
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../../../.." && pwd)
-if ps aux | grep -E '[m]ake docker-|[d]ocker compose run' | grep -q .; then
+# The programs themselves, not a shell whose command line names them.
+if ps -Ao command= | grep -qE '^([^ ]*/)?g?make( .*)? docker-|^([^ ]*/)?docker(-compose| compose)( .*)? run( |$)'; then
     echo "build-image: a build is already running" >&2; exit 1
 fi
 log=$logdir/build-$(printf %s "$key" | tr '+' '_').log
 cd "$root"
-nohup make "docker-$key-image" > "$log" 2>&1 &
+nohup sh -c 'make "$1"; echo "build-image: make exited $?"' build-image "docker-$key-image" \
+    > "$log" 2>&1 &
 echo $! > "$log.pid"
 echo "pid $! log $log"
