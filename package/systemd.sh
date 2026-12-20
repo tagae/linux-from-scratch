@@ -237,13 +237,17 @@ install() {
                 $lib/systemd/system/user@0.service.d $package_install_dir$prefix/share/user-tmpfiles.d \
                 $package_install_dir/etc/systemd/user.conf
 
-            # Tools that cannot work here: bootctl (there is no boot loader), run0 (it needs the
-            # authentication that nobody can give), and systemd-sbsign and systemd-keyutil (for
-            # Secure Boot).
+            # Tools that cannot work here: bootctl (there is no boot loader), and systemd-sbsign and
+            # systemd-keyutil (for Secure Boot).
             local share=$package_install_dir$prefix/share
-            rm -fv $package_install_dir$prefix/bin/bootctl $package_install_dir$prefix/bin/run0 \
+            rm -fv $package_install_dir$prefix/bin/bootctl \
                 $lib/systemd/systemd-sbsign $lib/systemd/systemd-keyutil \
-                $share/bash-completion/completions/bootctl $share/bash-completion/completions/run0
+                $share/bash-completion/completions/bootctl
+
+            # run0 runs a command as another account in a session of its own, which takes PAM and
+            # logind.
+            [ "${logind:-no}" = yes ] || rm -fv $package_install_dir$prefix/bin/run0 \
+                $share/bash-completion/completions/run0 $share/man/man1/run0.1
 
             # Images have an MBR partition table, which GPT auto-discovery does not apply to.
             local generators=$package_install_dir$prefix/lib/systemd/system-generators
@@ -254,7 +258,7 @@ install() {
             # sysusers and the volatile root. And the pages of what is left out above.
             local pages=$share/man
             [ "${logind:-no}" = yes ] || rm -fv $pages/man1/systemd-inhibit.1
-            rm -fv $pages/man1/bootctl.1 $pages/man1/run0.1 $pages/man1/systemd-sbsign.1 \
+            rm -fv $pages/man1/bootctl.1 $pages/man1/systemd-sbsign.1 \
                 $pages/man1/systemd-keyutil.1 $pages/man5/user@.service.5 \
                 $pages/man5/systemd-user.conf.5 $pages/man5/user.conf.d.5
             rm -fv $pages/man8/systemd-battery-check.service.8 \

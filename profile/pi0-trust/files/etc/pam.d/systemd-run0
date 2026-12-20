@@ -1,0 +1,6 @@
+# What run0 asks of PAM as systemd opens the session of what it runs, as the account that it names.
+# Nobody authenticates: root runs it, and polkit refuses it to the regular account
+# (etc/polkit-1/rules.d). The session is of the class of a login's.
+account  required pam_unix.so
+session  required pam_permit.so
+session  optional pam_systemd.so class=user-light

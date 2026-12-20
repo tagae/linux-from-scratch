@@ -1,0 +1,34 @@
+# One login serves both accounts: in a tmux session of root, run0 gives a window a shell of the
+# regular account, in a session of its own, on a terminal that is the account's, where gpg asks for a
+# passphrase, while the window's own stays root's. The account runs nothing as root with it.
+
+login root
+set user $env(LFS_USER)
+set uid [run_ok "id -u $user"]
+run_ok {tmux new-session -d -s both -x 100 -y 50}
+run_ok "tmux new-window -d -t both: -n user 'run0 --user=$user'"
+# The shell of the window takes a while to start on the emulated Pi.
+wait_for {tmux capture-pane -p -t both:user | grep -q '~\$'}
+
+run_ok {tmux send-keys -t both:user 'echo "$(id -un) $XDG_RUNTIME_DIR $(stat -c %U $(tty))" > /tmp/who' Enter}
+wait_for {[ -s /tmp/who ]}
+expect_equal [run_ok {cat /tmp/who}] "$user /run/user/$uid $user" "the account, its runtime directory and the owner of its terminal"
+expect_equal [run_ok {stat -c %U $(tmux display-message -p -t both:user '#{pane_tty}')}] root "the owner of the window's terminal"
+
+run_ok {tmux send-keys -t both:user 'echo secret > /tmp/plain; gpg --no-symkey-cache -c /tmp/plain; echo $? > /tmp/gpg' Enter}
+foreach prompt {Passphrase Repeat} {
+    wait_for "tmux capture-pane -p -t both:user | grep -q '^$prompt:'" 60
+    run_ok {tmux send-keys -t both:user correct-horse-battery Enter}
+}
+wait_for {[ -s /tmp/gpg ]} 60
+expect_equal [run_ok {cat /tmp/gpg}] 0 "the encryption with a passphrase"
+
+run_ok {tmux send-keys -t both:user 'run0 true 2> /tmp/refused; echo $? >> /tmp/refused' Enter}
+wait_for {grep -qx 1 /tmp/refused}
+expect_match [run_ok {cat /tmp/refused}] {Access denied} "run0 as root, from the regular account"
+
+run_ok {tmux send-keys -t both:user 'gpgconf --kill gpg-agent; exit' Enter}
+wait_for {! tmux list-windows -t both -F '#{window_name}' | grep -qx user}
+wait_for "\[ ! -e /run/user/$uid \]"
+run_ok {tmux kill-server}
+logout

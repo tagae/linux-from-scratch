@@ -25,6 +25,18 @@ It reads the state of the system
 .Pq Ic systemctl status , Ic systemctl --failed ,
 powers the machine off, restarts and halts it, sets its clock, its time zone
 and its keyboard layout, but changes nothing else of the system.
+.Pp
+One login serves both accounts.
+As root, this gives a shell of the regular account, in a session and on a
+terminal of its own, until
+.Ic exit :
+.Bd -literal -offset indent
+run0 --user=$LFS_USER
+.Ed
+.Pp
+In
+.Xr tmux 1 ,
+run it in a window of its own, beside those of root.
 .Ss Setting the clock
 The clock starts each boot at the time the image was made, and keys and
 certificates take their dates from it, so set it before you make keys or sign:
@@ -343,6 +355,7 @@ showed.
 .Xr mg 1 ,
 .Xr nano 1 ,
 .Xr rsync 1 ,
+.Xr run0 1 ,
 .Xr setterm 1 ,
 .Xr systemctl 1 ,
 .Xr systemd-cryptenroll 1 ,
