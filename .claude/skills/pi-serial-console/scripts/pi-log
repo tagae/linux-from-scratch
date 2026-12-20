@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+
+# Records what a real Pi prints on its serial console, across restarts and losses of power, which
+# tio under expect can lose output around. Each line is appended to the file with the time it came.
+# Sends nothing to the Pi, and runs until it is stopped.
+#
+# Usage: .claude/skills/pi-serial-console/scripts/pi-log FILE
+#
+# SERIAL_PORT names the port, needed unless there is exactly one USB serial adapter.
+
+import glob
+import os
+import subprocess
+import sys
+import termios
+import time
+
+if len(sys.argv) != 2:
+    sys.exit("usage: pi-log FILE")
+
+port = os.environ.get("SERIAL_PORT")
+if not port:
+    ports = glob.glob("/dev/cu.usbserial*") + glob.glob("/dev/ttyUSB*")
+    if len(ports) != 1:
+        sys.exit(f"pi-log: SERIAL_PORT is needed, with these ports: {' '.join(ports)}")
+    port = ports[0]
+# Two readers of a port split its bytes between them.
+holders = subprocess.run(["lsof", "-t", port], capture_output=True, text=True).stdout.split()
+if holders:
+    sys.exit(f"pi-log: {port} is held by process {' '.join(holders)}")
+
+console = os.open(port, os.O_RDONLY | os.O_NOCTTY | os.O_NONBLOCK)
+settings = termios.tcgetattr(console)
+settings[0] = settings[1] = settings[3] = 0  # raw: no translation, no echo
+settings[2] = termios.CS8 | termios.CREAD | termios.CLOCAL
+settings[4] = settings[5] = termios.B115200
+termios.tcsetattr(console, termios.TCSANOW, settings)
+
+start_of_line = True
+with open(sys.argv[1], "ab", buffering=0) as log:
+    try:
+        while True:
+            try:
+                data = os.read(console, 4096)
+            except BlockingIOError:
+                time.sleep(0.02)
+                continue
+            for piece in data.splitlines(keepends=True):
+                if start_of_line:
+                    log.write(time.strftime("[%H:%M:%S] ").encode())
+                log.write(piece)
+                start_of_line = piece.endswith(b"\n")
+    except KeyboardInterrupt:
+        pass

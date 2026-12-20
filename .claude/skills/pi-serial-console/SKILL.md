@@ -65,15 +65,28 @@ its checksums and writing nothing to it.
 The Zero is slow where QEMU does not show it: `ykman` takes 15 s to start, and
 `cryptsetup luksFormat` or three GnuPG subkeys 40 s.
 
+Following a boot
+----------------
+
+`scripts/pi-log FILE` records the console until it is stopped, through restarts. Run it in the
+background, and stop it before `pi-run`, which needs the port. It only reads: to restart the Pi
+under it, first run `systemd-run --on-active=8 systemctl reboot` with `pi-run`.
+
+A restart with no message
+-------------------------
+
+A panic prints before anything restarts, so a restart without one points at the supply: the Zero
+neither limits what a USB device draws nor notices low voltage. The firmware's reset status tells:
+
+```sh
+od -An -tx1 /proc/device-tree/chosen/bootloader/rsts
+```
+
+`00 00 10 00` is a power-on alone, so the power was lost. `00 00 10 20` also has the watchdog's bit,
+which `reboot` sets.
+
 The kernel's messages
 ---------------------
 
 The console shows all of them, which land between what a line prints and after a login prompt. Where
 that matters, run `dmesg -n 4` as root first: it lasts until the Pi restarts.
-
-Not covered
------------
-
-Following a boot: `tio` under `expect` can lose output while the Pi restarts. `pi_console.py`, in
-git history (`git log -p --diff-filter=D -- .claude/skills/pi-serial-console`), reads the port
-itself.
