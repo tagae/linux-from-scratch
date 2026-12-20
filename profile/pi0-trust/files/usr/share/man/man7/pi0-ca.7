@@ -9,10 +9,11 @@
 signs X.509 certificates, such as those of web servers, and
 .Xr ssh-keygen 1
 signs SSH certificates.
-The Pi keeps nothing, so the authority is the folder
-.Pa ca
-of the KEYS stick: its keys, encrypted with their passphrases, and its records.
-Keep a copy of the folder on another stick, as without it the authority is lost.
+The Pi keeps nothing, so an authority lives in a folder of a KEYS stick, such as
+.Pa ca :
+its keys, encrypted with their passphrases, and its records.
+Keep a copy of the folder on another stick, as without it the authority is lost
+.Pq see Sx Backing up an authority .
 .Pp
 .Xr pi0-trust 7
 describes the system, the KEYS stick and powering off, which is what protects
@@ -26,13 +27,17 @@ step 3 of
 in
 .Xr pi0-pgp 7 .
 .Pp
-The commands for the authority find its folder in CA_DIR, so set it first.
-Another authority, such as one for client certificates, has a folder of its
-own.
+Three X.509 authorities share the work.
+The root authority, which your devices trust, signs the server authority, whose
+key is in a YubiKey and which signs the certificates of servers.
+The client authority stands apart: it signs the certificates of the devices
+that log in to servers, which alone trust it.
+.Pp
+The commands for an authority find its folder in CA_DIR, so set it first.
 .Bd -literal -offset indent
 export CA_DIR=/mnt/keys/ca
 .Ed
-.Ss Making an X.509 authority
+.Ss Making the root authority
 .Bl -enum -width 2n
 .It
 Make the folder and its records.
@@ -62,55 +67,7 @@ openssl req -x509 -new -days 7305 \e
 cp $CA_DIR/ca.crt /mnt/usb-storage/
 .Ed
 .El
-.Ss Signing certificates
-A request for a certificate, or CSR, comes on a stick, here as
-.Pa /mnt/usb-storage/nas.csr .
-Read it first.
-A certificate takes the request's public key and its subject, the name,
-organisation and place, and nothing else of it.
-.Bd -literal -offset indent
-openssl req -in /mnt/usb-storage/nas.csr -noout -text -verify
-.Ed
-.Pp
-A request can be swapped on its way: check that the computer which made it gets
-the same hash of its key from this command.
-.Bd -literal -offset indent
-openssl req -in /mnt/usb-storage/nas.csr -noout -pubkey |
-    openssl sha256
-.Ed
-.Pp
-Sign it with
-.Fl name
-and its type: server, client or intermediate.
-For a server, SAN gives the names that the certificate is for, which are yours
-to check:
-.Bd -literal -offset indent
-SAN=DNS:nas.local,DNS:photos.local openssl ca \e
-    -name server -notext -in /mnt/usb-storage/nas.csr \e
-    -out /mnt/usb-storage/nas.crt
-.Ed
-.Pp
-An intermediate authority signs the certificates of servers, and no further
-authorities.
-DOMAIN gives the domain that limits it: clients accept its certificates for
-hosts of that domain and its subdomains only, and for no IP address
-.Pq see Sx A server authority on a YubiKey .
-.Pp
-openssl asks for the passphrase of the authority's key, shows the certificate,
-and asks twice to confirm.
-It refuses to sign a server's without SAN, or an intermediate authority's
-without DOMAIN.
-Server and client certificates last 800 days, and an intermediate authority's 5
-years, which
-.Fl days
-changes.
-Keep a server's at 825 days or less, as Apple's systems reject longer ones.
-.Pa /etc/ssl/openssl.cnf
-says what each type holds.
-Give the certificate, and
-.Pa ca.crt ,
-to whoever asked for it.
-.Ss A server authority on a YubiKey
+.Ss Making the server authority on a YubiKey
 A server authority that signs on a networked computer, as step-ca does, is an
 intermediate one whose key is made in a YubiKey, which never gives it out.
 The root authority signs its certificate here.
@@ -153,27 +110,94 @@ cp /tmp/server-ca.crt /mnt/usb-storage/
 cp $CA_DIR/ca.crt /mnt/usb-storage/root-ca.crt
 .Ed
 .El
-.Ss \&An authority for client certificates
-Give the devices that log in to servers an authority of their own, which the
-servers alone are told to trust.
-Make it as in
-.Sx Making an X.509 authority ,
-on a KEYS stick other than the root authority's, with a folder and a name of its
-own, such as
-.Dq Example Client CA :
+.Ss Making the client authority
+It is made as the root authority is, on a KEYS stick of its own, in a folder of
+its own:
 .Bd -literal -offset indent
 export CA_DIR=/mnt/keys/client-ca
 .Ed
 .Pp
-The servers take its certificate under a name apart from the root's:
+Do steps 1 and 2 of
+.Sx Making the root authority .
+Then make its certificate, under a name of its own, and copy it to another
+stick, for the servers:
 .Bd -literal -offset indent
+openssl req -x509 -new -days 7305 \e
+    -subj '/O=Example/CN=Example Client CA' \e
+    -key $CA_DIR/ca.key -out $CA_DIR/ca.crt
 cp $CA_DIR/ca.crt /mnt/usb-storage/client-ca.crt
 .Ed
 .Pp
 It signs the request of a device with
 .Fl name Cm client ,
-after the same checks as any.
+after the same checks as any
+.Pq see Sx Signing certificates .
 Name each certificate after its owner and device, such as alice-laptop.
+.Ss Backing up an authority
+Copy an authority once you have made it, and again after it signs or revokes, as
+its records change.
+The copy goes on a stick that no networked computer sees, as it holds the keys,
+and that is not labelled KEYS, so that it is mounted on
+.Pa /mnt/usb-storage :
+unplug the stick that carries certificates first.
+.Bd -literal -offset indent
+cp -r $CA_DIR /mnt/usb-storage/
+.Ed
+.Pp
+To get an authority back, copy its folder from there to a new KEYS stick.
+This does so for the folder
+.Pa ca :
+.Bd -literal -offset indent
+cp -r /mnt/usb-storage/ca /mnt/keys/
+.Ed
+.Ss Signing certificates
+A request for a certificate, or CSR, comes on a stick, here as
+.Pa /mnt/usb-storage/nas.csr .
+Read it first.
+A certificate takes the request's public key and its subject, the name,
+organisation and place, and nothing else of it.
+.Bd -literal -offset indent
+openssl req -in /mnt/usb-storage/nas.csr -noout -text -verify
+.Ed
+.Pp
+A request can be swapped on its way: check that the computer which made it gets
+the same hash of its key from this command.
+.Bd -literal -offset indent
+openssl req -in /mnt/usb-storage/nas.csr -noout -pubkey |
+    openssl sha256
+.Ed
+.Pp
+Sign it with
+.Fl name
+and its type: server, client or intermediate.
+For a server, SAN gives the names that the certificate is for, which are yours
+to check:
+.Bd -literal -offset indent
+SAN=DNS:nas.local,DNS:photos.local openssl ca \e
+    -name server -notext -in /mnt/usb-storage/nas.csr \e
+    -out /mnt/usb-storage/nas.crt
+.Ed
+.Pp
+An intermediate authority signs the certificates of servers, and no further
+authorities.
+DOMAIN gives the domain that limits it: clients accept its certificates for
+hosts of that domain and its subdomains only, and for no IP address
+.Pq see Sx Making the server authority on a YubiKey .
+.Pp
+openssl asks for the passphrase of the authority's key, shows the certificate,
+and asks twice to confirm.
+It refuses to sign a server's without SAN, or an intermediate authority's
+without DOMAIN.
+Server and client certificates last 800 days, and an intermediate authority's 5
+years, which
+.Fl days
+changes.
+Keep a server's at 825 days or less, as Apple's systems reject longer ones.
+.Pa /etc/ssl/openssl.cnf
+says what each type holds.
+Give the certificate, and
+.Pa ca.crt ,
+to whoever asked for it.
 .Ss Certificates for phones and tablets
 A device that cannot make a request gets its key from the Pi, with its
 certificate, in a PKCS#12 file that a passphrase encrypts.
