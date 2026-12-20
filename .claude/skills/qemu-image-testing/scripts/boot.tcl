@@ -12,6 +12,3 @@ set env(LFS_USER) [env_or LFS_USER [exec id -un]]
 log_user 1
 boot_image $env(IMAGE_COPY)
 login [env_or LOGIN_AS root]
-# A console that shows every message of the kernel (pi0) would have them land in the middle of what a
-# command prints. Only root may change its level.
-if {[env_or LOGIN_AS root] eq "root"} { run {dmesg -n 4} }

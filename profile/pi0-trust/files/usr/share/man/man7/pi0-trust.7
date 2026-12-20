@@ -75,12 +75,14 @@ After you resize the window of its terminal program,
 .Ic resize
 tells the shell the new size.
 .Ss The kernel's messages
-Both consoles show every message of the kernel, such as those of a device that
-is plugged in, which may land in the middle of what is typed or printed.
-What is typed is not affected.
-As root, this leaves errors only, until the Pi restarts:
+Both consoles show every message of the kernel while the Pi starts.
+Once there is a login prompt, they show emergencies only, such as a crash, so
+that no message lands in what you type or read.
+.Ic dmesg
+prints them all, and this goes on to show the new ones, such as those of a
+device that you plug in:
 .Bd -literal -offset indent
-dmesg -n 4
+dmesg -w
 .Ed
 .Ss Finding a USB device
 To plug in several devices, such as a keyboard, a YubiKey and a stick, connect

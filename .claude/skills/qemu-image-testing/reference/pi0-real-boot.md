@@ -5,8 +5,8 @@ Measured on hardware on 2026-10-12, then updated for the later image changes. Us
 run and the user's first real boot. The `pi-serial-console` skill drives a real Pi.
 
 The serial console shows the firmware's log (`uart_2ndstage=1` in `config.txt`) and then every
-message of the kernel (`loglevel=8` in `platform/pi0.sh`). The timings below are the kernel's own,
-from `dmesg`.
+message of the kernel (`loglevel=8` in `platform/pi0.sh`), on `pi0-trust` until the login prompt.
+The timings below are the kernel's own, from `dmesg`.
 
 A healthy boot
 --------------

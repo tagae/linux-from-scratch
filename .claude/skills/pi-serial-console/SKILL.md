@@ -96,7 +96,9 @@ which `reboot` sets.
 The kernel's messages
 ---------------------
 
-The console shows all of them, which land between what a line prints and after a login prompt. Where
-that matters, run `dmesg -n 4` as root first: it lasts until the Pi restarts.
+The console shows all of them during the boot, and emergencies only from the login prompt on:
+`dmesg` has them all. To have `pi-log` record them after a boot too, first run
+`systemd-run --on-active=8 dmesg -n 8` as root with `pi-run`: each new login prompt lowers the
+level, so it has to be raised after `pi-run` has logged out.
 
 `usbfs: usb_submit_urb returned -121` comes as GnuPG talks to a YubiKey, and is harmless.

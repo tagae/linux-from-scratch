@@ -412,8 +412,9 @@ takes, and what it would never load by itself. A kernel without the `modules` ca
 option built in.
 
 The console shows errors and worse (`CONFIG_CONSOLE_LOGLEVEL_DEFAULT=4`, in `base.config`, which
-says why). `dmesg` has every message. The Pi shows all of them on its consoles (`loglevel=8` in
-`platform/pi0.sh`): the serial line is where a boot that fails is diagnosed.
+says why). `dmesg` has every message. The Pi shows all of them on its consoles while it boots
+(`loglevel=8` in `platform/pi0.sh`): the serial line is where a boot that fails is diagnosed. From
+the login prompt on, `pi0-trust` shows emergencies only (a drop-in of `serial-getty@.service`).
 
 The capabilities are the files `package/linux/<capability>.config`, each of which opens with what it
 supports.
