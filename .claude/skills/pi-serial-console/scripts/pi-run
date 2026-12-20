@@ -4,7 +4,11 @@
 # each wrote and its exit status if that is not 0, and logs out. With the procedures of
 # check/console.tcl, over tio.
 #
-# Usage: .claude/skills/pi-serial-console/scripts/pi-run root|user LINE...
+# Usage: .claude/skills/pi-serial-console/scripts/pi-run root|user|session LINE...
+#
+# With session, the lines run in the shell that somebody is logged in to already, in tmux or not, and
+# it stays logged in. Each runs in a subshell, its history gets none of them, and no prompt of theirs
+# is answered.
 #
 # LFS_USER (who runs it), LFS_PASSWORD and LFS_ROOT_PASSWORD are as the image was built with.
 # SERIAL_PORT names the port, needed unless there is exactly one USB serial adapter. TIMEOUT: the
@@ -18,16 +22,16 @@ source [file join [file dirname [file normalize [info script]]] .. .. .. .. chec
 match_max -d 500000
 set env(LFS_USER) [env_or LFS_USER [exec id -un]]
 
-# A failure in a session of its own interrupts what the line left running, and logs out.
-set session 0
+# A failure in a session interrupts what the line left running, and logs out of one of its own.
+set session ""
 rename fail fail_console
 proc fail {message} {
     global session
-    if {$session} {
+    if {$session ne ""} {
         catch {
             send -- "\003"
             after 1000
-            send -- "exit\r"
+            send -- [expr {$session eq "session" ? " set -o history\r" : "exit\r"}]
         }
     }
     fail_console $message
@@ -72,8 +76,24 @@ proc run_answering {line passphrase} {
     return [list [string trim [clean $output]] $status]
 }
 
-if {[llength $argv] < 2 || [lindex $argv 0] ni {root user}} {
-    puts "usage: pi-run root|user LINE..."
+# As run, in somebody's session. The line writes to the serial port itself, since tmux draws a pane
+# with gaps and escape sequences, once tmux has drawn the line's echo.
+proc run_in_session {line} {
+    global commands
+    incr commands
+    set id S$commands
+    send -- " (export SYSTEMD_PAGER=cat PAGER=cat; sleep 1; echo BEGIN''_$id; $line; echo END''_$id=\$?) >/dev/ttyAMA0 2>&1\r"
+    expect {
+        -re "BEGIN_$id\[\r\n\]+(.*)END_$id=(\[0-9\]+)" {
+            return [list [string trim [clean $expect_out(1,string)]] $expect_out(2,string)]
+        }
+        timeout { fail "the line did not finish: $line" }
+        eof     { fail "the console closed during: $line" }
+    }
+}
+
+if {[llength $argv] < 2 || [lindex $argv 0] ni {root user session}} {
+    puts "usage: pi-run root|user|session LINE..."
     exit 1
 }
 set lines [lassign $argv who]
@@ -104,21 +124,33 @@ log_file -a $console
 # A login prompt is the only place where nobody's session receives what is typed. Ctrl-U first
 # discards a line that somebody left typed, which Enter would otherwise run.
 send -- "\025\r"
-expect {
-    "login:" {}
-    timeout { fail "no login prompt: the Pi is off, or somebody is logged in on the console" }
+if {$who eq "session"} {
+    # Nothing is typed into what is not a shell's prompt, such as an editor or a pager. A prompt may
+    # be coloured, and tmux does not send its last space.
+    expect {
+        -re {@[^\r\n ]+:[^\r\n]*[$#]} {}
+        timeout { fail "no shell prompt: nobody is logged in, or the shell is busy" }
+    }
+    set session $who
+    send -- " set +o history\r"
+} else {
+    expect {
+        "login:" {}
+        timeout { fail "no login prompt: the Pi is off, or somebody is logged in (see session)" }
+    }
+    set timeout 30
+    login $who
+    set session $who
+    # Nothing of this goes into the account's history, and no pager waits for a key.
+    run_ok {unset HISTFILE; export SYSTEMD_PAGER=cat PAGER=cat}
 }
-
-set timeout 30
-login $who
-set session 1
-# Nothing of this goes into the account's history, and no pager waits for a key.
-run_ok {unset HISTFILE; export SYSTEMD_PAGER=cat PAGER=cat}
 
 set timeout [env_or TIMEOUT 420]
 set failed 0
 foreach line $lines {
-    if {[info exists env(PASSPHRASE)]} {
+    if {$who eq "session"} {
+        lassign [run_in_session $line] output status
+    } elseif {[info exists env(PASSPHRASE)]} {
         lassign [run_answering $line $env(PASSPHRASE)] output status
     } else {
         lassign [run $line] output status
@@ -131,8 +163,15 @@ foreach line $lines {
     }
 }
 
-set session 0
-logout
+set session ""
+if {$who eq "session"} {
+    # tmux draws again what the lines wrote over.
+    send -- { set -o history; [ -z "$TMUX" ] || tmux refresh-client}
+    send -- "\r"
+    after 1000
+} else {
+    logout
+}
 send -- "\x14q"
 expect eof
 exit $failed

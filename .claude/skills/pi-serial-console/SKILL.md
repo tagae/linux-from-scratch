@@ -1,6 +1,6 @@
 ---
 name: pi-serial-console
-description: Drive a real Pi running an image of this project over its USB serial console - run commands as root or the regular account, answer passphrase prompts, tell which build the card holds, check the hardware. Use to check or debug a real Pi (pi0, pi0-trust); not for QEMU (qemu-image-testing).
+description: Drive a real Pi running an image of this project over its USB serial console - run commands as root, the regular account or in the shell already logged in, answer passphrase prompts, tell which build the card holds, check the hardware. Use to check or debug a real Pi (pi0, pi0-trust); not for QEMU (qemu-image-testing).
 ---
 
 Driving a real Pi over its serial console
@@ -29,6 +29,14 @@ The Pi is in use
   type a PIN: wrong ones block a YubiKey.
 * What the console shows reaches you: use keys and passphrases of your own, under `/tmp`, and remove
   them after.
+
+Somebody is logged in
+---------------------
+
+`pi-run` then refuses to log in. Where the user asks you to work in their session, as to look into a
+fault that shows there, `$P session 'gpg --card-status'` runs in their shell and leaves it logged
+in. Do not type into it otherwise: tmux redraws what goes through a pane, which garbles long output,
+and `clear` drops the pane's scrollback.
 
 Which build the card holds
 --------------------------
@@ -90,3 +98,5 @@ The kernel's messages
 
 The console shows all of them, which land between what a line prints and after a login prompt. Where
 that matters, run `dmesg -n 4` as root first: it lasts until the Pi restarts.
+
+`usbfs: usb_submit_urb returned -121` comes as GnuPG talks to a YubiKey, and is harmless.
