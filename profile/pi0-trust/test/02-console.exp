@@ -1,0 +1,17 @@
+# The serial console shows the messages of the kernel, such as of a keyboard that is plugged into the
+# running machine, until `dmesg -n` lowers its level, as root may. The tests that follow read what
+# their commands print from the same line, where a message would land in the middle: from here on it
+# shows errors only, and nothing is printed on it while it is idle.
+
+login root
+expect_equal [run_ok {read level rest < /proc/sys/kernel/printk; echo $level}] 8 "the console log level"
+monitor "device_add usb-kbd,id=keyboard"
+expect {
+    -re {new [^\r\n]* USB device number [0-9]+} { }
+    timeout { fail "the console showed no message of the keyboard plugged in" }
+    eof     { fail "QEMU exited after the keyboard was plugged in" }
+}
+monitor "device_del keyboard"
+logout
+quiet_console
+expect_silence 15 "after the boot"

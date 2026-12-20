@@ -1,4 +1,4 @@
-.Dd December 18, 2026
+.Dd December 20, 2026
 .Dt PI0-TRUST 7
 .Os
 .Sh NAME
@@ -62,6 +62,14 @@ at its other end.
 After you resize the window of its terminal program,
 .Ic resize
 tells the shell the new size.
+.Ss The kernel's messages
+Both consoles show every message of the kernel, such as those of a device that
+is plugged in, which may land in the middle of what is typed or printed.
+What is typed is not affected.
+As root, this leaves errors only, until the Pi restarts:
+.Bd -literal -offset indent
+dmesg -n 4
+.Ed
 .Ss Finding a USB device
 To plug in several devices, such as a keyboard, a YubiKey and a stick, connect
 a hub,

@@ -65,6 +65,12 @@ its checksums and writing nothing to it.
 The Zero is slow where QEMU does not show it: `ykman` takes 15 s to start, and
 `cryptsetup luksFormat` or three GnuPG subkeys 40 s.
 
+The kernel's messages
+---------------------
+
+The console shows all of them, which land between what a line prints and after a login prompt. Where
+that matters, run `dmesg -n 4` as root first: it lasts until the Pi restarts.
+
 Not covered
 -----------
 

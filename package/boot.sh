@@ -7,10 +7,12 @@ install() {
     cd $package_install_dir/boot
 
     # The platform's device tree, which the firmware would otherwise pick by board revision, under
-    # its downstream name, and the serial port for the console.
+    # its downstream name, and the serial port for the console, on which the firmware logs what it
+    # does before it starts the kernel (uart_2ndstage).
     cat > config.txt <<EOF
 device_tree=${dev_tree_blob##*/}
 enable_uart=1
+uart_2ndstage=1
 EOF
 
     # Where the caller asks for it, the console is on a display too.

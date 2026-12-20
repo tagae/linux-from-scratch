@@ -24,14 +24,18 @@ readonly qemu_flags="\
     -display none \
     -serial mon:stdio"
 
-# Kernel command line fragment specific to this platform: the serial console, the root file system
-# on the SD card's second partition, and the type of the terminal on the console, for systemd itself
-# (systemd.tty.term.console) and for the login there (systemd.tty.term.ttyAMA0): an xterm, which
-# terminal emulators and tmux understand, with their colours. Without it, systemd asks the terminal,
-# with a sequence that some terminal programs print, and takes only an answer that a terminfo
-# database describes, which the systems have none of.
-readonly kernel_cmdline="earlycon=pl011,0x20201000 console=ttyAMA0,115200 root=/dev/mmcblk0p2 \
-systemd.tty.term.console=xterm-256color systemd.tty.term.ttyAMA0=xterm-256color"
+# Kernel command line fragment specific to this platform: the serial console, which shows every
+# message of the kernel, debug ones too (loglevel=8, which `dmesg -n` changes while it runs), the
+# root file system on the SD card's second partition, and the type of the terminal on the console,
+# for systemd itself (systemd.tty.term.console) and for the login there
+# (systemd.tty.term.ttyAMA0): an xterm, which terminal emulators and tmux understand, with their
+# colours. Without it, systemd asks the terminal, with a sequence that some terminal programs print,
+# and takes only an answer that a terminfo database describes, which the systems have none of.
+# loglevel comes before earlycon, which prints what the kernel logged until then at the level in
+# force: after it, the first messages are lost.
+readonly kernel_cmdline="loglevel=8 earlycon=pl011,0x20201000 console=ttyAMA0,115200 \
+root=/dev/mmcblk0p2 systemd.tty.term.console=xterm-256color \
+systemd.tty.term.ttyAMA0=xterm-256color"
 
 # What QEMU adds to the system's kernel command line (cmdline.txt): `rootdelay` lets the emulated SD
 # card settle, and `initcall_blacklist` works around a known QEMU pm-driver hang on this machine

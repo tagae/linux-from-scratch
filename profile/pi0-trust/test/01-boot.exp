@@ -1,6 +1,7 @@
 # The machine boots up to the login prompt, with a smart card reader and a USB stick that has nothing
-# on it, and sends the terminal no device control string (ESC P) on the way, which some terminal
-# programs print.
+# on it, shows on the serial console what the kernel logs from its first message on, and sends the
+# terminal no device control string (ESC P) on the way, which some terminal programs print.
 
 set transcript [boot "-device usb-ccid [stick]"]
+expect_match $transcript {Booting Linux on physical CPU} "the first message of the kernel"
 expect_equal [regexp -all {\x1bP} $transcript] 0 "the device control strings sent during the boot"

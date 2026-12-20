@@ -412,8 +412,8 @@ takes, and what it would never load by itself. A kernel without the `modules` ca
 option built in.
 
 The console shows errors and worse (`CONFIG_CONSOLE_LOGLEVEL_DEFAULT=4`, in `base.config`, which
-says why). `dmesg` has every message; `loglevel=7` on the command line brings them back to the
-console.
+says why). `dmesg` has every message. The Pi shows all of them on its consoles (`loglevel=8` in
+`platform/pi0.sh`): the serial line is where a boot that fails is diagnosed.
 
 The capabilities are the files `package/linux/<capability>.config`, each of which opens with what it
 supports.

@@ -4,9 +4,9 @@ What a real Pi Zero boot looks like (Pi Zero Rev 1.3, kernel 6.18.34-pi0, 32 GB 
 Measured on hardware on 2026-10-12, then updated for the later image changes. Use it to judge a QEMU
 run and the user's first real boot. The `pi-serial-console` skill drives a real Pi.
 
-The serial console shows kernel messages of errors and worse only
-(`CONFIG_CONSOLE_LOGLEVEL_DEFAULT=4`); the timings below are the kernel's own, from `dmesg`, which
-has them all.
+The serial console shows the firmware's log (`uart_2ndstage=1` in `config.txt`) and then every
+message of the kernel (`loglevel=8` in `platform/pi0.sh`). The timings below are the kernel's own,
+from `dmesg`.
 
 A healthy boot
 --------------
@@ -23,6 +23,8 @@ units wait for the SD card (`dev-mmcblk0p2.device` 7.3 s, `systemd-remount-fs` 4
 Messages that are expected
 --------------------------
 
+* From the firmware: `gpioman: ... pin ... not defined`, and without a display,
+  `EDID error reading`.
 * `OF: reserved mem: node linux,cma compatible matching fail`: the vendor devicetree's CMA node.
 * `check access for rdinit=/init failed: -2, ignoring`: no initramfs.
 * `tmp.mount: x-systemd.graceful-option=usrquota ... suppressing`; `Kernel Trace File System`,

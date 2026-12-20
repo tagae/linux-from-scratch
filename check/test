@@ -123,6 +123,14 @@ proc monitor {command} {
     return $output
 }
 
+# Has the console show errors only, from a login of root that it makes and ends: for a system whose
+# console shows every message of the kernel, which would land in the middle of what a command prints.
+proc quiet_console {} {
+    login root
+    run_ok {dmesg -n 4}
+    logout
+}
+
 # Boots the image up to the login prompt. The argument is more QEMU arguments (lfs qemu reads them
 # from LFS_QEMU_EXTRA), such as `-device usb-ccid`.
 proc boot {{qemu_extra ""}} {
