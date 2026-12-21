@@ -62,7 +62,11 @@ it was. Run it after a change that ends up in an image, and add a test for what 
 `LFS_TEST_TIMEOUT` (120 s a phase) for a slow machine. Never run it while a build saturates the
 host: guests stall for minutes, a getty seems hung, QEMU dies in the middle of a command, and every
 one of those failures vanishes on an idle machine. The whole suite of pi0-trust outlasts the Bash
-tool's 600 s: start it in the background, its output in a file.
+tool's 600 s: start it in the background, its output in a file, ending with `echo exit=$? >> FILE`,
+and wait with `until grep -q '^exit=' FILE; do sleep 5; done`. `check/test PROFILE N...` runs the
+tests with those numbers, and the first and the last of the profile. A test relies on what the
+earlier ones left: name them too (`check/test pi0-trust 24 31 32`, as 31 uses the drive that 24
+plugs in).
 
 Checks and baselines
 --------------------
@@ -124,6 +128,13 @@ USB devices (extra args, every platform)
 `$Q/make-fat-stick image/stick/stick.img 128M` (MBR+FAT32; path under $HOME), then
 `-drive if=none,id=stick,file=<copy>,format=raw -device usb-storage,drive=stick` (copy the stick
 too; it is /dev/sda, /dev/sda1). There is no emulated smart card or U2F device.
+
+While the guest runs, the monitor (Ctrl-A c on the console; `monitor` in check/test) plugs and
+unplugs: `drive_add 0 if=none,id=X,file=PATH,format=raw`, `device_add usb-storage,id=X,drive=X`,
+`device_del X` (so give a stick a device id: `-device usb-storage,id=stick,drive=stick`, as
+check/test's `stick` does). QEMU drops the drive with its device: `drive_add` it again before the
+next `device_add`, or it says `can't find value`. The next stick takes the name that the last one
+freed (/dev/sda), and udev gives it to the group a while later.
 
 Files or a program for a guest, without a build: a tar archive as the whole stick
 (`tar -cf files.tar -C DIR .`, attached the same way), then in the guest, once /dev/sda is there,
