@@ -117,7 +117,7 @@ lfs_sysroot_install libseccomp#dev
 # outliving the programs that held them. The firmware's bootloader and configuration start it from
 # the FAT partition of the Pi layout.
 (
-    capabilities="btrfs console display-console dm-crypt exfat ext4 fat hardening hidraw modules overlay serial-console systemd usb usb-storage zero-on-free"
+    capabilities="btrfs console display-console dm-crypt exfat ext4 fat hardening hidraw modules overlay sensors serial-console systemd usb usb-storage zero-on-free"
     lfs_system_install linux
 )
 lfs_system_install firmware
