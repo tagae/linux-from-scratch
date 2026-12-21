@@ -302,8 +302,8 @@ systemd mounts it on
 when something reads the directory, and unmounts it after about 10 seconds of
 disuse.
 .Pp
-To open the stick with a YubiKey as well, enrol it, with the stick and the
-YubiKey plugged in.
+To open the stick with a YubiKey as well, enrol it, with the stick and that
+YubiKey alone plugged in.
 This asks for the passphrase, then for the PIN of the YubiKey's FIDO2
 application, which
 .Ic ykman fido access change-pin
@@ -312,9 +312,25 @@ sets, and for touches:
 systemd-cryptenroll --fido2-device=auto /dev/sda
 .Ed
 .Pp
-Opening the stick then asks for the PIN and a touch if the YubiKey is plugged
-in, and for the passphrase if it is not.
-Keep the passphrase: it is the way in when the YubiKey is lost or broken.
+It ends by naming the key slot of the stick that the YubiKey got: note it down,
+as nothing else tells the slots of several YubiKeys apart.
+Repeat the command for each YubiKey that is to open the stick; any one of them
+then does.
+.Pp
+Opening the stick then asks for a PIN first, even with no YubiKey plugged in.
+With one, give its PIN and touch it.
+With several, plug in only the one that you use, as the PIN may otherwise count
+as a wrong one for another.
+Without any, type any character and Enter, and the passphrase is asked for;
+Enter alone asks for the PIN again.
+Keep the passphrase: it is the way in when the YubiKeys are lost or broken.
+.Pp
+If a YubiKey is lost, list the key slots of the stick, and erase the one of that
+YubiKey, here 1:
+.Bd -literal -offset indent
+systemd-cryptenroll /dev/sda
+systemd-cryptenroll --wipe-slot=1 /dev/sda
+.Ed
 .Pp
 After a boot, and after the stick is plugged in again, open it with the first of
 these commands.
