@@ -231,16 +231,22 @@ copies files out of a damaged BTRFS, but not those that zstd or LZO compress.
 .Ss Moving files
 The regular account reads and writes the FAT and exFAT file systems that systemd
 mounts.
-Only root can mount the rest, ext4 and BTRFS file systems among them.
+Only root can mount the rest, ext4 and BTRFS file systems among them, with
+.Ic systemd-mount ,
+which mounts one when something reads the directory, and unmounts it after the
+same 10 seconds of disuse.
 The top directory of a new one of those is root's, whoever made it.
-Unmount each before you pull its device out.
 As root, these copy a directory from a FAT stick to the file system on
 /dev/sdb2:
 .Bd -literal -offset indent
-mount --mkdir -o nosuid,nodev,noexec /dev/sdb2 /tmp/archive
+systemd-mount --automount=yes --timeout-idle-sec=10 \e
+    -o nosuid,nodev,noexec /dev/sdb2 /tmp/archive
 cp -r /mnt/usb-storage/photos /tmp/archive
-umount /tmp/archive
 .Ed
+.Pp
+Wait 15 seconds before you pull the device out, or have
+.Ic systemd-umount /tmp/archive
+unmount it at once.
 .Pp
 .Ic rsync -a
 copies a directory again by transferring only what changed,
@@ -399,6 +405,7 @@ showed.
 .Xr setterm 1 ,
 .Xr systemctl 1 ,
 .Xr systemd-cryptenroll 1 ,
+.Xr systemd-mount 1 ,
 .Xr tar 1 ,
 .Xr timedatectl 1 ,
 .Xr tmux 1 ,
@@ -431,7 +438,6 @@ showed.
 .Xr mkfs.btrfs 8 ,
 .Xr mkfs.exfat 8 ,
 .Xr mkfs.fat 8 ,
-.Xr mount 8 ,
 .Xr poweroff 8 ,
 .Xr resize2fs 8 ,
 .Xr setfont 8 ,
