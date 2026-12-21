@@ -61,12 +61,20 @@ in `check/testing.tcl` and `check/console.tcl`). It boots through a link to the 
 `image/` as it was. Run it after a change that ends up in an image, and add a test for what the
 change does. `LFS_TEST_TIMEOUT` (120 s a phase) for a slow machine. Never run it while a build
 saturates the host: guests stall for minutes, a getty seems hung, QEMU dies in the middle of a
-command, and every one of those failures vanishes on an idle machine. The whole suite of pi0-trust
-outlasts the Bash tool's 600 s: start it in the background, its output in a file, ending with
-`echo exit=$? >> FILE`, and wait with `until grep -q '^exit=' FILE; do sleep 5; done`.
+command, and every one of those failures vanishes on an idle machine.
+
 `check/test PROFILE N...` runs the tests with those numbers, and the first and the last of the
-profile. A test relies on what the earlier ones left: name them too
-(`check/test pi0-trust 24 31 32`, as 31 uses the drive that 24 plugs in).
+profile. A test relies on what the earlier ones left, so a selection with gaps can fail for no fault
+of the image (21 without 20 finds the stick still open).
+
+* The whole suite of pi0-trust: two unbroken ranges, side by side, each in the background with its
+  output in a file, as the second outlasts the Bash tool's 600 s:
+  `check/test pi0-trust $(seq -w 02 15)` and `check/test pi0-trust $(seq 16 50)`, up to the last
+  number before 99.
+* One test, while you work on it: with those that it needs, such as `check/test pi0-trust 24 31 32`,
+  as 31 uses the drive that 24 plugs in.
+
+Build no image while the tests run, as they boot the one in `image/`.
 
 Checks and baselines
 --------------------
