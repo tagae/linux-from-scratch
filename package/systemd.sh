@@ -235,7 +235,7 @@ install() {
             rm -rf $lib/systemd/user $lib/systemd/user-preset $lib/systemd/system-preset \
                 $lib/systemd/system/user@.service $lib/systemd/system/user@.service.d \
                 $lib/systemd/system/user@0.service.d $package_install_dir$prefix/share/user-tmpfiles.d \
-                $package_install_dir/etc/systemd/user.conf
+                $package_install_dir/etc/systemd/user.conf $package_install_dir/etc/xdg/systemd/user
 
             # Tools that cannot work here: bootctl (there is no boot loader), and systemd-sbsign and
             # systemd-keyutil (for Secure Boot).
