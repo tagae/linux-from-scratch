@@ -293,13 +293,18 @@ Its key draws on the Pi's random generator, so add the YubiKey's to it first
 .Pq see Sx Adding the YubiKey's randomness :
 .Bd -literal
 cryptsetup luksFormat --label keys-luks --sector-size 4096 \e
-    --cipher xchacha12,aes-adiantum-plain64 /dev/sda
+    --cipher xchacha12,aes-adiantum-plain64 \e
+    --pbkdf-memory 131072 --pbkdf-force-iterations 4 /dev/sda
 doas systemctl start systemd-cryptsetup@keys
 mkfs.ext4 -L keys -E root_owner=$(id -u):$(id -g) /dev/mapper/keys
 .Ed
 .Pp
 cryptsetup asks you to type YES, then twice for a new passphrase.
 Choose a long one, as whoever guesses it reads the stick.
+The
+.Fl -pbkdf
+options have each guess take 128 MB of memory, whatever the computer: cryptsetup
+would otherwise fit the cost to the speed of the Pi, which faster ones guess at.
 The second command opens the stick, and asks for the passphrase.
 The third makes the file system that holds the keys, which belongs to the
 regular account.

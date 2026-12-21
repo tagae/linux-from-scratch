@@ -8,9 +8,11 @@ set passphrase {a passphrase of 2 words}
 # The kernel finds the stick a while after the boot, and udev its label a while after it is made.
 wait_for {[ -b /dev/sda ]} 60
 add_yubikey_randomness
-run_unlocking {cryptsetup luksFormat --label keys-luks --sector-size 4096 --cipher xchacha12,aes-adiantum-plain64 /dev/sda}
+run_unlocking {cryptsetup luksFormat --label keys-luks --sector-size 4096 --cipher xchacha12,aes-adiantum-plain64 --pbkdf-memory 131072 --pbkdf-force-iterations 4 /dev/sda}
 wait_for {blkid -t LABEL=keys-luks > /dev/null}
-expect_match [run_ok {cryptsetup luksDump /dev/sda}] {cipher:\s+xchacha12,aes-adiantum-plain64} "the cipher of the stick"
+set header [run_ok {cryptsetup luksDump /dev/sda}]
+expect_match $header {cipher:\s+xchacha12,aes-adiantum-plain64} "the cipher of the stick"
+expect_match $header {PBKDF:\s+argon2id\s+Time cost:\s+4\s+Memory:\s+131072\s} "the cost of guessing its passphrase"
 run_unlocking {doas systemctl start systemd-cryptsetup@keys}
 wait_for {[ -w /dev/mapper/keys ]}
 run_ok {mkfs.ext4 -L keys -E root_owner=$(id -u):$(id -g) /dev/mapper/keys}
