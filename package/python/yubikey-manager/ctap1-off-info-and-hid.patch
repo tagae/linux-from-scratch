@@ -1,0 +1,38 @@
+ykman.hid.fido imports FidoConnection by way of ykman.fido, which imports fido2.ctap1 and with it fido2's
+attestation, COSE and WebAuthn modules, and ykman._cli.info imports ykman.fido for the one function that
+checks FIPS mode. Take FidoConnection from yubikit.core.fido, which defines it, and import
+is_in_fips_mode where it is called.
+
+--- a/ykman/_cli/info.py
++++ b/ykman/_cli/info.py
+@@ -38,7 +38,6 @@
+ from yubikit.support import get_name
+ from yubikit.yubiotp import YubiOtpSession
+ 
+-from ..fido import is_in_fips_mode as ctap_in_fips_mode
+ from ..oath import is_in_fips_mode as oath_in_fips_mode
+ from ..otp import is_in_fips_mode as otp_in_fips_mode
+ from .util import CliFail, click_command, is_yk4_fips, pretty_print
+@@ -117,6 +116,8 @@
+ 
+     statuses["FIDO U2F"] = False
+     if usb_enabled & CAPABILITY.U2F:
++        from ..fido import is_in_fips_mode as ctap_in_fips_mode
++
+         with device.open_connection(FidoConnection) as conn:
+             statuses["FIDO U2F"] = ctap_in_fips_mode(conn)
+ 
+--- a/ykman/hid/fido.py
++++ b/ykman/hid/fido.py
+@@ -3,10 +3,10 @@
+ from fido2.hid import CtapHidDevice, list_descriptors, open_connection
+ 
+ from yubikit.core import PID, TRANSPORT, Connection
++from yubikit.core.fido import FidoConnection
+ from yubikit.support import read_info
+ 
+ from ..base import REINSERT_STATUS, CancelledException, YkmanDevice
+-from ..fido import FidoConnection
+ 
+ logger = logging.getLogger(__name__)
+ 

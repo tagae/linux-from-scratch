@@ -3,6 +3,9 @@
 : ${package_source_hash:=sha256:9584c7377449e6487140da6c3f13a289e618b0023c8414be91c1c212fce3c473}
 : ${package_description:=Command line tool and Python library to configure a YubiKey.}
 : ${package_license:=BSD-2-Clause}
+# What ykman imports for every command, though few use it: keyring, the module of every command and
+# fido2's attestation.
+: ${package_patches:=keyring-on-use.patch lazy-commands.patch ctap1-off-info-and-hid.patch}
 # The library that writes ykman's bash completion.
 : ${package_fetch_dependencies:=python/click}
 

@@ -1,0 +1,138 @@
+ykman._cli.__main__ imports the module of every command, and what each of them imports, and
+ykman.diagnostics, which imports those of every application, before the command that is invoked runs.
+Import the module of a command when the group looks it up, so that the command that runs loads its own,
+and --help and completion, which list them all, load them all. apdu stays, as it reads --full-help when
+imported. Import ykman.diagnostics where --diagnose and --log-level use it.
+
+--- a/ykman/_cli/__main__.py
++++ b/ykman/_cli/__main__.py
+@@ -31,6 +31,7 @@
+ import sys
+ import time
+ from dataclasses import replace
++from importlib import import_module
+ 
+ import click
+ import click.shell_completion
+@@ -53,7 +54,6 @@
+ from .. import __version__
+ from ..device import list_all_devices as _list_all_devices
+ from ..device import scan_devices
+-from ..diagnostics import get_diagnostics, sys_info
+ from ..logging import init_logging
+ from ..pcsc import list_devices as list_ccid
+ from ..pcsc import list_readers
+@@ -66,14 +66,6 @@
+     parse_private_key,
+ )
+ from .apdu import apdu
+-from .config import config
+-from .fido import fido
+-from .hsmauth import hsmauth
+-from .info import info
+-from .oath import oath
+-from .openpgp import openpgp
+-from .otp import otp
+-from .piv import piv
+ from .script import run_script
+ from .securitydomain import ScpKidParamType, click_parse_scp_ref, securitydomain
+ from .util import (
+@@ -81,7 +73,7 @@
+     EnumChoice,
+     HexIntParamType,
+     YkmanContextObject,
+-    click_group,
++    _YkmanGroup,
+     click_prompt,
+     find_scp11_params,
+     organize_scp11_certificates,
+@@ -92,6 +84,22 @@
+ 
+ 
+ CLICK_CONTEXT_SETTINGS = dict(help_option_names=["-h", "--help"], max_content_width=999)
++
++LAZY_COMMANDS = "config fido hsmauth info oath openpgp otp piv".split()
++
++
++class _LazyGroup(_YkmanGroup):
++    def get_command(self, ctx, cmd_name):
++        if cmd_name in LAZY_COMMANDS:
++            LAZY_COMMANDS.remove(cmd_name)
++            module = import_module(f".{cmd_name}", __package__)
++            self.add_command(getattr(module, cmd_name))
++        return super().get_command(ctx, cmd_name)
++
++    def list_commands(self, ctx):
++        for cmd_name in list(LAZY_COMMANDS):
++            self.get_command(ctx, cmd_name)
++        return super().list_commands(ctx)
+ 
+ 
+ WIN_CTAP_RESTRICTED = (
+@@ -120,6 +128,8 @@
+ def print_diagnostics(ctx, param, value):
+     if not value or ctx.resilient_parsing:
+         return
++    from ..diagnostics import get_diagnostics
++
+     click.echo("\n".join(pretty_print(get_diagnostics())))
+     ctx.exit()
+ 
+@@ -232,7 +242,7 @@
+         )
+ 
+ 
+-@click_group(context_settings=CLICK_CONTEXT_SETTINGS)
++@click.group(cls=_LazyGroup, context_settings=CLICK_CONTEXT_SETTINGS)
+ @click.option(
+     "-d",
+     "--device",
+@@ -369,6 +379,8 @@
+     ctx.obj = YkmanContextObject()
+ 
+     if log_level:
++        from ..diagnostics import sys_info
++
+         init_logging(log_level, log_file=log_file, replace=log_file is None)
+         logger.info("\n".join(pretty_print({"System info": sys_info()})))
+     elif log_file:
+@@ -379,7 +391,7 @@
+ 
+     use_scp = bool(any(scp_sd) or scp_cred or scp_ca)
+ 
+-    subcmd = next(c for c in COMMANDS if c.name == ctx.invoked_subcommand)
++    subcmd = cli.get_command(ctx, ctx.invoked_subcommand)
+     # Commands that don't directly act on a key
+     if subcmd in (list_keys,):
+         if device:
+@@ -391,7 +403,7 @@
+         return
+ 
+     # FIDO command on Windows without Admin won't work
+-    if subcmd == fido and WIN_CTAP_RESTRICTED:
++    if subcmd.name == "fido" and WIN_CTAP_RESTRICTED:
+         raise CliFail("FIDO access on Windows requires running as Administrator.")
+ 
+     # Commands which need a YubiKey to act on
+@@ -600,20 +612,7 @@
+     return description
+ 
+ 
+-COMMANDS = (
+-    list_keys,
+-    info,
+-    otp,
+-    openpgp,
+-    oath,
+-    piv,
+-    fido,
+-    config,
+-    apdu,
+-    run_script,
+-    hsmauth,
+-    securitydomain,
+-)
++COMMANDS = (list_keys, apdu, run_script, securitydomain)
+ 
+ 
+ for cmd in COMMANDS:

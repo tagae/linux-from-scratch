@@ -1,0 +1,25 @@
+ykman.settings imports keyring, and with it jaraco and urllib.request, for every command, though only
+AppData.ensure_unlocked reads or writes a secret. Import it there.
+
+--- a/ykman/settings.py
++++ b/ykman/settings.py
+@@ -30,9 +30,7 @@
+ import os
+ from pathlib import Path
+ 
+-import keyring
+ from cryptography.fernet import Fernet, InvalidToken
+-from keyring.errors import KeyringError
+ 
+ logger = logging.getLogger(__name__)
+ 
+@@ -98,6 +96,9 @@
+ 
+     def ensure_unlocked(self):
+         if not self.keyring_unlocked:
++            import keyring
++            from keyring.errors import KeyringError
++
+             try:
+                 wrap_key = keyring.get_password(self._service, self._username)
+             except KeyringError:
