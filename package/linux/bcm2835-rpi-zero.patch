@@ -1,12 +1,14 @@
 The board file makes the SoC's USB controller a gadget as well as a host, which the kernel's
 host-only driver reports as a configuration mismatch at every boot, and has the SD driver read a
 write-protect switch that microSD slots lack. Its DMA ranges list the memory alone, and the Pi's SD
-driver looks up the SD host's data register in them, so they list the peripherals too. A later
+driver looks up the SD host's data register in them, so they list the peripherals too. The clock
+that the SD card's is divided from changes with the CPU's frequency: the SD driver has the firmware
+set the card's, which keeps it in step, where the SD host's node names the firmware. A later
 definition of a node overrides an earlier one.
 
 --- a/arch/arm/boot/dts/broadcom/bcm2835-rpi-zero.dts
 +++ b/arch/arm/boot/dts/broadcom/bcm2835-rpi-zero.dts
-@@ -117,3 +117,19 @@
+@@ -117,3 +117,20 @@
  	pinctrl-0 = <&uart0_gpio14>;
  	status = "okay";
  };
@@ -18,6 +20,7 @@ definition of a node overrides an earlier one.
 +
 +&sdhost {
 +	disable-wp;
++	firmware = <&firmware>;
 +};
 +
 +/ {
