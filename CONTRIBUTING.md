@@ -459,9 +459,9 @@ Cross-Compiling
 
 ### Platforms with the Build Machine's Own Triple
 
-On virt and arm64, built on an aarch64 Mac, with glibc, the triple is `aarch64-unknown-linux-gnu`,
-the build machine's, though the compiler is the cross `aarch64-scratch-linux-gnu-gcc`: tools that
-compare triples see a native build. For `cryptography`:
+On virt and arm64, built on an aarch64 machine, with glibc, the triple is
+`aarch64-unknown-linux-gnu`, the build machine's, though the compiler is the cross
+`aarch64-scratch-linux-gnu-gcc`: tools that compare triples see a native build. For `cryptography`:
 
 * cargo has one linker setting per triple, shared by build scripts and proc-macros (which run on the
   build machine; `rust.sh`'s `cargo` wrapper points them at the tools' compiler) and by the

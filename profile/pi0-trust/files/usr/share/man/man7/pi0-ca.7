@@ -62,11 +62,11 @@ timedatectl set-time 'YYYY-MM-DD HH:MM:SS UTC'
 .It
 Make the folder.
 If the task signs requests or SSH keys, plug in the transfer stick, copy them,
-here nas.csr, and unplug the stick once it is unmounted
+here fileserver.csr, and unplug the stick once it is unmounted
 .Pq see Xr pi0-trust 7 :
 .Bd -literal
 mkdir -p /tmp/transfer
-cp /mnt/usb-storage/nas.csr /tmp/transfer/
+cp /mnt/usb-storage/fileserver.csr /tmp/transfer/
 .Ed
 .It
 Plug in the authority's stick for the keys, and open it
@@ -229,12 +229,13 @@ ykman piv certificates request --hash-algorithm sha384 \e
 .Ed
 .It
 Sign the request with the root authority, for the hosts of one domain, which
-DOMAIN gives: clients accept the server authority's certificates for hosts of
-that domain and its subdomains only, and for no IP address.
+DOMAIN gives, here example.org: clients accept the server authority's
+certificates for hosts of that domain and its subdomains only, and for no IP
+address.
 openssl asks for the passphrase of the root's key, shows the certificate, which
 lasts 5 years, and asks twice to confirm.
 .Bd -literal
-DOMAIN=local openssl ca -name intermediate -notext \e
+DOMAIN=example.org openssl ca -name intermediate -notext \e
     -in /tmp/server-ca.csr -out /tmp/transfer/server-ca.crt
 .Ed
 .It
@@ -273,19 +274,19 @@ says what each type holds.
 .Ss Reading a request
 A request for a certificate, or CSR, comes on the transfer stick.
 Here
-.Pa /tmp/transfer/nas.csr
+.Pa /tmp/transfer/fileserver.csr
 stands for any request.
 Read it before you sign it.
 A certificate takes the request's public key and its subject, the name,
 organisation and place, and nothing else of it.
 .Bd -literal -offset indent
-openssl req -in /tmp/transfer/nas.csr -noout -text -verify
+openssl req -in /tmp/transfer/fileserver.csr -noout -text -verify
 .Ed
 .Pp
 A request can be swapped on its way: check that the computer which made it gets
 the same hash of its key from this command.
 .Bd -literal -offset indent
-openssl req -in /tmp/transfer/nas.csr -noout -pubkey |
+openssl req -in /tmp/transfer/fileserver.csr -noout -pubkey |
     openssl sha256
 .Ed
 .Ss Signing a server's certificate
@@ -296,8 +297,9 @@ SAN gives the names that the certificate is for, which are yours to check.
 Give the certificate and the root's to whoever asked for it.
 .Bd -literal -offset indent
 export CA_DIR=/mnt/keys/ca
-SAN=DNS:nas.local,DNS:photos.local openssl ca -name server -notext \e
-    -in /tmp/transfer/nas.csr -out /tmp/transfer/nas.crt
+SAN=DNS:fileserver.example.org,DNS:files.example.org \e
+    openssl ca -name server -notext \e
+    -in /tmp/transfer/fileserver.csr -out /tmp/transfer/fileserver.crt
 cp $CA_DIR/ca.crt /tmp/transfer/root-ca.crt
 .Ed
 .Ss Signing a client's certificate

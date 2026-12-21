@@ -50,7 +50,7 @@ proc last_day {certificate} {
 # A request as another computer would put it on the transfer stick, which asks to be an authority
 # besides.
 proc request {name} {
-    run_ok "openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-384 -noenc -keyout /tmp/$name.key -subj /CN=$name.local -addext basicConstraints=CA:TRUE -addext nsComment=asked -out /mnt/usb-storage/$name.csr"
+    run_ok "openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-384 -noenc -keyout /tmp/$name.key -subj /CN=$name.example.org -addext basicConstraints=CA:TRUE -addext nsComment=asked -out /mnt/usb-storage/$name.csr"
 }
 
 login user
@@ -77,12 +77,12 @@ proc unplug_transfer_stick {} {
     wait_for {[ ! -e /dev/usb-storage ]}
 }
 
-request nas
+request fileserver
 request alice-laptop
 run_ok {ssh-keygen -q -t ed25519 -N '' -f /tmp/id_ed25519 && cp /tmp/id_ed25519.pub /mnt/usb-storage/}
 run_ok {ssh-keygen -q -t ed25519 -N '' -f /tmp/ssh_host_ed25519_key && cp /tmp/ssh_host_ed25519_key.pub /mnt/usb-storage/}
 run_ok {mkdir -p /tmp/transfer}
-run_ok {cp /mnt/usb-storage/nas.csr /tmp/transfer/}
+run_ok {cp /mnt/usb-storage/fileserver.csr /tmp/transfer/}
 run_ok {cp /mnt/usb-storage/alice-laptop.csr /mnt/usb-storage/*.pub /tmp/transfer/}
 unplug_transfer_stick
 
@@ -130,41 +130,41 @@ proc server_authority_request {} {
 
 server_authority_request
 expect_refused {openssl ca -name intermediate -batch -passin 'pass:a passphrase of 2 words' -in /tmp/server-ca.csr} {intermediate_extensions} "signing an intermediate authority's certificate without DOMAIN"
-run_answering {DOMAIN=local openssl ca -name intermediate -notext -in /tmp/server-ca.csr -out /tmp/transfer/server-ca.crt}
+run_answering {DOMAIN=example.org openssl ca -name intermediate -notext -in /tmp/server-ca.csr -out /tmp/transfer/server-ca.crt}
 run_ok {cp $CA_DIR/ca.crt /tmp/transfer/root-ca.crt}
-expect_equal [powers /tmp/transfer/server-ca.crt] "X509v3 Basic Constraints: critical CA:TRUE, pathlen:0 X509v3 Key Usage: critical Certificate Sign, CRL Sign X509v3 Extended Key Usage: TLS Web Server Authentication X509v3 Name Constraints: critical Permitted: DNS:local Excluded: IP:0.0.0.0/0.0.0.0 IP:0:0:0:0:0:0:0:0/0:0:0:0:0:0:0:0" "what the server authority's certificate can do"
+expect_equal [powers /tmp/transfer/server-ca.crt] "X509v3 Basic Constraints: critical CA:TRUE, pathlen:0 X509v3 Key Usage: critical Certificate Sign, CRL Sign X509v3 Extended Key Usage: TLS Web Server Authentication X509v3 Name Constraints: critical Permitted: DNS:example.org Excluded: IP:0.0.0.0/0.0.0.0 IP:0:0:0:0:0:0:0:0/0:0:0:0:0:0:0:0" "what the server authority's certificate can do"
 expect_equal [last_day /tmp/transfer/server-ca.crt] 2037-05-06 "the last day of the server authority's certificate"
 run_ok {openssl verify -x509_strict -CAfile $CA_DIR/ca.crt /tmp/transfer/server-ca.crt}
 
 #===[ A server's certificate ]===
 
 # openssl asks for the passphrase before it finds what is missing, so the refused lines are given it.
-expect_match [run_ok {openssl req -in /tmp/transfer/nas.csr -noout -text -verify}] {CA:TRUE} "what the request asks for"
-expect_equal [run_ok {openssl req -in /tmp/transfer/nas.csr -noout -pubkey | openssl sha256}] [run_ok {openssl pkey -in /tmp/nas.key -pubout | openssl sha256}] "the hash of the request's key"
-expect_refused {openssl ca -name server -batch -passin 'pass:a passphrase of 2 words' -in /tmp/transfer/nas.csr} {server_extensions} "signing a server's certificate without SAN"
+expect_match [run_ok {openssl req -in /tmp/transfer/fileserver.csr -noout -text -verify}] {CA:TRUE} "what the request asks for"
+expect_equal [run_ok {openssl req -in /tmp/transfer/fileserver.csr -noout -pubkey | openssl sha256}] [run_ok {openssl pkey -in /tmp/fileserver.key -pubout | openssl sha256}] "the hash of the request's key"
+expect_refused {openssl ca -name server -batch -passin 'pass:a passphrase of 2 words' -in /tmp/transfer/fileserver.csr} {server_extensions} "signing a server's certificate without SAN"
 # Without -name, there is no type of certificate to sign.
-expect_refused {openssl ca -batch -passin 'pass:a passphrase of 2 words' -in /tmp/transfer/nas.csr} {policy} "signing without a type"
-run_answering {SAN=DNS:nas.local,DNS:photos.local openssl ca -name server -notext -in /tmp/transfer/nas.csr -out /tmp/transfer/nas.crt}
+expect_refused {openssl ca -batch -passin 'pass:a passphrase of 2 words' -in /tmp/transfer/fileserver.csr} {policy} "signing without a type"
+run_answering {SAN=DNS:fileserver.example.org,DNS:files.example.org openssl ca -name server -notext -in /tmp/transfer/fileserver.csr -out /tmp/transfer/fileserver.crt}
 run_ok {cp $CA_DIR/ca.crt /tmp/transfer/root-ca.crt}
-expect_equal [powers /tmp/transfer/nas.crt] "X509v3 Basic Constraints: critical CA:FALSE X509v3 Key Usage: critical Digital Signature X509v3 Extended Key Usage: TLS Web Server Authentication X509v3 Subject Alternative Name: DNS:nas.local, DNS:photos.local" "what the server's certificate can do"
-run_ok {! openssl x509 -in /tmp/transfer/nas.crt -noout -text | grep -q asked}
-expect_equal [last_day /tmp/transfer/nas.crt] 2034-07-15 "the last day of the server's certificate"
-run_ok {openssl verify -x509_strict -purpose sslserver -CAfile $CA_DIR/ca.crt /tmp/transfer/nas.crt}
+expect_equal [powers /tmp/transfer/fileserver.crt] "X509v3 Basic Constraints: critical CA:FALSE X509v3 Key Usage: critical Digital Signature X509v3 Extended Key Usage: TLS Web Server Authentication X509v3 Subject Alternative Name: DNS:fileserver.example.org, DNS:files.example.org" "what the server's certificate can do"
+run_ok {! openssl x509 -in /tmp/transfer/fileserver.crt -noout -text | grep -q asked}
+expect_equal [last_day /tmp/transfer/fileserver.crt] 2034-07-15 "the last day of the server's certificate"
+run_ok {openssl verify -x509_strict -purpose sslserver -CAfile $CA_DIR/ca.crt /tmp/transfer/fileserver.crt}
 expect_equal [run_ok {ls $CA_DIR/certs | wc -l}] 2 "the copies of the certificates signed"
 
 # What the server authority signs, here with the key of its request, holds for the servers of its
 # domain alone.
 run_ok {mkdir -p /tmp/issuing/certs && touch /tmp/issuing/index.txt && cp /tmp/server-ca.key /tmp/issuing/ca.key && cp /tmp/transfer/server-ca.crt /tmp/issuing/ca.crt}
 foreach {name status verdict} {
-    DNS:www.local       0 {: OK}
+    DNS:www.example.org 0 {: OK}
     DNS:www.example.net 2 {permitted subtree violation}
     IP:192.0.2.1        2 {excluded subtree violation}
     IP:2001:db8::1      2 {excluded subtree violation}
 } {
-    run_ok "SAN=$name CA_DIR=/tmp/issuing openssl ca -name server -batch -notext -in /tmp/transfer/nas.csr -out /tmp/leaf.crt"
+    run_ok "SAN=$name CA_DIR=/tmp/issuing openssl ca -name server -batch -notext -in /tmp/transfer/fileserver.csr -out /tmp/leaf.crt"
     expect_match [run_ok {openssl verify -x509_strict -purpose sslserver -CAfile $CA_DIR/ca.crt -untrusted /tmp/issuing/ca.crt /tmp/leaf.crt 2>&1} $status] $verdict "the certificate for $name"
 }
-run_ok {CA_DIR=/tmp/issuing openssl ca -name client -batch -notext -in /tmp/transfer/nas.csr -out /tmp/leaf.crt}
+run_ok {CA_DIR=/tmp/issuing openssl ca -name client -batch -notext -in /tmp/transfer/fileserver.csr -out /tmp/leaf.crt}
 expect_match [run_ok {openssl verify -x509_strict -purpose sslclient -CAfile $CA_DIR/ca.crt -untrusted /tmp/issuing/ca.crt /tmp/leaf.crt 2>&1} 2] {unsuitable certificate purpose} "a client's certificate of the server authority"
 
 #===[ Clients' certificates ]===
@@ -231,7 +231,7 @@ wait_for {[ -e /dev/usb-storage ]}
 wait_for {ls /mnt/usb-storage > /dev/null 2>&1}
 run_ok {cp /tmp/transfer/* /mnt/usb-storage/}
 run_ok {diff -r /tmp/transfer /mnt/usb-storage}
-run_ok {ls /mnt/usb-storage/root-ca.crt /mnt/usb-storage/client-ca.crt /mnt/usb-storage/server-ca.crt /mnt/usb-storage/nas.crt /mnt/usb-storage/alice-laptop.crt /mnt/usb-storage/alice-phone.p12}
+run_ok {ls /mnt/usb-storage/root-ca.crt /mnt/usb-storage/client-ca.crt /mnt/usb-storage/server-ca.crt /mnt/usb-storage/fileserver.crt /mnt/usb-storage/alice-laptop.crt /mnt/usb-storage/alice-phone.p12}
 unplug_transfer_stick
 
 #===[ Restoring an authority ]===
@@ -250,11 +250,11 @@ run_ok {diff -r /tmp/lost-ca $CA_DIR}
 #===[ Revocation ]===
 
 # The server's certificate is revoked, and the list says so for 800 days.
-run_ok {serial=$(openssl x509 -in /tmp/transfer/nas.crt -noout -serial | cut -d= -f2)}
+run_ok {serial=$(openssl x509 -in /tmp/transfer/fileserver.crt -noout -serial | cut -d= -f2)}
 run_answering {openssl ca -revoke $CA_DIR/certs/$serial.pem}
 run_answering {openssl ca -gencrl -out /tmp/transfer/ca.crl}
 expect_equal [run_ok {openssl crl -in /tmp/transfer/ca.crl -noout -nextupdate -dateopt iso_8601 | cut -c12-21}] 2034-07-15 "the day the revocation list expires"
-expect_match [run_ok {openssl verify -crl_check -CAfile $CA_DIR/ca.crt -CRLfile /tmp/transfer/ca.crl /tmp/transfer/nas.crt 2>&1} 2] {certificate revoked} "the revoked certificate"
+expect_match [run_ok {openssl verify -crl_check -CAfile $CA_DIR/ca.crt -CRLfile /tmp/transfer/ca.crl /tmp/transfer/fileserver.crt 2>&1} 2] {certificate revoked} "the revoked certificate"
 run_ok {openssl verify -crl_check -CAfile $CA_DIR/ca.crt -CRLfile /tmp/transfer/ca.crl /tmp/transfer/server-ca.crt}
 
 #===[ The SSH authority ]===
@@ -312,16 +312,16 @@ run_ok {openssl verify -x509_strict -purpose sslclient -CAfile $CA_DIR/ca.crt /t
 # The server authority, with a new key, under the same name.
 run_ok {export CA_DIR=/mnt/keys/ca}
 server_authority_request
-run_answering {DOMAIN=local openssl ca -name intermediate -notext -in /tmp/server-ca.csr -out /tmp/transfer/server-ca.crt}
+run_answering {DOMAIN=example.org openssl ca -name intermediate -notext -in /tmp/server-ca.csr -out /tmp/transfer/server-ca.crt}
 expect_equal [last_day /tmp/transfer/server-ca.crt] 2039-06-01 "the last day of the renewed server authority's certificate"
 run_ok {openssl verify -x509_strict -CAfile $CA_DIR/ca.crt /tmp/transfer/server-ca.crt}
 
 # A server's certificate, from the names that its record holds.
-expect_match [run_ok {cat $CA_DIR/index.txt}] "340715\\d{6}Z\\s+\\S*\\s*\[0-9A-F\]+\\s+unknown\\s+/CN=nas\\.local" "the record of the server's certificate"
-expect_match [run_ok {openssl x509 -in $CA_DIR/certs/$serial.pem -noout -subject -ext subjectAltName}] {nas\.local.*DNS:nas\.local, DNS:photos\.local} "the names of the certificate"
-run_answering {SAN=DNS:nas.local,DNS:photos.local openssl ca -name server -notext -in /tmp/transfer/nas.csr -out /tmp/transfer/nas.crt}
-expect_equal [last_day /tmp/transfer/nas.crt] 2036-08-09 "the last day of the server's new certificate"
-run_ok {openssl verify -x509_strict -purpose sslserver -CAfile $CA_DIR/ca.crt /tmp/transfer/nas.crt}
+expect_match [run_ok {cat $CA_DIR/index.txt}] "340715\\d{6}Z\\s+\\S*\\s*\[0-9A-F\]+\\s+unknown\\s+/CN=fileserver\\.example\\.org" "the record of the server's certificate"
+expect_match [run_ok {openssl x509 -in $CA_DIR/certs/$serial.pem -noout -subject -ext subjectAltName}] {fileserver\.example\.org.*DNS:fileserver\.example\.org, DNS:files\.example\.org} "the names of the certificate"
+run_answering {SAN=DNS:fileserver.example.org,DNS:files.example.org openssl ca -name server -notext -in /tmp/transfer/fileserver.csr -out /tmp/transfer/fileserver.crt}
+expect_equal [last_day /tmp/transfer/fileserver.crt] 2036-08-09 "the last day of the server's new certificate"
+run_ok {openssl verify -x509_strict -purpose sslserver -CAfile $CA_DIR/ca.crt /tmp/transfer/fileserver.crt}
 
 # The revocation list, before it expires.
 run_answering {openssl ca -gencrl -out /tmp/transfer/ca.crl}
