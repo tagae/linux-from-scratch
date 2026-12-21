@@ -79,7 +79,8 @@ lfs_system_set_root
 This is not a distribution: there is no package manager and nothing updates in place, so a system
 changes by being rebuilt. Localisation and native language support are not supported. Two parts of
 the Pi's image are not built from source: Broadcom's boot firmware, and Rust's standard library,
-which comes prebuilt with the compiler and is linked into the `cryptography` Python module.
+which comes prebuilt with the compiler and is linked into the Rust programs of the image: the
+`cryptography` Python module and `vivid`.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) tells how the project is put together.
 

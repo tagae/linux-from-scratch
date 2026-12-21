@@ -49,7 +49,7 @@ refuses it the rest (`systemctl restart` fails with `Access denied`), and a cons
 logind session of the class `user-light`, so no `systemd --user` runs. `systemctl status` works. No
 `/etc/hostname` (the name is `localhost`). The clock has no source and nothing saves it: every boot
 starts at the image's build time (`/usr/lib/clock-epoch`); real times need `date -u -s`. The machine
-ID is made with the image and persists. `find`, `tar`, `less`, `file`, `ip` are not installed.
+ID is made with the image and persists. `file` and `ip` are not installed.
 
 A health-check pass (one line each in the guest; `qemu-check` runs them under QEMU too)
 ---------------------------------------------------------------------------------------

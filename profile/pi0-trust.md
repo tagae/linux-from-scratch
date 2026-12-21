@@ -6,7 +6,8 @@ nothing of what is done on it. Its uses:
 
 * making OpenPGP keys, keeping them on an encrypted USB stick and on paper, and moving their subkeys
   to a YubiKey, which `ykman` also manages;
-* running a certificate authority kept on an encrypted USB stick, for X.509 and SSH certificates;
+* running certificate authorities, with their keys on encrypted USB sticks and in a YubiKey, for
+  X.509 and SSH certificates;
 * partitioning USB sticks and drives, making and checking FAT, exFAT, ext4 and BTRFS file systems on
   them, moving files between them, and copying them whole.
 
@@ -62,8 +63,8 @@ What You Need
 * A Raspberry Pi Zero and an SD card.
 * A console, either of these:
   * An HDMI display and a USB keyboard, which keep all that is typed and shown on the Pi. The Zero's
-    HDMI port is a mini one. Connect the display before powering on. The display shows the login
-    prompt, but not the progress of the boot.
+    HDMI port is a mini one. Connect the display before powering on. The display shows the kernel's
+    messages as the Pi starts, then the login prompt.
   * A computer with a USB to TTL serial adapter. That computer is inside the air gap: it sees all
     that is typed there, passphrases and PINs included, and all that the Pi prints there, and it can
     type into a session. Trust it as much as the Pi: use one that is on no network, or booted from a
@@ -76,9 +77,9 @@ What You Need
 * For OpenPGP keys, a USB stick, and a YubiKey to take their subkeys. A copy on paper takes a
   printer that a cable connects to a computer on no network, or a pen. To read its QR code back with
   a Pi camera, the system has to be enhanced and rebuilt to support one.
-* For a certificate authority, a USB stick for it, another for its backup, and a third to carry
-  requests and certificates. A server authority that signs on a networked computer also takes a
-  YubiKey, which holds its key.
+* For certificate authorities, a USB stick for the root authority, one for the client authority if
+  you run it, one for their backups, and one to carry requests and certificates. A server authority
+  that signs on a networked computer also takes a YubiKey, which holds its key.
 
 
 Quick Start

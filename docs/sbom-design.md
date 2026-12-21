@@ -87,9 +87,8 @@ crates.
 * **CPE.** `part:vendor:product:version`, which the document completes into a CPE 2.3 name. By
   default, the product is the package's name, the version its own, and the vendor the owner of the
   source's project on GitHub or GitLab (`openssl`, `libusb`, `yubico`), or else the name of the site
-  that serves the source (`gnu` for `ftp.gnu.org`, `gnupg`, `kernel`, `python`). That is the NVD's
-  name of 22 of the 35 upstream packages of a pi0 system with every feature. A recipe whose package
-  the NVD names otherwise sets `package_cpe` to its CPEs: the NVD's `<name>_project` vendors
+  that serves the source (`gnu` for `ftp.gnu.org`, `gnupg`, `kernel`, `python`). A recipe whose
+  package the NVD names otherwise sets `package_cpe` to its CPEs: the NVD's `<name>_project` vendors
   (systemd, libffi, procps-ng), other vendors (shadow is `debian`, pcsc-lite `muscle`), a source on
   another site (zlib's on its author's GitHub, ncurses' on a mirror), the kernel
   (`o:linux:linux_kernel`), or `none` where the NVD has nothing (the Pi's firmware, npth, the time

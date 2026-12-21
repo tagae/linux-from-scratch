@@ -17,6 +17,7 @@ What the System Holds
 | `dbus`       | The system bus, which `busctl` and `systemd-run --wait` reach systemd through         |
 | `expat`      | The XML parser that D-Bus reads its configuration with                                |
 | `util-linux` | `mount`, `agetty` and `sulogin`, and the `libmount` and `libblkid` that systemd links |
+| `libseccomp` | The system call filters that the units of systemd ask for                             |
 | `shadow`     | `login`, which checks the password and starts root's shell                            |
 | `libxcrypt`  | `crypt(3)`, with strong hashes for new passwords and glibc's for older ones           |
 | `kmod`       | The module tools, which systemd links                                                 |
