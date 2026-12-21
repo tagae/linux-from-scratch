@@ -4,7 +4,8 @@
 login user
 run_ok {printf '%s\n' 'label: gpt' 'size=64MiB, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7' | sfdisk --wipe always --wipe-partitions always /dev/sdb}
 # udev has the kernel read the new table when sfdisk closes the drive, and gives the partition to the
-# group.
+# group. Until then, /dev/sdb1 is the partition that mkfs.fat gave the whole drive, from its start.
+wait_for {[ "$(cat /sys/block/sdb/sdb1/start 2> /dev/null)" = 2048 ]}
 wait_for {[ "$(stat -c %G /dev/sdb1 2> /dev/null)" = users ]}
 run_ok {mkfs.exfat -L CAMERA /dev/sdb1}
 expect_equal [run_ok {blkid -p -o value -s TYPE /dev/sdb1}] exfat "the file system of the partition"
