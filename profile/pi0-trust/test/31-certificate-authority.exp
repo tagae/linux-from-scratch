@@ -1,6 +1,6 @@
 # The ceremonies of pi0-ca(7), typed as it gives them, on the stick of the tests, made the encrypted
-# stick of the keys again, with requests and certificates on the drive. The one stick holds both
-# authorities.
+# stick of the keys again, with the drive as the transfer stick, which is never plugged in together
+# with an encrypted one. The one stick holds both authorities, and one ceremony does most tasks.
 # The X.509 certificates hold what openssl.cnf of the profile says, whatever a request asks for, an
 # intermediate authority's is good for the servers of one domain, and a revoked one is on the
 # revocation list; a second encrypted stick, swapped in for the first, keeps a copy of an
@@ -47,7 +47,8 @@ proc last_day {certificate} {
     run_ok "openssl x509 -in $certificate -noout -enddate -dateopt iso_8601 | cut -c10-19"
 }
 
-# A request as another computer would send it, which asks to be an authority besides.
+# A request as another computer would put it on the transfer stick, which asks to be an authority
+# besides.
 proc request {name} {
     run_ok "openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-384 -noenc -keyout /tmp/$name.key -subj /CN=$name.local -addext basicConstraints=CA:TRUE -addext nsComment=asked -out /mnt/usb-storage/$name.csr"
 }
@@ -63,13 +64,32 @@ run_ok {mkfs.fat -I -F 32 -n CERTS /dev/sdb}
 wait_for {[ ! -e /dev/sdb2 ]}
 wait_for {blkid -t LABEL=keys-luks > /dev/null}
 wait_for {blkid -t LABEL=CERTS > /dev/null}
+wait_for {[ -e /dev/usb-storage ]}
+wait_for {ls /mnt/usb-storage > /dev/null 2>&1}
+run_ok {timedatectl set-time '2032-05-06 07:08:09 UTC'}
+
+#===[ Beginning a ceremony ]===
+
+# Pulls the transfer stick out, once it is unmounted.
+proc unplug_transfer_stick {} {
+    wait_for {! grep -q ' /mnt/usb-storage .* vfat ' /proc/self/mountinfo}
+    unplug drive
+    wait_for {[ ! -e /dev/usb-storage ]}
+}
+
+request nas
+request alice-laptop
+run_ok {ssh-keygen -q -t ed25519 -N '' -f /tmp/id_ed25519 && cp /tmp/id_ed25519.pub /mnt/usb-storage/}
+run_ok {ssh-keygen -q -t ed25519 -N '' -f /tmp/ssh_host_ed25519_key && cp /tmp/ssh_host_ed25519_key.pub /mnt/usb-storage/}
+run_ok {mkdir -p /tmp/transfer}
+run_ok {cp /mnt/usb-storage/nas.csr /tmp/transfer/}
+run_ok {cp /mnt/usb-storage/alice-laptop.csr /mnt/usb-storage/*.pub /tmp/transfer/}
+unplug_transfer_stick
+
 run_unlocking {doas systemctl start systemd-cryptsetup@keys}
 wait_for {[ -w /dev/mapper/keys ]}
 run_ok {mkfs.ext4 -L keys -E root_owner=$(id -u):$(id -g) /dev/mapper/keys}
-wait_for {[ -e /dev/usb-storage ]}
 wait_for {ls /mnt/keys > /dev/null 2>&1}
-wait_for {ls /mnt/usb-storage > /dev/null 2>&1}
-run_ok {timedatectl set-time '2032-05-06 07:08:09 UTC'}
 
 #===[ Making the root and the client authority ]===
 
@@ -81,7 +101,7 @@ proc make_authority {} {
     run_ok {echo 01 > $CA_DIR/crlnumber}
     run_answering {openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 | openssl pkcs8 -topk8 -scrypt -scrypt_p 5 -out $CA_DIR/ca.key}
     run_answering {openssl req -x509 -new -days 7305 -subj "$name" -key $CA_DIR/ca.key -out $CA_DIR/ca.crt}
-    run_ok {cp $CA_DIR/ca.crt /mnt/usb-storage/$file}
+    run_ok {cp $CA_DIR/ca.crt /tmp/transfer/$file}
 }
 
 run_ok {export CA_DIR=/mnt/keys/ca}
@@ -90,14 +110,14 @@ make_authority
 run_ok {head -n 1 $CA_DIR/ca.key | grep -q 'BEGIN ENCRYPTED PRIVATE KEY'}
 run_ok {openssl asn1parse -in $CA_DIR/ca.key | grep -q ':scrypt'}
 set root_powers "X509v3 Basic Constraints: critical CA:TRUE X509v3 Key Usage: critical Certificate Sign, CRL Sign"
-expect_equal [powers /mnt/usb-storage/root-ca.crt] $root_powers "what the authority's certificate can do"
+expect_equal [powers /tmp/transfer/root-ca.crt] $root_powers "what the authority's certificate can do"
 expect_equal [last_day {$CA_DIR/ca.crt}] 2052-05-06 "the last day of the authority's certificate"
 expect_match [run_ok {openssl x509 -in $CA_DIR/ca.crt -noout -text}] {Signature Algorithm: ecdsa-with-SHA384.*NIST CURVE: P-384} "the key and the signature of the authority"
 
 run_ok {export CA_DIR=/mnt/keys/client-ca}
 run_ok {name='/O=Example/CN=Example Client CA' file=client-ca.crt}
 make_authority
-expect_equal [run_ok {openssl x509 -in /mnt/usb-storage/client-ca.crt -noout -subject}] "subject=O=Example, CN=Example Client CA" "the name of the client authority"
+expect_equal [run_ok {openssl x509 -in /tmp/transfer/client-ca.crt -noout -subject}] "subject=O=Example, CN=Example Client CA" "the name of the client authority"
 
 #===[ Making the server authority ]===
 
@@ -110,99 +130,119 @@ proc server_authority_request {} {
 
 server_authority_request
 expect_refused {openssl ca -name intermediate -batch -passin 'pass:a passphrase of 2 words' -in /tmp/server-ca.csr} {intermediate_extensions} "signing an intermediate authority's certificate without DOMAIN"
-run_answering {DOMAIN=local openssl ca -name intermediate -notext -in /tmp/server-ca.csr -out /tmp/server-ca.crt}
-run_ok {cp /tmp/server-ca.crt /mnt/usb-storage/}
-run_ok {cp $CA_DIR/ca.crt /mnt/usb-storage/root-ca.crt}
-expect_equal [powers /tmp/server-ca.crt] "X509v3 Basic Constraints: critical CA:TRUE, pathlen:0 X509v3 Key Usage: critical Certificate Sign, CRL Sign X509v3 Extended Key Usage: TLS Web Server Authentication X509v3 Name Constraints: critical Permitted: DNS:local Excluded: IP:0.0.0.0/0.0.0.0 IP:0:0:0:0:0:0:0:0/0:0:0:0:0:0:0:0" "what the server authority's certificate can do"
-expect_equal [last_day /tmp/server-ca.crt] 2037-05-06 "the last day of the server authority's certificate"
-run_ok {openssl verify -x509_strict -CAfile $CA_DIR/ca.crt /tmp/server-ca.crt}
+run_answering {DOMAIN=local openssl ca -name intermediate -notext -in /tmp/server-ca.csr -out /tmp/transfer/server-ca.crt}
+run_ok {cp $CA_DIR/ca.crt /tmp/transfer/root-ca.crt}
+expect_equal [powers /tmp/transfer/server-ca.crt] "X509v3 Basic Constraints: critical CA:TRUE, pathlen:0 X509v3 Key Usage: critical Certificate Sign, CRL Sign X509v3 Extended Key Usage: TLS Web Server Authentication X509v3 Name Constraints: critical Permitted: DNS:local Excluded: IP:0.0.0.0/0.0.0.0 IP:0:0:0:0:0:0:0:0/0:0:0:0:0:0:0:0" "what the server authority's certificate can do"
+expect_equal [last_day /tmp/transfer/server-ca.crt] 2037-05-06 "the last day of the server authority's certificate"
+run_ok {openssl verify -x509_strict -CAfile $CA_DIR/ca.crt /tmp/transfer/server-ca.crt}
 
 #===[ A server's certificate ]===
 
 # openssl asks for the passphrase before it finds what is missing, so the refused lines are given it.
-request nas
-expect_match [run_ok {openssl req -in /mnt/usb-storage/nas.csr -noout -text -verify}] {CA:TRUE} "what the request asks for"
-expect_equal [run_ok {openssl req -in /mnt/usb-storage/nas.csr -noout -pubkey | openssl sha256}] [run_ok {openssl pkey -in /tmp/nas.key -pubout | openssl sha256}] "the hash of the request's key"
-expect_refused {openssl ca -name server -batch -passin 'pass:a passphrase of 2 words' -in /mnt/usb-storage/nas.csr} {server_extensions} "signing a server's certificate without SAN"
+expect_match [run_ok {openssl req -in /tmp/transfer/nas.csr -noout -text -verify}] {CA:TRUE} "what the request asks for"
+expect_equal [run_ok {openssl req -in /tmp/transfer/nas.csr -noout -pubkey | openssl sha256}] [run_ok {openssl pkey -in /tmp/nas.key -pubout | openssl sha256}] "the hash of the request's key"
+expect_refused {openssl ca -name server -batch -passin 'pass:a passphrase of 2 words' -in /tmp/transfer/nas.csr} {server_extensions} "signing a server's certificate without SAN"
 # Without -name, there is no type of certificate to sign.
-expect_refused {openssl ca -batch -passin 'pass:a passphrase of 2 words' -in /mnt/usb-storage/nas.csr} {policy} "signing without a type"
-run_answering {SAN=DNS:nas.local,DNS:photos.local openssl ca -name server -notext -in /mnt/usb-storage/nas.csr -out /mnt/usb-storage/nas.crt}
-run_ok {cp $CA_DIR/ca.crt /mnt/usb-storage/root-ca.crt}
-expect_equal [powers /mnt/usb-storage/nas.crt] "X509v3 Basic Constraints: critical CA:FALSE X509v3 Key Usage: critical Digital Signature X509v3 Extended Key Usage: TLS Web Server Authentication X509v3 Subject Alternative Name: DNS:nas.local, DNS:photos.local" "what the server's certificate can do"
-run_ok {! openssl x509 -in /mnt/usb-storage/nas.crt -noout -text | grep -q asked}
-expect_equal [last_day /mnt/usb-storage/nas.crt] 2034-07-15 "the last day of the server's certificate"
-run_ok {openssl verify -x509_strict -purpose sslserver -CAfile $CA_DIR/ca.crt /mnt/usb-storage/nas.crt}
+expect_refused {openssl ca -batch -passin 'pass:a passphrase of 2 words' -in /tmp/transfer/nas.csr} {policy} "signing without a type"
+run_answering {SAN=DNS:nas.local,DNS:photos.local openssl ca -name server -notext -in /tmp/transfer/nas.csr -out /tmp/transfer/nas.crt}
+run_ok {cp $CA_DIR/ca.crt /tmp/transfer/root-ca.crt}
+expect_equal [powers /tmp/transfer/nas.crt] "X509v3 Basic Constraints: critical CA:FALSE X509v3 Key Usage: critical Digital Signature X509v3 Extended Key Usage: TLS Web Server Authentication X509v3 Subject Alternative Name: DNS:nas.local, DNS:photos.local" "what the server's certificate can do"
+run_ok {! openssl x509 -in /tmp/transfer/nas.crt -noout -text | grep -q asked}
+expect_equal [last_day /tmp/transfer/nas.crt] 2034-07-15 "the last day of the server's certificate"
+run_ok {openssl verify -x509_strict -purpose sslserver -CAfile $CA_DIR/ca.crt /tmp/transfer/nas.crt}
 expect_equal [run_ok {ls $CA_DIR/certs | wc -l}] 2 "the copies of the certificates signed"
 
 # What the server authority signs, here with the key of its request, holds for the servers of its
 # domain alone.
-run_ok {mkdir -p /tmp/issuing/certs && touch /tmp/issuing/index.txt && cp /tmp/server-ca.key /tmp/issuing/ca.key && cp /tmp/server-ca.crt /tmp/issuing/ca.crt}
+run_ok {mkdir -p /tmp/issuing/certs && touch /tmp/issuing/index.txt && cp /tmp/server-ca.key /tmp/issuing/ca.key && cp /tmp/transfer/server-ca.crt /tmp/issuing/ca.crt}
 foreach {name status verdict} {
     DNS:www.local       0 {: OK}
     DNS:www.example.net 2 {permitted subtree violation}
     IP:192.0.2.1        2 {excluded subtree violation}
     IP:2001:db8::1      2 {excluded subtree violation}
 } {
-    run_ok "SAN=$name CA_DIR=/tmp/issuing openssl ca -name server -batch -notext -in /mnt/usb-storage/nas.csr -out /tmp/leaf.crt"
+    run_ok "SAN=$name CA_DIR=/tmp/issuing openssl ca -name server -batch -notext -in /tmp/transfer/nas.csr -out /tmp/leaf.crt"
     expect_match [run_ok {openssl verify -x509_strict -purpose sslserver -CAfile $CA_DIR/ca.crt -untrusted /tmp/issuing/ca.crt /tmp/leaf.crt 2>&1} $status] $verdict "the certificate for $name"
 }
-run_ok {CA_DIR=/tmp/issuing openssl ca -name client -batch -notext -in /mnt/usb-storage/nas.csr -out /tmp/leaf.crt}
+run_ok {CA_DIR=/tmp/issuing openssl ca -name client -batch -notext -in /tmp/transfer/nas.csr -out /tmp/leaf.crt}
 expect_match [run_ok {openssl verify -x509_strict -purpose sslclient -CAfile $CA_DIR/ca.crt -untrusted /tmp/issuing/ca.crt /tmp/leaf.crt 2>&1} 2] {unsuitable certificate purpose} "a client's certificate of the server authority"
 
 #===[ Clients' certificates ]===
 
 run_ok {export CA_DIR=/mnt/keys/client-ca}
-request alice-laptop
-run_answering {openssl ca -name client -notext -in /mnt/usb-storage/alice-laptop.csr -out /mnt/usb-storage/alice-laptop.crt}
-expect_equal [powers /mnt/usb-storage/alice-laptop.crt] "X509v3 Basic Constraints: critical CA:FALSE X509v3 Key Usage: critical Digital Signature X509v3 Extended Key Usage: TLS Web Client Authentication" "what the client's certificate can do"
-expect_equal [last_day /mnt/usb-storage/alice-laptop.crt] 2034-07-15 "the last day of the client's certificate"
-run_ok {openssl verify -x509_strict -purpose sslclient -CAfile $CA_DIR/ca.crt /mnt/usb-storage/alice-laptop.crt}
-run_ok {openssl verify -CAfile /mnt/keys/ca/ca.crt /mnt/usb-storage/alice-laptop.crt 2>&1} 2
+run_answering {openssl ca -name client -notext -in /tmp/transfer/alice-laptop.csr -out /tmp/transfer/alice-laptop.crt}
+expect_equal [powers /tmp/transfer/alice-laptop.crt] "X509v3 Basic Constraints: critical CA:FALSE X509v3 Key Usage: critical Digital Signature X509v3 Extended Key Usage: TLS Web Client Authentication" "what the client's certificate can do"
+expect_equal [last_day /tmp/transfer/alice-laptop.crt] 2034-07-15 "the last day of the client's certificate"
+run_ok {openssl verify -x509_strict -purpose sslclient -CAfile $CA_DIR/ca.crt /tmp/transfer/alice-laptop.crt}
+run_ok {openssl verify -CAfile /mnt/keys/ca/ca.crt /tmp/transfer/alice-laptop.crt 2>&1} 2
 
 # A phone's key and certificate, in a PKCS#12 file that its passphrase encrypts.
 run_ok {openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-384 -noenc -subj /CN=alice-phone -keyout /tmp/alice-phone.key -out /tmp/alice-phone.csr}
-run_answering {openssl ca -name client -notext -in /tmp/alice-phone.csr -out /mnt/usb-storage/alice-phone.crt}
-run_answering {openssl pkcs12 -export -iter 600000 -name alice-phone -inkey /tmp/alice-phone.key -in /mnt/usb-storage/alice-phone.crt -out /mnt/usb-storage/alice-phone.p12}
+run_answering {openssl ca -name client -notext -in /tmp/alice-phone.csr -out /tmp/transfer/alice-phone.crt}
+run_answering {openssl pkcs12 -export -iter 600000 -name alice-phone -inkey /tmp/alice-phone.key -in /tmp/transfer/alice-phone.crt -out /tmp/transfer/alice-phone.p12}
 run_ok {rm /tmp/alice-phone.key}
-expect_match [run_ok {openssl pkcs12 -in /mnt/usb-storage/alice-phone.p12 -passin 'pass:a passphrase of 2 words' -info -noout 2>&1}] {MAC: sha256, Iteration 600000.*Shrouded Keybag: PBES2, PBKDF2, AES-256-CBC, Iteration 600000} "how the PKCS#12 file is encrypted"
-expect_equal [run_ok {openssl pkcs12 -in /mnt/usb-storage/alice-phone.p12 -passin 'pass:a passphrase of 2 words' -nocerts -noenc | openssl pkey -pubout | openssl sha256}] [run_ok {openssl x509 -in /mnt/usb-storage/alice-phone.crt -noout -pubkey | openssl sha256}] "the key in the PKCS#12 file"
-run_ok {openssl verify -x509_strict -purpose sslclient -CAfile $CA_DIR/ca.crt /mnt/usb-storage/alice-phone.crt}
+expect_match [run_ok {openssl pkcs12 -in /tmp/transfer/alice-phone.p12 -passin 'pass:a passphrase of 2 words' -info -noout 2>&1}] {MAC: sha256, Iteration 600000.*Shrouded Keybag: PBES2, PBKDF2, AES-256-CBC, Iteration 600000} "how the PKCS#12 file is encrypted"
+expect_equal [run_ok {openssl pkcs12 -in /tmp/transfer/alice-phone.p12 -passin 'pass:a passphrase of 2 words' -nocerts -noenc | openssl pkey -pubout | openssl sha256}] [run_ok {openssl x509 -in /tmp/transfer/alice-phone.crt -noout -pubkey | openssl sha256}] "the key in the PKCS#12 file"
+run_ok {openssl verify -x509_strict -purpose sslclient -CAfile $CA_DIR/ca.crt /tmp/transfer/alice-phone.crt}
 
-#===[ Ending a ceremony, and restoring an authority ]===
+#===[ Ending a ceremony ]===
 
-# Closes the open stick, and swaps the stick of the QEMU device $out for the one of $in, which
-# is a disk image: both are called keys-luks, so only one is plugged in. The one that comes is
-# /dev/sda, as the first was.
-proc swap_sticks {out in image} {
+# Closes the open encrypted stick, and pulls it out.
+proc close_and_unplug {id} {
     run_ok {doas systemctl stop systemd-cryptsetup@keys}
     wait_for {[ ! -e /dev/mapper/keys ]}
-    unplug $out
+    unplug $id
     wait_for {[ ! -e /dev/sda ]}
-    plug_in $in $image
+}
+
+# Plugs a stick, a disk image, in where no other is: it is /dev/sda, as the first was.
+proc plug_in_alone {id image} {
+    plug_in $id $image
     wait_for {[ "$(stat -c %G /dev/sda 2> /dev/null)" = users ]} 60
+}
+
+# Opens the encrypted stick that is plugged in, which has a file system.
+proc open_stick {} {
+    run_unlocking {doas systemctl start systemd-cryptsetup@keys}
+    wait_for {ls /mnt/keys > /dev/null 2>&1}
 }
 
 run_ok {export CA_DIR=/mnt/keys/ca}
 set backup [blank_disk backup 64]
-# A copy that is made again goes into the folder of the last one.
-run_ok {cp -r $CA_DIR /tmp/}
 run_ok {cp -r $CA_DIR /tmp/}
 run_ok {diff -r $CA_DIR /tmp/ca}
-swap_sticks stick backup $backup
+run_ok {cp -r /tmp/ca /tmp/lost-ca}
+close_and_unplug stick
+
+plug_in_alone backup $backup
 run_unlocking {cryptsetup luksFormat --label keys-luks --sector-size 4096 --cipher xchacha12,aes-adiantum-plain64 --pbkdf-memory 131072 --pbkdf-force-iterations 4 /dev/sda}
 run_unlocking {doas systemctl start systemd-cryptsetup@keys}
 wait_for {[ -w /dev/mapper/keys ]}
 run_ok {mkfs.ext4 -L keys -E root_owner=$(id -u):$(id -g) /dev/mapper/keys}
 wait_for {ls /mnt/keys > /dev/null 2>&1}
 run_ok {cp -r /tmp/${CA_DIR##*/} /mnt/keys/}
-run_ok {diff -r /tmp/ca $CA_DIR}
-run_ok {mv /tmp/ca /tmp/lost-ca}
+run_ok {rm -r /tmp/${CA_DIR##*/}}
+run_ok {[ ! -e /tmp/ca ]}
+run_ok {diff -r /tmp/lost-ca $CA_DIR}
+close_and_unplug backup
 
-# The authority's stick comes back with the folder lost, and the backup's gives it back.
+plug_in_alone drive $work/drive.img
+wait_for {[ -e /dev/usb-storage ]}
+wait_for {ls /mnt/usb-storage > /dev/null 2>&1}
+run_ok {cp /tmp/transfer/* /mnt/usb-storage/}
+run_ok {diff -r /tmp/transfer /mnt/usb-storage}
+run_ok {ls /mnt/usb-storage/root-ca.crt /mnt/usb-storage/client-ca.crt /mnt/usb-storage/server-ca.crt /mnt/usb-storage/nas.crt /mnt/usb-storage/alice-laptop.crt /mnt/usb-storage/alice-phone.p12}
+unplug_transfer_stick
+
+#===[ Restoring an authority ]===
+
+plug_in_alone backup $backup
+open_stick
 run_ok {cp -r /mnt/keys/ca /tmp/}
-swap_sticks backup stick $work/stick.img
-run_unlocking {doas systemctl start systemd-cryptsetup@keys}
-wait_for {ls /mnt/keys > /dev/null 2>&1}
+close_and_unplug backup
+# The authority's stick comes back with the folder lost, and the backup's gives it back.
+plug_in_alone stick $work/stick.img
+open_stick
 run_ok {rm -r $CA_DIR}
 run_ok {cp -r /tmp/ca /mnt/keys/}
 run_ok {diff -r /tmp/lost-ca $CA_DIR}
@@ -210,35 +250,33 @@ run_ok {diff -r /tmp/lost-ca $CA_DIR}
 #===[ Revocation ]===
 
 # The server's certificate is revoked, and the list says so for 800 days.
-run_ok {serial=$(openssl x509 -in /mnt/usb-storage/nas.crt -noout -serial | cut -d= -f2)}
+run_ok {serial=$(openssl x509 -in /tmp/transfer/nas.crt -noout -serial | cut -d= -f2)}
 run_answering {openssl ca -revoke $CA_DIR/certs/$serial.pem}
-run_answering {openssl ca -gencrl -out /mnt/usb-storage/ca.crl}
-expect_equal [run_ok {openssl crl -in /mnt/usb-storage/ca.crl -noout -nextupdate -dateopt iso_8601 | cut -c12-21}] 2034-07-15 "the day the revocation list expires"
-expect_match [run_ok {openssl verify -crl_check -CAfile $CA_DIR/ca.crt -CRLfile /mnt/usb-storage/ca.crl /mnt/usb-storage/nas.crt 2>&1} 2] {certificate revoked} "the revoked certificate"
-run_ok {openssl verify -crl_check -CAfile $CA_DIR/ca.crt -CRLfile /mnt/usb-storage/ca.crl /tmp/server-ca.crt}
+run_answering {openssl ca -gencrl -out /tmp/transfer/ca.crl}
+expect_equal [run_ok {openssl crl -in /tmp/transfer/ca.crl -noout -nextupdate -dateopt iso_8601 | cut -c12-21}] 2034-07-15 "the day the revocation list expires"
+expect_match [run_ok {openssl verify -crl_check -CAfile $CA_DIR/ca.crt -CRLfile /tmp/transfer/ca.crl /tmp/transfer/nas.crt 2>&1} 2] {certificate revoked} "the revoked certificate"
+run_ok {openssl verify -crl_check -CAfile $CA_DIR/ca.crt -CRLfile /tmp/transfer/ca.crl /tmp/transfer/server-ca.crt}
 
 #===[ The SSH authority ]===
 
 run_ok {mkdir -p $CA_DIR}
 run_answering {ssh-keygen -t ed25519 -a 100 -C 'Example SSH CA' -f $CA_DIR/ssh_ca}
-run_ok {cp $CA_DIR/ssh_ca.pub /mnt/usb-storage/}
-run_ok {ssh-keygen -q -t ed25519 -N '' -f /tmp/id_ed25519 && cp /tmp/id_ed25519.pub /mnt/usb-storage/}
-run_ok {ssh-keygen -q -t ed25519 -N '' -f /tmp/ssh_host_ed25519_key && cp /tmp/ssh_host_ed25519_key.pub /mnt/usb-storage/}
-run_answering {ssh-keygen -s $CA_DIR/ssh_ca -I alice -n alice -V +800d /mnt/usb-storage/id_ed25519.pub}
-run_ok {cp /mnt/usb-storage/id_ed25519-cert.pub $CA_DIR/alice-cert.pub}
-run_answering {ssh-keygen -s $CA_DIR/ssh_ca -I www -h -n www.example.org -V +800d /mnt/usb-storage/ssh_host_ed25519_key.pub}
-run_ok {cp /mnt/usb-storage/ssh_host_ed25519_key-cert.pub $CA_DIR/www-cert.pub}
+run_ok {cp $CA_DIR/ssh_ca.pub /tmp/transfer/}
+run_answering {ssh-keygen -s $CA_DIR/ssh_ca -I alice -n alice -V +800d /tmp/transfer/id_ed25519.pub}
+run_ok {cp /tmp/transfer/id_ed25519-cert.pub $CA_DIR/alice-cert.pub}
+run_answering {ssh-keygen -s $CA_DIR/ssh_ca -I www -h -n www.example.org -V +800d /tmp/transfer/ssh_host_ed25519_key.pub}
+run_ok {cp /tmp/transfer/ssh_host_ed25519_key-cert.pub $CA_DIR/www-cert.pub}
 set user [run_ok {ssh-keygen -L -f $CA_DIR/alice-cert.pub}]
 expect_match $user {Type: ssh-ed25519-cert-v01@openssh.com user certificate} "the type of the user's certificate"
 expect_match $user {Key ID: "alice"\s+Serial: 0\s+Valid: from 2032-05-0\S+ to 2034-07-1\S+\s+Principals:\s+alice\s} "who the user's certificate is for, and when"
 expect_match [run_ok {ssh-keygen -L -f $CA_DIR/www-cert.pub}] {host certificate.*Principals:\s+www\.example\.org\s} "the host's certificate"
 
 run_ok {ssh-keygen -k -f $CA_DIR/revoked.krl -s $CA_DIR/ssh_ca.pub $CA_DIR/alice-cert.pub}
-run_ok {cp $CA_DIR/revoked.krl /mnt/usb-storage/}
-expect_match [run_ok {ssh-keygen -Q -f /mnt/usb-storage/revoked.krl $CA_DIR/alice-cert.pub} 1] {REVOKED} "the revoked SSH certificate"
+run_ok {cp $CA_DIR/revoked.krl /tmp/transfer/}
+expect_match [run_ok {ssh-keygen -Q -f /tmp/transfer/revoked.krl $CA_DIR/alice-cert.pub} 1] {REVOKED} "the revoked SSH certificate"
 run_ok {ssh-keygen -k -u -f $CA_DIR/revoked.krl -s $CA_DIR/ssh_ca.pub $CA_DIR/www-cert.pub}
-run_ok {cp $CA_DIR/revoked.krl /mnt/usb-storage/}
-run_ok {! ssh-keygen -Q -f /mnt/usb-storage/revoked.krl $CA_DIR/alice-cert.pub $CA_DIR/www-cert.pub > /tmp/revoked}
+run_ok {cp $CA_DIR/revoked.krl /tmp/transfer/}
+run_ok {! ssh-keygen -Q -f /tmp/transfer/revoked.krl $CA_DIR/alice-cert.pub $CA_DIR/www-cert.pub > /tmp/revoked}
 expect_equal [run_ok {grep -c REVOKED /tmp/revoked}] 2 "the certificates on the list that was added to"
 
 #===[ Renewing, two years on ]===
@@ -251,7 +289,7 @@ proc renew_authority {what} {
     set before [run_ok {openssl x509 -in $CA_DIR/ca.crt -noout -serial -subject -ext subjectKeyIdentifier}]
     expect_equal [last_day {$CA_DIR/ca.crt}] 2052-05-06 "the last day of $what certificate before its renewal"
     run_answering {openssl x509 -in $CA_DIR/ca.crt -key $CA_DIR/ca.key -days 7305 -set_serial 0x$(openssl rand -hex 16) -out $CA_DIR/new.crt && mv $CA_DIR/new.crt $CA_DIR/ca.crt}
-    run_ok {cp $CA_DIR/ca.crt /mnt/usb-storage/$file}
+    run_ok {cp $CA_DIR/ca.crt /tmp/transfer/$file}
     set after [run_ok {openssl x509 -in $CA_DIR/ca.crt -noout -serial -subject -ext subjectKeyIdentifier}]
     expect_equal [regsub {serial=\S+} $after {}] [regsub {serial=\S+} $before {}] "the name and the key of $what renewed certificate"
     if {[regexp -inline {serial=\S+} $after] eq [regexp -inline {serial=\S+} $before]} {
@@ -262,37 +300,40 @@ proc renew_authority {what} {
 
 run_ok {file=root-ca.crt}
 renew_authority "the root authority's"
-expect_equal [powers /mnt/usb-storage/root-ca.crt] $root_powers "what the renewed certificate can do"
-run_ok {openssl verify -x509_strict -CAfile $CA_DIR/ca.crt /tmp/server-ca.crt}
-run_ok {openssl verify -crl_check -CAfile $CA_DIR/ca.crt -CRLfile /mnt/usb-storage/ca.crl /tmp/server-ca.crt}
+expect_equal [powers /tmp/transfer/root-ca.crt] $root_powers "what the renewed certificate can do"
+run_ok {openssl verify -x509_strict -CAfile $CA_DIR/ca.crt /tmp/transfer/server-ca.crt}
+run_ok {openssl verify -crl_check -CAfile $CA_DIR/ca.crt -CRLfile /tmp/transfer/ca.crl /tmp/transfer/server-ca.crt}
 
 run_ok {export CA_DIR=/mnt/keys/client-ca}
 run_ok {file=client-ca.crt}
 renew_authority "the client authority's"
-run_ok {openssl verify -x509_strict -purpose sslclient -CAfile $CA_DIR/ca.crt /mnt/usb-storage/alice-laptop.crt}
+run_ok {openssl verify -x509_strict -purpose sslclient -CAfile $CA_DIR/ca.crt /tmp/transfer/alice-laptop.crt}
 
 # The server authority, with a new key, under the same name.
 run_ok {export CA_DIR=/mnt/keys/ca}
 server_authority_request
-run_answering {DOMAIN=local openssl ca -name intermediate -notext -in /tmp/server-ca.csr -out /tmp/server-ca.crt}
-expect_equal [last_day /tmp/server-ca.crt] 2039-06-01 "the last day of the renewed server authority's certificate"
-run_ok {openssl verify -x509_strict -CAfile $CA_DIR/ca.crt /tmp/server-ca.crt}
+run_answering {DOMAIN=local openssl ca -name intermediate -notext -in /tmp/server-ca.csr -out /tmp/transfer/server-ca.crt}
+expect_equal [last_day /tmp/transfer/server-ca.crt] 2039-06-01 "the last day of the renewed server authority's certificate"
+run_ok {openssl verify -x509_strict -CAfile $CA_DIR/ca.crt /tmp/transfer/server-ca.crt}
 
 # A server's certificate, from the names that its record holds.
 expect_match [run_ok {cat $CA_DIR/index.txt}] "340715\\d{6}Z\\s+\\S*\\s*\[0-9A-F\]+\\s+unknown\\s+/CN=nas\\.local" "the record of the server's certificate"
 expect_match [run_ok {openssl x509 -in $CA_DIR/certs/$serial.pem -noout -subject -ext subjectAltName}] {nas\.local.*DNS:nas\.local, DNS:photos\.local} "the names of the certificate"
-run_answering {SAN=DNS:nas.local,DNS:photos.local openssl ca -name server -notext -in /mnt/usb-storage/nas.csr -out /mnt/usb-storage/nas.crt}
-expect_equal [last_day /mnt/usb-storage/nas.crt] 2036-08-09 "the last day of the server's new certificate"
-run_ok {openssl verify -x509_strict -purpose sslserver -CAfile $CA_DIR/ca.crt /mnt/usb-storage/nas.crt}
+run_answering {SAN=DNS:nas.local,DNS:photos.local openssl ca -name server -notext -in /tmp/transfer/nas.csr -out /tmp/transfer/nas.crt}
+expect_equal [last_day /tmp/transfer/nas.crt] 2036-08-09 "the last day of the server's new certificate"
+run_ok {openssl verify -x509_strict -purpose sslserver -CAfile $CA_DIR/ca.crt /tmp/transfer/nas.crt}
 
 # The revocation list, before it expires.
-run_answering {openssl ca -gencrl -out /mnt/usb-storage/ca.crl}
-expect_equal [run_ok {openssl crl -in /mnt/usb-storage/ca.crl -noout -nextupdate -dateopt iso_8601 | cut -c12-21}] 2036-08-09 "the day the new revocation list expires"
+run_answering {openssl ca -gencrl -out /tmp/transfer/ca.crl}
+expect_equal [run_ok {openssl crl -in /tmp/transfer/ca.crl -noout -nextupdate -dateopt iso_8601 | cut -c12-21}] 2036-08-09 "the day the new revocation list expires"
 
 # An SSH certificate.
-run_answering {ssh-keygen -s $CA_DIR/ssh_ca -I alice -n alice -V +800d /mnt/usb-storage/id_ed25519.pub}
-run_ok {cp /mnt/usb-storage/id_ed25519-cert.pub $CA_DIR/alice-cert.pub}
+run_answering {ssh-keygen -s $CA_DIR/ssh_ca -I alice -n alice -V +800d /tmp/transfer/id_ed25519.pub}
+run_ok {cp /tmp/transfer/id_ed25519-cert.pub $CA_DIR/alice-cert.pub}
 expect_match [run_ok {ssh-keygen -L -f $CA_DIR/alice-cert.pub}] {Valid: from 2034-0[56]-\S+ to 2036-08-\S+} "when the user's new certificate is valid"
 
-run_ok {unset CA_DIR serial name file; rm -r /tmp/issuing /tmp/leaf.crt /tmp/server-ca.crt /tmp/revoked /tmp/lost-ca /tmp/*.csr /tmp/*.key /tmp/id_ed25519* /tmp/ssh_host_ed25519_key*}
+run_ok {unset CA_DIR serial name file; rm -r /tmp/issuing /tmp/leaf.crt /tmp/revoked /tmp/ca /tmp/lost-ca /tmp/transfer /tmp/*.csr /tmp/*.key /tmp/id_ed25519* /tmp/ssh_host_ed25519_key*}
+# The tests that follow have both plugged in, the drive as /dev/sdb.
+plug_in drive $work/drive.img
+wait_for {[ "$(stat -c %G /dev/sdb 2> /dev/null)" = users ]} 60
 logout

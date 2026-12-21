@@ -42,6 +42,15 @@ says.
 .It SSH certificates Ta 800 days Ta before they expire
 .El
 .Sh CEREMONIES
+A second stick, the transfer stick, has a FAT or exFAT file system, and carries
+requests in and certificates out, by way of the folder
+.Pa /tmp/transfer
+in memory.
+It goes to networked computers, so never plug it in while the stick of an
+authority or of its backup is: a stick that was tampered with could type
+commands, as a keyboard does, and take the authority's key with it.
+Use one of your own for this alone: what attacks the kernel as it reads the
+stick stays until the Pi powers off.
 .Ss Beginning a ceremony
 .Bl -enum -width 2n
 .It
@@ -51,30 +60,50 @@ dates from it:
 timedatectl set-time 'YYYY-MM-DD HH:MM:SS UTC'
 .Ed
 .It
+Make the folder.
+If the task signs requests or SSH keys, plug in the transfer stick, copy them,
+here nas.csr, and unplug the stick once it is unmounted
+.Pq see Xr pi0-trust 7 :
+.Bd -literal
+mkdir -p /tmp/transfer
+cp /mnt/usb-storage/nas.csr /tmp/transfer/
+.Ed
+.It
 Plug in the authority's stick for the keys, and open it
 .Pq see Xr pi0-trust 7 .
-Plug in the stick that carries requests and certificates too.
 .El
 .Ss Ending a ceremony
-After a ceremony that changes an authority, copy its folder to an encrypted
-stick for backups, made like the authority's, and kept where no networked
-computer sees it: without the copy the authority is lost.
+A ceremony that changes an authority, as signing does, ends with a copy of its
+folder on an encrypted stick for backups, made like the authority's, and kept
+where no networked computer sees it: without the copy the authority is lost.
 Only one stick is open at a time, and the sticks have the same name, so the
-folder goes through memory while you swap them:
-.Bd -literal -offset indent
+folder goes through memory while you swap them.
+.Bl -enum -width 2n
+.It
+Copy the folder to memory, close the authority's stick, and unplug it, and the
+YubiKey if you used one:
+.Bd -literal
 cp -r $CA_DIR /tmp/
 doas systemctl stop systemd-cryptsetup@keys
 .Ed
-.Pp
-Unplug the authority's stick, plug in the stick for backups, and copy the folder
-to it:
-.Bd -literal -offset indent
+.It
+Plug in the stick for backups, copy the folder to it, remove the copy in memory,
+close the stick, and unplug it:
+.Bd -literal
 doas systemctl start systemd-cryptsetup@keys
 cp -r /tmp/${CA_DIR##*/} /mnt/keys/
+rm -r /tmp/${CA_DIR##*/}
+doas systemctl stop systemd-cryptsetup@keys
 .Ed
-.Pp
-Then power off
+.It
+Plug in the transfer stick, and copy to it what the task made:
+.Bd -literal
+cp /tmp/transfer/* /mnt/usb-storage/
+.Ed
+.It
+Power off
 .Pq see Xr pi0-trust 7 .
+.El
 .Ss Restoring an authority
 Copy its folder from the stick for backups to a new encrypted stick for the
 keys, the other way round.
@@ -85,7 +114,7 @@ cp -r /mnt/keys/ca /tmp/
 doas systemctl stop systemd-cryptsetup@keys
 .Ed
 .Pp
-Swap the sticks, as above, and copy the folder to the new one:
+Swap the sticks, copy the folder to the new one, and power off:
 .Bd -literal -offset indent
 doas systemctl start systemd-cryptsetup@keys
 cp -r /tmp/ca /mnt/keys/
@@ -131,13 +160,12 @@ openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 |
     openssl pkcs8 -topk8 -scrypt -scrypt_p 5 -out $CA_DIR/ca.key
 .Ed
 .It
-Make the authority's certificate, and copy it to the other stick, for those who
-are to trust it: your devices the root authority's, your servers the client
-authority's.
+Make the authority's certificate, and copy it for those who are to trust it:
+your devices the root authority's, your servers the client authority's.
 .Bd -literal
 openssl req -x509 -new -days 7305 -subj "$name" \e
     -key $CA_DIR/ca.key -out $CA_DIR/ca.crt
-cp $CA_DIR/ca.crt /mnt/usb-storage/$file
+cp $CA_DIR/ca.crt /tmp/transfer/$file
 .Ed
 .El
 .Ss Renewing the root or the client authority
@@ -155,7 +183,7 @@ copies it out; openssl asks for the passphrase of the key:
 openssl x509 -in $CA_DIR/ca.crt -key $CA_DIR/ca.key -days 7305 \e
     -set_serial 0x$(openssl rand -hex 16) -out $CA_DIR/new.crt &&
     mv $CA_DIR/new.crt $CA_DIR/ca.crt
-cp $CA_DIR/ca.crt /mnt/usb-storage/$file
+cp $CA_DIR/ca.crt /tmp/transfer/$file
 .Ed
 .Pp
 Give it to all who trust the authority before the old one expires.
@@ -207,15 +235,14 @@ openssl asks for the passphrase of the root's key, shows the certificate, which
 lasts 5 years, and asks twice to confirm.
 .Bd -literal
 DOMAIN=local openssl ca -name intermediate -notext \e
-    -in /tmp/server-ca.csr -out /tmp/server-ca.crt
+    -in /tmp/server-ca.csr -out /tmp/transfer/server-ca.crt
 .Ed
 .It
-Put the certificate in the slot, and copy it and the root's to the other stick,
-for the networked computer:
+Put the certificate in the slot, and copy the root's too, for the networked
+computer:
 .Bd -literal
-ykman piv certificates import --verify 9c /tmp/server-ca.crt
-cp /tmp/server-ca.crt /mnt/usb-storage/
-cp $CA_DIR/ca.crt /mnt/usb-storage/root-ca.crt
+ykman piv certificates import --verify 9c /tmp/transfer/server-ca.crt
+cp $CA_DIR/ca.crt /tmp/transfer/root-ca.crt
 .Ed
 .El
 .Ss Renewing the server authority
@@ -244,20 +271,21 @@ Apple's systems reject longer ones.
 .Pa /etc/ssl/openssl.cnf
 says what each type holds.
 .Ss Reading a request
-A request for a certificate, or CSR, comes on a stick, here as
-.Pa /mnt/usb-storage/nas.csr ,
-which stands for any request.
+A request for a certificate, or CSR, comes on the transfer stick.
+Here
+.Pa /tmp/transfer/nas.csr
+stands for any request.
 Read it before you sign it.
 A certificate takes the request's public key and its subject, the name,
 organisation and place, and nothing else of it.
 .Bd -literal -offset indent
-openssl req -in /mnt/usb-storage/nas.csr -noout -text -verify
+openssl req -in /tmp/transfer/nas.csr -noout -text -verify
 .Ed
 .Pp
 A request can be swapped on its way: check that the computer which made it gets
 the same hash of its key from this command.
 .Bd -literal -offset indent
-openssl req -in /mnt/usb-storage/nas.csr -noout -pubkey |
+openssl req -in /tmp/transfer/nas.csr -noout -pubkey |
     openssl sha256
 .Ed
 .Ss Signing a server's certificate
@@ -269,16 +297,16 @@ Give the certificate and the root's to whoever asked for it.
 .Bd -literal -offset indent
 export CA_DIR=/mnt/keys/ca
 SAN=DNS:nas.local,DNS:photos.local openssl ca -name server -notext \e
-    -in /mnt/usb-storage/nas.csr -out /mnt/usb-storage/nas.crt
-cp $CA_DIR/ca.crt /mnt/usb-storage/root-ca.crt
+    -in /tmp/transfer/nas.csr -out /tmp/transfer/nas.crt
+cp $CA_DIR/ca.crt /tmp/transfer/root-ca.crt
 .Ed
 .Ss Signing a client's certificate
 Read the request first: the certificate takes its name, so check that it names
 the owner and the device, such as alice-laptop.
 .Bd -literal -offset indent
 export CA_DIR=/mnt/keys/client-ca
-openssl ca -name client -notext -in /mnt/usb-storage/alice-laptop.csr \e
-    -out /mnt/usb-storage/alice-laptop.crt
+openssl ca -name client -notext -in /tmp/transfer/alice-laptop.csr \e
+    -out /tmp/transfer/alice-laptop.crt
 .Ed
 .Ss Making a phone's key and certificate
 A device that cannot make a request, such as a phone or a tablet, gets its key
@@ -296,11 +324,11 @@ openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-384 \e
     -noenc -subj /CN=alice-phone -keyout /tmp/alice-phone.key \e
     -out /tmp/alice-phone.csr
 openssl ca -name client -notext -in /tmp/alice-phone.csr \e
-    -out /mnt/usb-storage/alice-phone.crt
+    -out /tmp/transfer/alice-phone.crt
 openssl pkcs12 -export -iter 600000 -name alice-phone \e
     -inkey /tmp/alice-phone.key \e
-    -in /mnt/usb-storage/alice-phone.crt \e
-    -out /mnt/usb-storage/alice-phone.p12
+    -in /tmp/transfer/alice-phone.crt \e
+    -out /tmp/transfer/alice-phone.p12
 rm /tmp/alice-phone.key
 .Ed
 .Pp
@@ -341,7 +369,7 @@ Then make the revocation list.
 .Ss Making a revocation list
 Give the list to whoever checks the certificates:
 .Bd -literal -offset indent
-openssl ca -gencrl -out /mnt/usb-storage/ca.crl
+openssl ca -gencrl -out /tmp/transfer/ca.crl
 .Ed
 .Pp
 The list expires after 800 days, and programs that check it then reject every
@@ -363,14 +391,14 @@ in
 .Xr pi0-trust 7
 tells, if you have not since the boot.
 ssh-keygen asks twice for the passphrase of the key.
-The public key, copied to another stick, is what SSH servers trust to sign the
-keys of users
+The public key, which the transfer stick takes, is what SSH servers trust to
+sign the keys of users
 .Pq Cm TrustedUserCAKeys No in sshd_config ,
 and clients the keys of hosts.
 .Bd -literal -offset indent
 mkdir -p $CA_DIR
 ssh-keygen -t ed25519 -a 100 -C 'Example SSH CA' -f $CA_DIR/ssh_ca
-cp $CA_DIR/ssh_ca.pub /mnt/usb-storage/
+cp $CA_DIR/ssh_ca.pub /tmp/transfer/
 .Ed
 .Ss Signing a user's or a host's key
 These sign a user's key, for the account alice, and a host's, for
@@ -378,11 +406,11 @@ www.example.org, for 800 days, write each certificate next to its key, as
 NAME-cert.pub, and keep a copy of it, which revoking it takes:
 .Bd -literal -offset indent
 ssh-keygen -s $CA_DIR/ssh_ca -I alice -n alice -V +800d \e
-    /mnt/usb-storage/id_ed25519.pub
-cp /mnt/usb-storage/id_ed25519-cert.pub $CA_DIR/alice-cert.pub
+    /tmp/transfer/id_ed25519.pub
+cp /tmp/transfer/id_ed25519-cert.pub $CA_DIR/alice-cert.pub
 ssh-keygen -s $CA_DIR/ssh_ca -I www -h -n www.example.org -V +800d \e
-    /mnt/usb-storage/ssh_host_ed25519_key.pub
-cp /mnt/usb-storage/ssh_host_ed25519_key-cert.pub $CA_DIR/www-cert.pub
+    /tmp/transfer/ssh_host_ed25519_key.pub
+cp /tmp/transfer/ssh_host_ed25519_key-cert.pub $CA_DIR/www-cert.pub
 .Ed
 .Pp
 .Fl n
@@ -405,7 +433,7 @@ This makes the list, with a first certificate:
 .Bd -literal -offset indent
 ssh-keygen -k -f $CA_DIR/revoked.krl -s $CA_DIR/ssh_ca.pub \e
     $CA_DIR/alice-cert.pub
-cp $CA_DIR/revoked.krl /mnt/usb-storage/
+cp $CA_DIR/revoked.krl /tmp/transfer/
 .Ed
 .Pp
 To add to a list that exists, which ssh-keygen otherwise replaces, give
@@ -414,7 +442,7 @@ too:
 .Bd -literal -offset indent
 ssh-keygen -k -u -f $CA_DIR/revoked.krl -s $CA_DIR/ssh_ca.pub \e
     $CA_DIR/www-cert.pub
-cp $CA_DIR/revoked.krl /mnt/usb-storage/
+cp $CA_DIR/revoked.krl /tmp/transfer/
 .Ed
 .Sh SEE ALSO
 .Xr openssl 1 ,
