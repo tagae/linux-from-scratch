@@ -117,6 +117,8 @@ Check what a build produced
 
 * `$B/missing-libs KEY`: needed-but-unshipped libraries and RPATHs outside /usr/lib. A clean tree
   prints nothing, bar the line that the header explains for musl. Dlopened libraries are invisible.
+* `$B/dangling-links KEY`: symbolic links whose target is not in the tree (boot fills /proc, /run,
+  /sys, /dev and /tmp, so those targets pass). A clean tree prints nothing.
 * `readelf -A` (pi0: ARM v6KZ + VFP; `objdump -d | grep -E 'movw|movt|dmb|sdiv|ubfx'` must be
   empty), `readelf -d`.
 * Inside an image, nothing booted: the scratch container is not privileged, the dev container is. As
@@ -139,6 +141,19 @@ Prove a refactor changed nothing
    `python3 -I $B/archive-manifest.py A.tar.xz > m` for old and new and `diff` (paths, modes,
    content hashes, symlink targets).
 4. Boot and the standard checks are as before. Say which of these ran.
+
+Trim what a package installs
+----------------------------
+
+1. Rehearse the `rm` lines of `install()` before building: extract the old archive into an empty
+   directory, run the lines on it with `dash` (`package_install_dir` and `prefix` set), and compare
+   `find` with the new archive's `tar -tf` afterwards: they must list the same files. An orphan, as
+   the page of a removed tool, shows up here.
+2. Removing headers, libraries or `.pc` files: also delete the archives of the packages compiled
+   against them, as `make docker-invalidate` keeps those, and a cached archive hides the breakage.
+3. Build every profile that uses the recipe; run `missing-libs` and `dangling-links` (the removal of
+   a directory leaves the links to it), then the boot baseline: a unit that needed a removed tool
+   fails or goes missing there.
 
 Traps
 -----

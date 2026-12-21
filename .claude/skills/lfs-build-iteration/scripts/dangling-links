@@ -1,0 +1,24 @@
+#!/bin/sh
+# Scans the system tree of a profile for symbolic links whose target is not in it. Run it after
+# trimming what a package installs: removing a directory or file leaves the links to it behind.
+#
+# Usage: dangling-links KEY      e.g. dangling-links pi0-trust
+#
+# KEY's tree is in the `work` volume, at KEY/system, from the last build of KEY. Prints one line per
+# link, "path -> target", and nothing when every link leads somewhere. An absolute target is looked
+# up inside the tree. Targets under /proc, /run, /sys, /dev and /tmp pass: boot fills them.
+set -eu
+key=${1:?Usage: dangling-links KEY}
+project=$("$(dirname "$0")/compose-project")
+docker run --rm -i -v "${project}_work:/i:ro" "$project-dev" sh -s -- "/i/$key/system" <<'SCRIPT'
+root=$1
+[ -d "$root" ] || { echo "no system tree $root" >&2; exit 1; }
+find "$root" -type l | while read -r l; do
+    t=$(readlink "$l")
+    case $t in /*) p=$root$t ;; *) p=${l%/*}/$t ;; esac
+    p=$(realpath -m -s "$p")
+    [ -e "$p" ] && continue
+    case ${p#"$root"} in /proc/*|/run/*|/sys/*|/dev/*|/tmp/*) continue ;; esac
+    echo "${l#"$root"} -> $t"
+done | sort
+SCRIPT
