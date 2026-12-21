@@ -1,5 +1,5 @@
-# An exFAT stick labelled keys stays on /mnt/usb-storage: only an ext4 file system with that label,
-# that of the encrypted stick for the keys, is mounted on /mnt/keys.
+# An exFAT stick labelled keys stays on /mnt/usb-storage: only the file system of the opened encrypted
+# stick is mounted on /mnt/keys.
 
 login user
 # exfatlabel writes to the stick, which must not be mounted: systemd unmounts it when it is idle,

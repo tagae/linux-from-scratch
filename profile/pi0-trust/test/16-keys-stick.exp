@@ -16,8 +16,6 @@ expect_match $header {PBKDF:\s+argon2id\s+Time cost:\s+4\s+Memory:\s+131072\s} "
 run_unlocking {doas systemctl start systemd-cryptsetup@keys}
 wait_for {[ -w /dev/mapper/keys ]}
 run_ok {mkfs.ext4 -L keys -E root_owner=$(id -u):$(id -g) /dev/mapper/keys}
-wait_for {[ /dev/disk/by-label/keys -ef /dev/mapper/keys ]}
-expect_equal [run_ok {blkid -t LABEL=keys | wc -l}] 1 "the devices labelled keys"
 wait_for {ls /mnt/keys > /dev/null 2>&1}
 run_ok {[ ! -e /dev/usb-storage ]}
 run_ok {[ "$(stat -c %U /mnt/keys)" = "$(id -un)" ]}

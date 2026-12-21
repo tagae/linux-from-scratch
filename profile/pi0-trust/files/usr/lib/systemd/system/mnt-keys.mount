@@ -8,9 +8,11 @@ After=systemd-cryptsetup@keys.service
 PartOf=systemd-cryptsetup@keys.service
 
 [Mount]
-# The file system that pi0-trust(7) makes in the opened stick, labelled keys. Only ext4 is mounted
-# here: a FAT or exFAT file system with that label is /dev/usb-storage's.
-What=/dev/disk/by-label/keys
+# The ext4 file system that pi0-trust(7) makes in the opened stick, by the link that udev makes for
+# the device that the device mapper calls keys. No other stick is mounted here, whatever its label,
+# so that no key goes to one that is not encrypted. The name /dev/mapper/keys would have systemd
+# open the stick, and ask for its passphrase, whenever something reads the directory.
+What=/dev/disk/by-id/dm-name-keys
 Where=/mnt/keys
 Type=ext4
 # The files belong to the account that makes them. Writes reach the stick as they are made.

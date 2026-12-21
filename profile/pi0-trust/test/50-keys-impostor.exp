@@ -1,0 +1,41 @@
+# Only the opened encrypted stick is mounted on /mnt/keys. Another stick, not encrypted, whose ext4
+# file system has the label of the one for the keys, is plugged in while that is open, and again when
+# it is closed: no key lands on it.
+
+set passphrase {a passphrase of 2 words}
+set impostor /dev/disk/by-id/usb-QEMU_QEMU_HARDDISK_impostor-0:0
+# Without the automount's own line, whose type is autofs.
+set unmounted {! grep -qE ' /mnt/keys .* ext4 ' /proc/self/mountinfo}
+
+login user
+wait_for {[ -w /dev/sda ]} 60
+wait_for {! grep -qE ' /mnt/usb-storage .* (vfat|exfat) ' /proc/self/mountinfo}
+run_unlocking {cryptsetup luksFormat --label keys-luks --sector-size 4096 --cipher xchacha12,aes-adiantum-plain64 --pbkdf-memory 131072 --pbkdf-force-iterations 4 /dev/sda}
+wait_for {blkid -t LABEL=keys-luks > /dev/null}
+run_unlocking {doas systemctl start systemd-cryptsetup@keys}
+wait_for {[ -w /dev/mapper/keys ]}
+run_ok {mkfs.ext4 -L keys -E root_owner=$(id -u):$(id -g) /dev/mapper/keys}
+wait_for {ls /mnt/keys > /dev/null 2>&1}
+
+plug_in impostor [blank_disk impostor 32]
+wait_for "\[ -w $impostor \]" 60
+run_ok "mkfs.ext4 -L keys -E root_owner=\$(id -u):\$(id -g) $impostor"
+# The label is the impostor's by now, and the next access mounts anew.
+wait_for "\[ /dev/disk/by-label/keys -ef $impostor \]"
+wait_for $unmounted
+run_ok {echo secret > /mnt/keys/secret.txt}
+expect_match [run_ok {findmnt -n -r -t ext4 -o SOURCE /mnt/keys}] {^/dev/mapper/keys$} "the device on /mnt/keys"
+
+# With the encrypted stick closed, nothing is mounted, and nobody is asked to open it.
+run_ok {doas systemctl stop systemd-cryptsetup@keys}
+run_ok {! ls /mnt/keys 2> /dev/null}
+run_ok $unmounted
+run_ok {[ "$(systemctl is-active systemd-cryptsetup@keys)" = inactive ]}
+run_ok "debugfs -R 'stat secret.txt' $impostor 2>&1 | grep -q 'File not found'"
+unplug impostor
+logout
+
+# The mount that failed is what the test is about, and leaves its unit failed.
+login root
+run_ok {systemctl reset-failed mnt-keys.mount}
+logout
