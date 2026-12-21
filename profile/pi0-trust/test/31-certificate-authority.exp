@@ -172,15 +172,13 @@ run_ok {openssl verify -x509_strict -purpose sslclient -CAfile $CA_DIR/ca.crt /m
 
 # Closes the open stick, and swaps the stick of the QEMU device $out for the one of $in, which
 # is a disk image: both are called keys-luks, so only one is plugged in. The one that comes is
-# /dev/sda, as the first was. QEMU drops a drive with the device that it was unplugged from.
+# /dev/sda, as the first was.
 proc swap_sticks {out in image} {
     run_ok {doas systemctl stop systemd-cryptsetup@keys}
     wait_for {[ ! -e /dev/mapper/keys ]}
-    expect_equal [regexp {Error} [monitor "device_del $out"]] 0 "unplugging the stick $out"
+    unplug $out
     wait_for {[ ! -e /dev/sda ]}
-    expect_match [monitor "drive_add 0 if=none,id=$in,file=$image,format=raw"] {OK} "the drive of the stick $in"
-    expect_equal [regexp {Error} [monitor "device_add usb-storage,id=$in,drive=$in"]] 0 "plugging the stick $in in"
-    # udev gives the stick to the group a while after the kernel finds it.
+    plug_in $in $image
     wait_for {[ "$(stat -c %G /dev/sda 2> /dev/null)" = users ]} 60
 }
 

@@ -4,6 +4,7 @@
 source .tcl-ls/expect.meta.tcl
 module Expect
 
-# The tests of the profiles call the procedures that check/test and check/console.tcl define.
+# The tests of the profiles call the procedures that these define.
 meta source check/test
+meta source check/testing.tcl
 meta source check/console.tcl
