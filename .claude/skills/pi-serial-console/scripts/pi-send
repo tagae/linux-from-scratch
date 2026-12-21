@@ -1,0 +1,276 @@
+#!/usr/bin/env python3
+
+# Sends a file to a real Pi over its serial console, to a path of the Pi, and checks it by SHA-256.
+# It logs in as root at the login prompt, puts a small receiver on the Pi, and sends the file in
+# chunks of 64 KiB as base64 lines. A chunk has a header with its offset, length and digest and ends
+# with a line ".". The receiver checks it and answers "R n OK" or "R n BAD ..."; a chunk that is
+# refused or not answered for is sent again, up to 6 times. The tty has software flow control (IXON
+# here, IXOFF on the Pi), as the line has no hardware flow control. It runs at about 8.4 KB/s, 8.7
+# minutes for 4.4 MB, at the console's 115200 baud.
+#
+# Usage: .claude/skills/pi-serial-console/scripts/pi-send FILE REMOTE_PATH
+#
+# SERIAL_PORT names the port, needed unless there is exactly one USB serial adapter. LFS_ROOT_PASSWORD
+# is root's password, if the image was built with one. Exits 0 if the digests are equal.
+
+import base64
+import glob
+import hashlib
+import os
+import re
+import select
+import subprocess
+import sys
+import termios
+import time
+
+CHUNK = 65536
+ATTEMPTS = 6
+
+# Runs on the Pi: no echo and no translation, and the tty asks the sender to pause when its buffer
+# fills (IXOFF). It appends each verified chunk to the file, which it was given the path of.
+RECEIVER = r'''
+import base64, binascii, hashlib, os, select, sys, termios
+out_path, idle, fd = sys.argv[1], 120, 0
+saved = termios.tcgetattr(fd)
+raw = termios.tcgetattr(fd)
+raw[0], raw[1], raw[3] = termios.IXOFF, 0, 0
+raw[6][termios.VMIN], raw[6][termios.VTIME] = 1, 0
+termios.tcsetattr(fd, termios.TCSAFLUSH, raw)
+buf = b""
+def say(text):
+    os.write(1, (text + "\n").encode())
+def readline():
+    global buf
+    while b"\n" not in buf:
+        if not select.select([fd], [], [], idle)[0]:
+            raise TimeoutError
+        data = os.read(fd, 4096)
+        if not data:
+            raise EOFError
+        buf += data
+    line, _, buf = buf.partition(b"\n")
+    return line.rstrip(b"\r")
+try:
+    say("READY")
+    line = readline()
+    while line != b"Q":
+        parts = line.split()
+        try:
+            if len(parts) != 5 or parts[0] != b"C":
+                raise ValueError
+            idx, offset, length = int(parts[1]), int(parts[2]), int(parts[3])
+        except ValueError:
+            line = readline()
+            continue
+        data = []
+        line = readline()
+        while line != b"." and not line.startswith(b"C ") and line != b"Q":
+            data.append(line)
+            line = readline()
+        if line != b".":
+            say("R %d BAD noend" % idx)  # the end marker was lost: handle what came instead
+            continue
+        try:
+            blob = base64.b64decode(b"".join(data), validate=True)
+        except (binascii.Error, ValueError):
+            say("R %d BAD b64" % idx)
+        else:
+            size = os.path.getsize(out_path) if os.path.exists(out_path) else 0
+            if len(blob) != length:
+                say("R %d BAD len %d" % (idx, len(blob)))
+            elif hashlib.sha256(blob).hexdigest().encode() != parts[4]:
+                say("R %d BAD sha" % idx)
+            elif offset == size:
+                with open(out_path, "ab") as out:
+                    out.write(blob)
+                say("R %d OK" % idx)
+            elif offset + length <= size:
+                say("R %d OK dup" % idx)
+            else:
+                say("R %d BAD gap %d" % (idx, size))
+        line = readline()
+except (TimeoutError, EOFError):
+    say("R 0 IDLE")
+finally:
+    termios.tcsetattr(fd, termios.TCSADRAIN, saved)
+    say("BYE")
+'''
+
+
+def fail(message):
+    sys.exit(f"pi-send: {message}")
+
+
+def log(text):
+    print(time.strftime("[%H:%M:%S] ") + text, file=sys.stderr, flush=True)
+
+
+if len(sys.argv) != 3:
+    fail("usage: pi-send FILE REMOTE_PATH")
+local, remote = sys.argv[1:]
+data = open(local, "rb").read()
+digest = hashlib.sha256(data).hexdigest()
+
+port = os.environ.get("SERIAL_PORT")
+if not port:
+    ports = glob.glob("/dev/cu.usbserial*") + glob.glob("/dev/ttyUSB*")
+    if len(ports) != 1:
+        fail(f"SERIAL_PORT is needed, with these ports: {' '.join(ports)}")
+    port = ports[0]
+# Two readers of a port split its bytes between them.
+holders = subprocess.run(["lsof", "-t", port], capture_output=True, text=True).stdout.split()
+if holders:
+    fail(f"{port} is held by process {' '.join(holders)}")
+
+
+class Console:
+    def __init__(self):
+        self.fd = os.open(port, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+        s = termios.tcgetattr(self.fd)
+        s[0] = termios.IXON  # stop sending when the Pi sends XOFF
+        s[1] = s[3] = 0
+        s[2] = termios.CS8 | termios.CREAD | termios.CLOCAL
+        s[4] = s[5] = termios.B115200
+        s[6][termios.VMIN] = s[6][termios.VTIME] = 0
+        termios.tcsetattr(self.fd, termios.TCSANOW, s)
+        termios.tcflush(self.fd, termios.TCIOFLUSH)
+        self.buf = ""
+
+    def read(self):
+        raw = os.read(self.fd, 4096)
+        text = raw.decode("latin-1").replace("\r", "")
+        self.buf += re.sub(r"\x1b(\[[0-9;:?]*[a-zA-Z]|\([A-Z0-9]|[=>])", "", text)
+
+    def send(self, data, timeout=120):
+        view, deadline = memoryview(data), time.time() + timeout
+        while view:
+            readable, writable, _ = select.select([self.fd], [self.fd], [], 1)
+            if readable:
+                self.read()
+            if writable:
+                view = view[os.write(self.fd, view[:512]):]
+                deadline = time.time() + timeout
+            if time.time() > deadline:
+                raise TimeoutError("the console took no more bytes")
+
+    def expect(self, pattern, timeout):
+        end = time.time() + timeout
+        while True:
+            m = re.search(pattern, self.buf)
+            if m:
+                before, self.buf = self.buf[:m.start()], self.buf[m.end():]
+                return m, before
+            if time.time() > end:
+                raise TimeoutError(f"expected {pattern!r}, have {self.buf[-300:]!r}")
+            if select.select([self.fd], [], [], 1)[0]:
+                self.read()
+
+
+con = Console()
+count = 0
+
+
+def run(line, timeout=60):
+    """Runs a line in the shell, and returns its output and exit status."""
+    global count
+    count += 1
+    mark = f"T{count}"
+    con.send(f"echo BEGIN''_{mark}; {line}; echo END''_{mark}=$?\r".encode())
+    con.expect(f"BEGIN_{mark}\n", timeout)
+    m, output = con.expect(rf"END_{mark}=(\d+)\n", timeout)
+    return output.strip(), int(m.group(1))
+
+
+def run_ok(line, timeout=60):
+    output, status = run(line, timeout)
+    if status:
+        raise RuntimeError(f"'{line}' exited {status}: {output}")
+    return output
+
+
+def login():
+    con.send(b"\x15\r")
+    try:
+        con.expect(r"login: ", 15)
+    except TimeoutError:
+        raise RuntimeError("no login prompt: somebody is logged in, or the Pi is not at the console")
+    con.send(b"root\r")
+    m, _ = con.expect(r"Password: |[#$] $", 60)
+    if m.group(0) == "Password: ":
+        con.send(os.environ.get("LFS_ROOT_PASSWORD", "").encode() + b"\r")
+        con.expect(r"[#$] $", 60)
+    run_ok("unset HISTFILE")
+
+
+def install_receiver():
+    encoded = base64.b64encode(RECEIVER.encode()).decode()
+    run_ok("rm -f /tmp/recv.b64 /tmp/recv.py")
+    for i in range(0, len(encoded), 400):
+        run_ok(f"printf %s '{encoded[i:i + 400]}' >> /tmp/recv.b64")
+    run_ok("base64 -d /tmp/recv.b64 > /tmp/recv.py")
+    got = run_ok("sha256sum /tmp/recv.py").split()[0]
+    if got != hashlib.sha256(RECEIVER.encode()).hexdigest():
+        raise RuntimeError("the receiver arrived changed")
+    run_ok(f"rm -f '{remote}'")
+
+
+def message(idx, offset, blob):
+    encoded = base64.b64encode(blob)
+    lines = [encoded[i:i + 76] for i in range(0, len(encoded), 76)]
+    head = f"C {idx} {offset} {len(blob)} {hashlib.sha256(blob).hexdigest()}\n".encode()
+    return head + b"\n".join(lines) + b"\n.\n"
+
+
+def send_chunks():
+    total = -(-len(data) // CHUNK)
+    resent, started = 0, time.time()
+    run_ok("true")
+    con.send(f"python3 /tmp/recv.py '{remote}'\r".encode())
+    con.expect(r"READY\n", 60)
+    try:
+        for idx in range(total):
+            offset = idx * CHUNK
+            blob = data[offset:offset + CHUNK]
+            for attempt in range(1, ATTEMPTS + 1):
+                con.buf = ""
+                con.send(message(idx, offset, blob))
+                try:
+                    m, _ = con.expect(rf"R {idx} (OK[^\n]*|BAD [^\n]*)\n", 40)
+                    answer = m.group(1)
+                except TimeoutError:
+                    answer = "no answer"
+                if answer.startswith("OK"):
+                    break
+                resent += 1
+                log(f"chunk {idx + 1}/{total}, attempt {attempt}: {answer}")
+            else:
+                raise RuntimeError(f"chunk {idx + 1} failed {ATTEMPTS} times")
+            done = min(offset + CHUNK, len(data))
+            log(f"chunk {idx + 1}/{total} ok, {done}/{len(data)} bytes, {done / (time.time() - started):.0f} B/s")
+    finally:
+        con.send(b"Q\n")
+        try:
+            con.expect(r"BYE\n", 30)
+            con.expect(r"[#$] $", 30)
+        except TimeoutError:
+            log("the receiver did not end cleanly")
+    log(f"{len(data)} bytes in {time.time() - started:.0f} s, {resent} chunk(s) sent again")
+
+
+try:
+    login()
+    install_receiver()
+    send_chunks()
+    run_ok("stty sane")
+    there = run_ok(f"sha256sum '{remote}'").split()[0]
+    run_ok("rm -f /tmp/recv.b64 /tmp/recv.py")
+    con.send(b"exit\r")
+    con.expect(r"login: ", 30)
+except Exception as error:
+    con.send(b"Q\n")
+    time.sleep(2)
+    fail(f"{error}")
+if there != digest:
+    fail(f"the digests differ: {digest} here, {there} on the Pi")
+print(f"{digest}  {remote}")

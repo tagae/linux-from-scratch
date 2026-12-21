@@ -1,6 +1,6 @@
 ---
 name: pi-serial-console
-description: Drive a real Pi running an image of this project over its USB serial console - run commands as root, the regular account or in the shell already logged in, answer passphrase prompts, tell which build the card holds, check the hardware. Use to check or debug a real Pi (pi0, pi0-trust); not for QEMU (qemu-image-testing).
+description: Drive a real Pi running an image of this project over its USB serial console - run commands as root, the regular account or in the shell already logged in, answer passphrase prompts, tell which build the card holds, check the hardware, send files, try a kernel without flashing. Use to check or debug a real Pi (pi0, pi0-trust); not for QEMU (qemu-image-testing).
 ---
 
 Driving a real Pi over its serial console
@@ -70,8 +70,76 @@ Checking the hardware
 shows. As root, `btrfs scrub start -B -r /` reads the root file system back from the card, verifying
 its checksums and writing nothing to it.
 
-The Zero is slow where QEMU does not show it: `ykman` takes 15 s to start, and
+The Zero is slow where QEMU does not show it: `ykman` takes 12 s to start, and
 `cryptsetup luksFormat` or three GnuPG subkeys 40 s.
+
+The clock
+---------
+
+The firmware leaves the core at 700 MHz after the boot, and a kernel without a frequency driver
+never raises it: `ykman` then takes 17 s, not 12, and the Zero's `cpufreq` directory is missing from
+sysfs. With the driver, `ondemand` goes to 1000 MHz under load. Wait a second after a login before
+reading the idle value:
+
+```sh
+f=/sys/devices/system/cpu/cpu0/cpufreq
+cat $f/scaling_driver $f/scaling_cur_freq
+(timeout 4 sh -c 'while :; do :; done' &); sleep 2; cat $f/scaling_cur_freq
+```
+
+Sending a file
+--------------
+
+`pi-send FILE /tmp/NAME`, next to `pi-run`, copies a file to the Pi as root, in chunks that the Pi
+checks, and prints its SHA-256 from both sides: 8.4 KB/s, so 4.4 MB take 9 minutes (run it in the
+background). It needs the login prompt, like `pi-run`, and room in the Pi's `/tmp` (memory, 219 MB).
+
+Trying a kernel without flashing
+--------------------------------
+
+Where the user is away, a new kernel and its modules go next to the system that runs, and one reboot
+tries them: any other reset or a power cycle boots the old system. A kernel that hangs without a
+panic needs a power cycle, which only the user can do: tell them first. The Pi holds the user's work
+in memory, and the reboot closes their open keys stick: run `loginctl list-sessions`, `tmux ls` and
+`find /run/memory/*/upper -type f` first (names only), and leave `/mnt/keys` alone, which reading it
+mounts.
+
+1. On the host, one payload of the kernel, the device tree and the modules, with the digests of all:
+
+   ```sh
+   docker run --rm -v linux-from-scratch_work:/w:ro -v "$PWD/work/boot/pi0-trust":/b:ro \
+       linux-from-scratch-dev sh -c 'set -e; mkdir /tmp/new; cd /tmp/new
+       cp /b/kernel.img /b/bcm2835-rpi-zero.dtb .
+       mkdir modules; cp -a /w/pi0-trust/system/usr/lib/modules/. modules
+       find . -type f -exec sha256sum {} + | sort -k2 > /tmp/SHA256SUMS; mv /tmp/SHA256SUMS .
+       tar --owner=0 --group=0 --numeric-owner -cf - . | xz -9e' > payload.tar.xz
+   ```
+
+2. Send it with `pi-send`, unpack it into `/tmp/new` on the Pi, and check it there:
+   `(cd /tmp/new; sha256sum -c SHA256SUMS | grep -vc ': OK')` prints 0.
+
+3. The modules go into a snapshot of the root subvolume, which the running root, mounted read-only,
+   does not prevent: `mount -o rw,subvolid=5 /dev/mmcblk0p2 /run/top`, then
+   `btrfs subvolume snapshot /run/top/root/1 /run/top/root/2`, then replace what is under
+   `/run/top/root/2/usr/lib/modules` with `/tmp/new/modules` as root and compare the two, then
+   `btrfs property set -ts /run/top/root/2 ro true`, `sync` and `umount /run/top`. Never change
+   `root/1`.
+
+4. On the boot partition (`mount -t vfat /dev/mmcblk0p1 /run/boot`) add these files, and change
+   none: `kernel-new.img` and `new.dtb` from the payload; `cmdline-new.txt`, which is `cmdline.txt`
+   with `subvol=root/1` as `subvol=root/2` and the word `panic=30` added at the end (the old system
+   takes over after a panic); and `tryboot.txt`, which is `config.txt` with its `device_tree=` line
+   as `device_tree=new.dtb` and the lines `kernel=kernel-new.img` and `cmdline=cmdline-new.txt`
+   added. Take the `sha256sum` of the other files before, and check it after.
+
+5. Record the console (`pi-log`, stopped before `pi-run` runs again), and run as root
+   `systemd-run --on-active=8 systemctl reboot --reboot-argument="0 tryboot"`: the firmware reads
+   `tryboot.txt` once. The login prompt returns in about 30 s, and `/proc/cmdline` says
+   `subvol=root/2` if the new kernel runs. `os-release` still names the old build, as the userland
+   is a copy of it.
+
+To keep what the trial showed, flash the image: the card then also holds files that no image has
+(the `cmp` of the README fails until then).
 
 Following a boot
 ----------------
