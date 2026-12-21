@@ -1,0 +1,26 @@
+#!/usr/bin/expect -f
+# An example of a check with several USB sticks: makes an encrypted stick as pi0-trust(7) tells, with
+# its passphrase typed, plugs a second stick into the running machine, and pulls it out.
+#
+#   EXPECT_SCRIPT=.claude/skills/qemu-image-testing/examples/usb-sticks.exp qemu-check pi0-trust
+set env(LOGIN_AS) user
+source [file join [file dirname [info script]] .. scripts boot.tcl]
+
+puts "\nQEMU_CHECK_BEGIN"
+set passphrase {a passphrase of 2 words}
+set first /dev/disk/by-id/usb-QEMU_QEMU_HARDDISK_first-0:0
+set second /dev/disk/by-id/usb-QEMU_QEMU_HARDDISK_second-0:0
+
+plug_in first [blank_disk first 64]
+wait_for "\[ -w $first \]" 60
+run_unlocking "cryptsetup luksFormat --label keys-luks --pbkdf-memory 65536 --pbkdf-force-iterations 4 $first"
+wait_for {blkid -t LABEL=keys-luks > /dev/null}
+run_unlocking {doas systemctl start systemd-cryptsetup@keys}
+
+plug_in second [blank_disk second 32]
+wait_for "\[ -w $second \]" 60
+run_ok {lsblk -o NAME,SERIAL,SIZE,FSTYPE,LABEL}
+unplug second
+wait_for "\[ ! -e $second \]"
+puts "\nQEMU_CHECK_END"
+power_off

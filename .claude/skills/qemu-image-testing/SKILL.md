@@ -25,9 +25,9 @@ guest line, powers off, prints only that line's output (on failure: the end of t
 path). `./lfs qemu` boots an image through a qcow2 overlay next to it (`x.img` through `x.qcow2`),
 which keeps what the system writes until the image is made anew: the image itself is never written,
 and the copy gives each check a fresh overlay. Env: `IMAGE_COPY=path` keeps a copy (and its overlay)
-across calls, `EXPECT_SCRIPT=` runs your own script (see Prompts), `VERBOSE=1`, `TIMEOUT=s` (400),
-`LFS_STATE_DIR=`. `--print` prints the quoted QEMU command for `image/KEY.qemu.img` (made, with
-`image/KEY.qemu.qcow2`; delete both after): to see what a platform runs, or to hand the user a
+across calls, `EXPECT_SCRIPT=` runs your own script (see Your own script), `VERBOSE=1`, `TIMEOUT=s`
+(400), `LFS_STATE_DIR=`. `--print` prints the quoted QEMU command for `image/KEY.qemu.img` (made,
+with `image/KEY.qemu.qcow2`; delete both after): to see what a platform runs, or to hand the user a
 command that needs root.
 
 The console on a display
@@ -56,17 +56,17 @@ The project's tests
 -------------------
 
 `check/test PROFILE` (`make PROFILE-test`) runs `profile/PROFILE/test/*.exp`, in order, on one boot
-of the image (README, Tests; the conventions are in the header of `check/test`, and the console's
-procedures in `check/console.tcl`). It boots through a link to the image, so it leaves `image/` as
-it was. Run it after a change that ends up in an image, and add a test for what the change does.
-`LFS_TEST_TIMEOUT` (120 s a phase) for a slow machine. Never run it while a build saturates the
-host: guests stall for minutes, a getty seems hung, QEMU dies in the middle of a command, and every
-one of those failures vanishes on an idle machine. The whole suite of pi0-trust outlasts the Bash
-tool's 600 s: start it in the background, its output in a file, ending with `echo exit=$? >> FILE`,
-and wait with `until grep -q '^exit=' FILE; do sleep 5; done`. `check/test PROFILE N...` runs the
-tests with those numbers, and the first and the last of the profile. A test relies on what the
-earlier ones left: name them too (`check/test pi0-trust 24 31 32`, as 31 uses the drive that 24
-plugs in).
+of the image (README, Tests; the conventions are in the header of `check/test`, and the procedures
+in `check/testing.tcl` and `check/console.tcl`). It boots through a link to the image, so it leaves
+`image/` as it was. Run it after a change that ends up in an image, and add a test for what the
+change does. `LFS_TEST_TIMEOUT` (120 s a phase) for a slow machine. Never run it while a build
+saturates the host: guests stall for minutes, a getty seems hung, QEMU dies in the middle of a
+command, and every one of those failures vanishes on an idle machine. The whole suite of pi0-trust
+outlasts the Bash tool's 600 s: start it in the background, its output in a file, ending with
+`echo exit=$? >> FILE`, and wait with `until grep -q '^exit=' FILE; do sleep 5; done`.
+`check/test PROFILE N...` runs the tests with those numbers, and the first and the last of the
+profile. A test relies on what the earlier ones left: name them too
+(`check/test pi0-trust 24 31 32`, as 31 uses the drive that 24 plugs in).
 
 Checks and baselines
 --------------------
@@ -129,12 +129,11 @@ USB devices (extra args, every platform)
 `-drive if=none,id=stick,file=<copy>,format=raw -device usb-storage,drive=stick` (copy the stick
 too; it is /dev/sda, /dev/sda1). There is no emulated smart card or U2F device.
 
-While the guest runs, the monitor (Ctrl-A c on the console; `monitor` in check/test) plugs and
-unplugs: `drive_add 0 if=none,id=X,file=PATH,format=raw`, `device_add usb-storage,id=X,drive=X`,
-`device_del X` (so give a stick a device id: `-device usb-storage,id=stick,drive=stick`, as
-check/test's `stick` does). QEMU drops the drive with its device: `drive_add` it again before the
-next `device_add`, or it says `can't find value`. The next stick takes the name that the last one
-freed (/dev/sda), and udev gives it to the group a while later.
+While the guest runs, a script plugs sticks in and pulls them out with `plug_in ID IMAGE` and
+`unplug ID` (Your own script), and a person with the monitor's commands that these give (Ctrl-A c on
+the console). QEMU drops the drive with its device, so each plug adds both. The next stick takes the
+name that the last one freed (/dev/sda), and udev gives it to the group a while later: name a stick
+by its ID, `/dev/disk/by-id/usb-QEMU_QEMU_HARDDISK_<ID>-0:0`, and wait until it is writable.
 
 Files or a program for a guest, without a build: a tar archive as the whole stick
 (`tar -cf files.tar -C DIR .`, attached the same way), then in the guest, once /dev/sda is there,
@@ -179,13 +178,31 @@ with `1050` replaced by `0627`,
 the login has completed, `Password:` answered if the account has one (a login that times out is a
 flake: run again).
 
-Prompts
--------
+Your own script
+---------------
 
-`pinentry-tty` asks on the console and an expect script can answer: source `boot.tcl` (boots and
-logs in), run it with `EXPECT_SCRIPT=`, print `QEMU_CHECK_BEGIN` and `QEMU_CHECK_END` around the
-output to show. Example: `examples/pinentry-import.exp`. Agents never type real PINs, only those of
-test keys.
+For more than one line in the guest: prompts, several sticks, two accounts. Source `boot.tcl` (boots
+and logs in), run the script with `EXPECT_SCRIPT=`, and print `QEMU_CHECK_BEGIN` and
+`QEMU_CHECK_END` around the output to show. It has the procedures of the tests (`check/testing.tcl`,
+`check/console.tcl`), so a probe that proves something becomes a test of the profile as it is:
+
+| Procedure                               | Does                                                    |
+|-----------------------------------------|---------------------------------------------------------|
+| `run LINE`, `run_ok LINE [STATUS]`      | run a line; `run_ok` fails on another exit status       |
+| `expect_refused LINE PATTERN WHAT`      | fails unless the line fails, saying the pattern         |
+| `wait_for CONDITION [SECONDS]`          | waits until a command succeeds                          |
+| `run_unlocking LINE`                    | answers cryptsetup and systemd with `$passphrase`       |
+| `blank_disk NAME MIB`                   | makes a disk image, which goes as the script exits      |
+| `plug_in ID IMAGE`, `unplug ID`         | a USB stick in the running machine                      |
+| `monitor COMMAND`                       | a command of QEMU's monitor                             |
+| `login root`, `login user`, `logout`    | change accounts                                         |
+
+Examples: `examples/usb-sticks.exp` (an encrypted stick, and a second one that comes and goes) and
+`examples/pinentry-import.exp` (`pinentry-tty`, which asks on the console). Agents never type real
+PINs, only those of test keys.
+
+To test a change of a unit or of a file of `/etc` without a build, write it to `/etc` as root (a
+unit to `/etc/systemd/system`, then `systemctl daemon-reload`) and go on as the regular account.
 
 Traps
 -----

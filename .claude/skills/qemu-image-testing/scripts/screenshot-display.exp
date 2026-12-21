@@ -3,21 +3,13 @@
 #
 # QEMU's pi0 USB controller carries no key presses: root, on the serial console, puts the characters
 # into the input of tty1 instead (TIOCSTI), and QEMU's monitor takes the screenshots.
-source [file join [file dirname [file normalize [info script]]] .. .. .. .. check console.tcl]
+source [file join [file dirname [file normalize [info script]]] .. .. .. .. check testing.tcl]
 
 set timeout [env_or TIMEOUT 400]
 set env(LFS_USER) [env_or LFS_USER [exec id -un]]
 set out [lindex $argv 0]
 set pause [env_or WAIT 8]
 log_user 0
-
-proc monitor {command} {
-    send -- "\001c"
-    expect "(qemu) "
-    send -- "$command\r"
-    expect "(qemu) "
-    send -- "\001c"
-}
 
 set shots 0
 proc screenshot {} {
