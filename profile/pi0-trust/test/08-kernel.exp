@@ -1,7 +1,8 @@
 # The kernel is as the profile asks for it: init_on_free zeroes memory as it is freed, nothing taints
 # the kernel, there is no network, it has the file systems of sticks and drives, FAT, ext4 and btrfs,
 # DMA moves the data of the SD card, and the CPU's frequency follows its load. QEMU's firmware offers
-# a single frequency, so only a real Pi shows it change.
+# a single frequency, so only a real Pi shows it change. Timers are precise to the microsecond, not
+# to the tick.
 
 login root
 expect_match [run_ok {dmesg | grep 'mem auto-init'}] {heap free:on} "zeroing of freed memory"
@@ -9,6 +10,7 @@ expect_match [run_ok {dmesg | grep sdhost}] {DMA enabled} "the SD host's DMA"
 run_ok {[ -e /proc/device-tree/soc/mmc@7e202000/firmware ]}
 wait_for {[ -e /sys/devices/system/cpu/cpu0/cpufreq ]}
 expect_equal [run_ok {cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_driver /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor | xargs}] "cpufreq-dt ondemand" "what sets the CPU's frequency"
+expect_equal [run_ok {python3 -c 'import time; print(time.clock_getres(time.CLOCK_MONOTONIC))'}] 1e-09 "the resolution of the clock"
 expect_equal [run_ok {cat /proc/sys/kernel/tainted}] 0 "the taint of the kernel"
 expect_equal [run_ok {ls /sys/class/net}] lo "the network interfaces"
 # FAT and ext4 are modules, which the kernel loads when one is mounted, as later tests have it do.
