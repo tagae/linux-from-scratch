@@ -1,6 +1,6 @@
-: ${package_version:=2.10.0}
+: ${package_version:=2.11.0}
 : ${package_source:=https://github.com/libexpat/libexpat/releases/download/R_$(echo $package_version | tr . _)/expat-$package_version.tar.xz}
-: ${package_source_hash:=sha256:c624ba2998fc65df1163a49641ff3f9ab73138b11641d92c86bee0fb01b1bc7f}
+: ${package_source_hash:=sha256:61e7614b602201c28a189dafee78f5bceaee192bbde46a930752ff09cf5542fa}
 : ${package_description:=Stream-oriented XML parser library.}
 : ${package_license:=MIT}
 : ${package_cpe:=a:libexpat_project:libexpat:$package_version}
