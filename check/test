@@ -184,6 +184,14 @@ proc run_unlocking {line} {
     return [clean $output]
 }
 
+# Adds the randomness of a YubiKey to the kernel's, as pi0-trust(7) tells. QEMU has no YubiKey, so
+# the answer is ERR, and there is nothing to wait for.
+proc add_yubikey_randomness {} {
+    run_ok {gpg --list-keys}
+    expect_match [run_ok {gpg-connect-agent 'SCD RANDOM 64' /bye | tee /dev/random | tail -n 1}] {ERR [0-9]+} "the answer with no YubiKey"
+    run_ok {gpgconf --kill gpg-agent}
+}
+
 #===[ The suite ]===
 
 # Expect 5.45 takes a read that holds only part of a UTF-8 character for the end of the file, and

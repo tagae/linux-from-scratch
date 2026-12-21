@@ -32,30 +32,12 @@ Set the clock, as
 in
 .Xr pi0-trust 7
 tells, because keys record when they are made.
-.\" The key's randomness is the kernel's, whose generator the Pi's hardware
-.\" generator seeds with full credit, within seconds of the boot. The YubiKey's
-.\" bytes go into the pool without credit, which only root may give and which
-.\" they do not need: input without credit cannot weaken the pool, so the keys
-.\" are unpredictable if either generator is good. The kernel reseeds at least
-.\" once a minute, and only root can have it reseed at once, hence the wait.
-.\" No seed outlives a boot: GnuPG's random_seed and systemd's are in memory.
 .It
-Add the randomness of the YubiKey's own generator to the Pi's.
-The first command makes GnuPG's home,
-.Pa ~/.gnupg ,
-which the second one needs:
-.Bd -literal
-gpg --list-keys
-gpg-connect-agent 'SCD RANDOM 64' /bye | tee /dev/random | tail -n 1
-gpgconf --kill gpg-agent
-sleep 61
-.Ed
-.Pp
-The second command prints OK if the YubiKey answered.
-ERR means that none did: the keys then rest on the Pi's generator alone, and
-there is nothing to wait for.
-The kernel takes the randomness in within a minute, and the agent, which makes
-the keys, has to start after that: hence the last two commands.
+Add the randomness of the YubiKey's own generator to the Pi's, as
+.Dq Adding the YubiKey's randomness
+in
+.Xr pi0-trust 7
+tells.
 .It
 Make the primary key.
 gpg asks twice for a new passphrase, which protects the secret key and which the

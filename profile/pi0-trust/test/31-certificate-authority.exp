@@ -55,6 +55,8 @@ proc request {name} {
 login user
 set passphrase {a passphrase of 2 words}
 wait_for {! grep -q ' /mnt/usb-storage .* vfat ' /proc/self/mountinfo}
+# Once after a boot adds the randomness for every key that the ceremonies make.
+add_yubikey_randomness
 run_unlocking {cryptsetup luksFormat --label keys-luks --sector-size 4096 --cipher xchacha12,aes-adiantum-plain64 /dev/sda}
 run_ok {mkfs.fat -I -F 32 -n CERTS /dev/sdb}
 # The drive's earlier partitions are gone once the kernel has read it anew.

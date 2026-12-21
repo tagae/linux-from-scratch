@@ -50,6 +50,34 @@ sets until the Pi powers off.
 timedatectl refuses a time before the date of its systemd release; as root,
 .Ic date -s
 sets any.
+.Ss Adding the YubiKey's randomness
+The keys that the Pi makes draw on its random generator.
+A YubiKey has one of its own: add its randomness to the Pi's before you make
+keys, and they are unpredictable if either generator is good.
+With the YubiKey plugged in, the first command makes GnuPG's home,
+.Pa ~/.gnupg ,
+which the second one needs:
+.Bd -literal -offset indent
+gpg --list-keys
+gpg-connect-agent 'SCD RANDOM 64' /bye | tee /dev/random | tail -n 1
+gpgconf --kill gpg-agent
+sleep 61
+.Ed
+.Pp
+The second command prints OK if the YubiKey answered.
+ERR means that none did: the keys then rest on the Pi's generator alone, and
+there is nothing to wait for.
+The kernel takes the randomness in within a minute, and a program that is
+running keeps what it drew before then: hence the last two commands, which stop
+GnuPG's agent so that it starts anew, and wait.
+Once after a boot is enough.
+.\" The key's randomness is the kernel's, whose generator the Pi's hardware
+.\" generator seeds with full credit, within seconds of the boot. The YubiKey's
+.\" bytes go into the pool without credit, which only root may give and which
+.\" they do not need: input without credit cannot weaken the pool, so the keys
+.\" are unpredictable if either generator is good. The kernel reseeds at least
+.\" once a minute, and only root can have it reseed at once, hence the wait.
+.\" No seed outlives a boot: GnuPG's random_seed and systemd's are in memory.
 .Ss The display and its keyboard
 A USB keyboard has the layout that the image was built with, US unless the build
 says otherwise.
@@ -254,7 +282,9 @@ Opening and closing it takes root, which
 gives the regular account for these two commands alone, written as below.
 Making such a stick erases it, here /dev/sda, so check first with
 .Ic lsblk -f
-that it is the stick:
+that it is the stick.
+Its key draws on the Pi's random generator, so add the YubiKey's to it first
+.Pq see Sx Adding the YubiKey's randomness :
 .Bd -literal
 cryptsetup luksFormat --label keys-luks --sector-size 4096 \e
     --cipher xchacha12,aes-adiantum-plain64 /dev/sda

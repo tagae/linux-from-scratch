@@ -54,12 +54,6 @@ timedatectl set-time 'YYYY-MM-DD HH:MM:SS UTC'
 Plug in the authority's stick for the keys, and open it
 .Pq see Xr pi0-trust 7 .
 Plug in the stick that carries requests and certificates too.
-.It
-Before a ceremony that makes keys, add the randomness of a YubiKey, if you have
-one, as in step 3 of
-.Dq Making an OpenPGP key
-in
-.Xr pi0-pgp 7 .
 .El
 .Ss Ending a ceremony
 After a ceremony that changes an authority, copy its folder to an encrypted
@@ -124,6 +118,12 @@ touch $CA_DIR/index.txt
 echo 01 > $CA_DIR/crlnumber
 .Ed
 .It
+Add the randomness of a YubiKey to the Pi's, as
+.Dq Adding the YubiKey's randomness
+in
+.Xr pi0-trust 7
+tells, if you have not since the boot.
+.It
 Make the authority's key, an ECDSA key on the curve P-384.
 openssl asks twice for the passphrase that encrypts it.
 .Bd -literal
@@ -175,7 +175,13 @@ export CA_DIR=/mnt/keys/ca
 .Bl -enum -width 2n
 .It
 The first time that you use a YubiKey, set a PIN and a PUK of your own, and a
-new management key, which the PIN then protects:
+new management key, which the PIN then protects.
+ykman makes that key with the Pi's random generator, so add the YubiKey's first,
+as
+.Dq Adding the YubiKey's randomness
+in
+.Xr pi0-trust 7
+tells, if you have not since the boot:
 .Bd -literal
 ykman piv access change-pin
 ykman piv access change-puk
@@ -278,6 +284,11 @@ openssl ca -name client -notext -in /mnt/usb-storage/alice-laptop.csr \e
 A device that cannot make a request, such as a phone or a tablet, gets its key
 from the Pi, with its certificate, in a PKCS#12 file that a passphrase
 encrypts.
+Add the randomness of a YubiKey to the Pi's first, as
+.Dq Adding the YubiKey's randomness
+in
+.Xr pi0-trust 7
+tells, if you have not since the boot.
 The key stays in memory, and openssl asks twice for the file's passphrase:
 .Bd -literal -offset indent
 export CA_DIR=/mnt/keys/client-ca
@@ -346,6 +357,11 @@ the root authority's folder, so set:
 export CA_DIR=/mnt/keys/ca
 .Ed
 .Ss Making the SSH authority
+Add the randomness of a YubiKey to the Pi's, as
+.Dq Adding the YubiKey's randomness
+in
+.Xr pi0-trust 7
+tells, if you have not since the boot.
 ssh-keygen asks twice for the passphrase of the key.
 The public key, copied to another stick, is what SSH servers trust to sign the
 keys of users

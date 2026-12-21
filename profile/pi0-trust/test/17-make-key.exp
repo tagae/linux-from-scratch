@@ -1,6 +1,5 @@
 # The key procedure of pi0-pgp(7), typed as it gives it: a key made in memory, whose passphrase
-# pinentry asks for on the console, and written to the stick, with its copy for paper. QEMU has no YubiKey to add randomness to the Pi's, so the first command answers
-# ERR, and there is nothing to wait for.
+# pinentry asks for on the console, and written to the stick, with its copy for paper.
 
 # Runs a line as run_ok does, typing the passphrase at each of pinentry's prompts for it.
 proc run_asking {line passphrase} {
@@ -30,9 +29,7 @@ login user
 set passphrase {a passphrase of 2 words}
 # GnuPG's home as after a boot: absent.
 run_ok {gpgconf --kill all && rm -rf ~/.gnupg}
-run_ok {gpg --list-keys}
-expect_match [run_ok {gpg-connect-agent 'SCD RANDOM 64' /bye | tee /dev/random | tail -n 1}] {ERR [0-9]+} "the answer with no YubiKey"
-run_ok {gpgconf --kill gpg-agent}
+add_yubikey_randomness
 set output [run_asking {gpg --quick-generate-key 'Test User <test@example.org>' ed25519 cert 0} $passphrase]
 if {![regexp {[0-9A-F]{40}} $output fingerprint]} { fail "gpg printed no fingerprint: $output" }
 run_ok "fpr=$fingerprint"

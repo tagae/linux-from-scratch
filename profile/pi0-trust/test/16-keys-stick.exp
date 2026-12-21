@@ -7,6 +7,7 @@ login user
 set passphrase {a passphrase of 2 words}
 # The kernel finds the stick a while after the boot, and udev its label a while after it is made.
 wait_for {[ -b /dev/sda ]} 60
+add_yubikey_randomness
 run_unlocking {cryptsetup luksFormat --label keys-luks --sector-size 4096 --cipher xchacha12,aes-adiantum-plain64 /dev/sda}
 wait_for {blkid -t LABEL=keys-luks > /dev/null}
 expect_match [run_ok {cryptsetup luksDump /dev/sda}] {cipher:\s+xchacha12,aes-adiantum-plain64} "the cipher of the stick"
