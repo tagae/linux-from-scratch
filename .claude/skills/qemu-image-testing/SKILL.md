@@ -214,6 +214,12 @@ Traps
   `assert old in s`). `sed -i ''` on the GNU sed here and non-matching regexes are silent no-ops
   (they gave a vacuous pass).
 * After changing a recipe, delete its archive and rebuild, or you boot the old package.
+* `qemu-check` types ONE line and appends `; echo QEMU_CHECK_END` to it: a probe kept in a file and
+  joined with `;` must not end in one, or `;;` is a syntax error and the line never runs ("the
+  command did not run", with the shutdown as the end of the console).
+* `findmnt -n -t TYPE` exits 0 with no output when nothing matches: test its output, as
+  `[ -z "$(findmnt -n -t ext4)" ]`, or count lines of `/proc/self/mountinfo`. The root is btrfs, so
+  `-t btrfs` always lists it.
 * `./lfs qemu` has no dry run: `qemu-check --print` prints its command.
 
 What QEMU cannot tell
