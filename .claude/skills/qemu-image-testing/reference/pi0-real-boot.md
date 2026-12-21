@@ -12,8 +12,8 @@ A healthy boot
 --------------
 
 From `reboot`: shutdown done +4.1-4.6 s, kernel starts +6.5-7.0 s, `init` +8.0-8.5 s, serial getty
-+20 s, login prompt +22-23 s. `systemd-analyze`: 2.2 s kernel + 11.2-11.8 s userspace; the slowest
-units wait for the SD card (`dev-mmcblk0p2.device` 7.3 s, `systemd-remount-fs` 4.9 s). After login:
++20 s, login prompt +22-23 s. `systemd-analyze`: 1.1 s kernel + 13.0 s userspace; the slowest units
+wait for udev (`dev-mmcblk0p2.device` 11.9 s, `systemd-udev-trigger` 3.4 s). After login:
 `is-system-running` = `running`, `--failed` empty, `/proc/sys/kernel/tainted` 0, no `oe:` in
 `/proc/tty/driver/ttyAMA`, ~435 MB RAM with 23 MB used, 46 tasks, services only `init`,
 `systemd-journald`, `systemd-udevd`, `serial-getty`. The card runs at 50 MHz, 4-bit, SD high speed

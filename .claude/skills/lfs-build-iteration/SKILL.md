@@ -62,6 +62,10 @@ Keys, archives, volumes
   extracted again.
 * `system-files` is merged BEFORE the other packages and the last file wins: a file a package
   installs cannot be overridden from `package/system-files`; change it in that package.
+* An edit of `profile/<profile>.sh`, even one word of a `capabilities` line, drops EVERY archive of
+  the profile (rule 3 of `make docker-invalidate`: the toolchain, Python and Rust among them), and
+  the next build is a cold one. Make the kernel change first and the profile edit last, and expect
+  that cost; `bin/invalidate` has no dry run.
 * Sources (`work/<profile>/source`, `work/tools/source`) and `work/` build directories persist:
   meson reconfigures a configured directory with its OLD options and compilers (the meson recipes
   wipe theirs in `prepare`). A source whose `.patched-*` stamp does not match its patch file, or its

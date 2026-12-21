@@ -70,22 +70,31 @@ Checking the hardware
 shows. As root, `btrfs scrub start -B -r /` reads the root file system back from the card, verifying
 its checksums and writing nothing to it.
 
-The Zero is slow where QEMU does not show it: `ykman` takes 12 s to start, and
+The Zero is slow where QEMU does not show it: `ykman` takes 6 s to start, and
 `cryptsetup luksFormat` or three GnuPG subkeys 40 s.
 
 The clock
 ---------
 
 The firmware leaves the core at 700 MHz after the boot, and a kernel without a frequency driver
-never raises it: `ykman` then takes 17 s, not 12, and the Zero's `cpufreq` directory is missing from
-sysfs. With the driver, `ondemand` goes to 1000 MHz under load. Wait a second after a login before
-reading the idle value:
+never raises it: a program then takes 1.4 times as long, and the Zero's `cpufreq` directory is
+missing from sysfs. With the driver, `ondemand` goes to 1000 MHz under load. Wait a second after a
+login before reading the idle value:
 
 ```sh
 f=/sys/devices/system/cpu/cpu0/cpufreq
 cat $f/scaling_driver $f/scaling_cur_freq
 (timeout 4 sh -c 'while :; do :; done' &); sleep 2; cat $f/scaling_cur_freq
 ```
+
+The temperature of the SoC, in thousandths of a degree, is `/sys/class/thermal/thermal_zone0/temp`
+(about 30 degrees idle, and a degree more after 20 s of full load); the kernel powers the system off
+at 90. The firmware's under-voltage flag is `/sys/class/hwmon/hwmon0/in0_lcrit_alarm`, 1 when it was
+raised, and has been 0 so far.
+
+A kernel without high-resolution timers makes every request to the SD card take 10 ms, and every
+sleep of a program: `python3 -c 'import time; print(time.clock_getres(time.CLOCK_MONOTONIC))'`
+prints 1e-09 with them and 0.01 without.
 
 Sending a file
 --------------
@@ -115,7 +124,8 @@ mounts.
        tar --owner=0 --group=0 --numeric-owner -cf - . | xz -9e' > payload.tar.xz
    ```
 
-2. Send it with `pi-send`, unpack it into `/tmp/new` on the Pi, and check it there:
+2. Send it with `pi-send`, unpack it into `/tmp/new` on the Pi (`tar -xmf`: its clock is behind the
+   host's, and tar warns about every file), and check it there:
    `(cd /tmp/new; sha256sum -c SHA256SUMS | grep -vc ': OK')` prints 0.
 
 3. The modules go into a snapshot of the root subvolume, which the running root, mounted read-only,
