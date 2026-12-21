@@ -267,6 +267,68 @@ install() {
                 $pages/man8/systemd-sysusers.8 $pages/man8/systemd-sysusers.service.8 \
                 $pages/man8/systemd-volatile-root.8 $pages/man8/systemd-volatile-root.service.8
 
+            # What no system here uses, and upstream builds whatever the options, with its units,
+            # sockets, generator, completion, policy and pages. First the services that a socket
+            # starts as root for any account that connects: the storage providers, the credentials
+            # (no TPM here, and no key outlasts a boot), the factory reset and the reports.
+            local bin=$package_install_dir$prefix/bin sbin=$package_install_dir$prefix/sbin
+            local system=$lib/systemd/system completions=$share/bash-completion/completions
+            local actions=$share/polkit-1/actions
+            rm -rfv $bin/storagectl $sbin/mount.storage $lib/systemd/systemd-storage-* \
+                $system/systemd-storage-* $system/*.wants/systemd-storage-* \
+                $completions/storagectl $actions/io.systemd.storage.policy \
+                $pages/man1/storagectl.1 $pages/man1/mount.storage.1 $pages/man8/systemd-storage-*
+            rm -rfv $bin/systemd-creds $system/systemd-creds* $system/*.wants/systemd-creds* \
+                $completions/systemd-creds $actions/io.systemd.credentials.policy \
+                $pages/man1/systemd-creds.1
+            rm -rfv $lib/systemd/systemd-factory-reset $generators/systemd-factory-reset-generator \
+                $system/*factory-reset* $system/*.wants/*factory-reset* \
+                $pages/man8/systemd-factory-reset*
+            rm -rfv $lib/systemd/systemd-report* $system/systemd-report-* \
+                $pages/man1/systemd-report.1
+            # Devices of dm-verity and dm-integrity, which no image here has: the profiles that
+            # install libcryptsetup open LUKS devices alone.
+            rm -rfv $lib/systemd/systemd-veritysetup $lib/systemd/systemd-integritysetup \
+                $generators/systemd-veritysetup-generator \
+                $generators/systemd-integritysetup-generator \
+                $system/*veritysetup* $system/*integritysetup* \
+                $system/*.wants/*veritysetup* $system/*.wants/*integritysetup* \
+                $pages/man5/veritytab.5 $pages/man5/integritytab.5 \
+                $pages/man8/systemd-veritysetup* $pages/man8/systemd-integritysetup*
+            # SSH: no sshd or ssh runs here for the generator and the proxy to reach.
+            rm -rfv $lib/systemd/systemd-ssh-issue $lib/systemd/systemd-ssh-proxy \
+                $generators/systemd-ssh-generator $system/ssh-access.target \
+                $lib/systemd/ssh_config.d $lib/tmpfiles.d/20-systemd-ssh-generator.conf \
+                $package_install_dir/etc/ssh \
+                $pages/man1/systemd-ssh-issue.1 $pages/man1/systemd-ssh-proxy.1 \
+                $pages/man8/systemd-ssh-generator.8
+            # Disk images (DDI) and the options of fstab that grow and make file systems: the
+            # systems have no fstab, and no image to inspect.
+            rm -rfv $bin/systemd-dissect $bin/systemd-mstack $bin/systemd-vpick \
+                $sbin/mount.ddi $sbin/mount.mstack $lib/systemd/systemd-validatefs \
+                $lib/systemd/systemd-sysroot-fstab-check $lib/systemd/systemd-growfs \
+                $lib/systemd/systemd-makefs $system/systemd-loop@.service \
+                $system/systemd-validatefs@.service $system/systemd-growfs* \
+                $completions/systemd-dissect $completions/systemd-vpick \
+                $pages/man1/mount.ddi.1 $pages/man1/mount.mstack.1 $pages/man1/systemd-dissect.1 \
+                $pages/man1/systemd-mstack.1 $pages/man1/systemd-vpick.1 \
+                $pages/man7/systemd.mstack.7 $pages/man8/systemd-loop@.service.8 \
+                $pages/man8/systemd-validatefs@.service.8 \
+                $pages/man8/systemd-growfs* $pages/man8/systemd-makefs*
+            # Suspending, which the Pi cannot do; the network generator, as there is no networkd;
+            # and the boot and battery checks, for boot loaders and portable computers.
+            rm -rfv $lib/systemd/systemd-sleep $system/sleep.target $system/suspend.target \
+                $system/systemd-suspend.service $package_install_dir/etc/systemd/sleep.conf \
+                $pages/man5/sleep.conf.d.5 $pages/man5/systemd-sleep.conf.5 \
+                $pages/man8/systemd-sleep.8 $pages/man8/systemd-suspend.service.8 \
+                $pages/man8/systemd-hibernate.service.8 $pages/man8/systemd-hybrid-sleep.service.8 \
+                $pages/man8/systemd-suspend-then-hibernate.service.8
+            rm -rfv $lib/systemd/systemd-network-generator \
+                $system/systemd-network-generator.service $pages/man8/systemd-network-generator*
+            rm -rfv $lib/systemd/systemd-battery-check $lib/systemd/systemd-boot-check-no-failures \
+                $system/systemd-boot-check-no-failures.service $pages/man8/systemd-battery-check.8 \
+                $pages/man8/systemd-boot-check-no-failures*
+
             # Empty directories for configuration and drop-ins (sysctl.d, system-shutdown...),
             # which systemd reads only when they exist: whoever adds a file creates its directory.
             find $package_install_dir -type d -empty -delete
