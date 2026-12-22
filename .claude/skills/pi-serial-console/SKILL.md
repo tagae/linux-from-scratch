@@ -22,8 +22,9 @@ The Pi is in use
 
 * One program reads the port. Where the user's `tio` holds it, ask them to quit it (Ctrl-T q); never
   kill it.
-* Run `loginctl list-sessions` and `tmux ls` first: sessions and tmux outlive their logout, and hold
-  the user's work. Do not attach to them, and reboot only if the user says so.
+* Run `loginctl list-sessions` and `ls /tmp/tmux-*` first: sessions and tmux outlive their logout,
+  and hold the user's work. Do not attach to them, and reboot only if the user says so. (`tmux ls`
+  leaves an empty `/tmp/tmux-UID` behind.)
 * Never `poweroff` or `halt`: only the user can power the Pi on again.
 * USB sticks and security keys hold the user's data: only read them, unless asked otherwise. Never
   type a PIN: wrong ones block a YubiKey.
@@ -87,6 +88,10 @@ cat $f/scaling_driver $f/scaling_cur_freq
 (timeout 4 sh -c 'while :; do :; done' &); sleep 2; cat $f/scaling_cur_freq
 ```
 
+The frequency drivers are modules, which udev loads last of all, about 12 s into the boot. Built
+into the kernel they changed nothing: the userspace of the boot took 13.0 and 13.4 s with modules
+and 13.3 s without, though the boot is CPU-bound (13.6 s of 14.5 s busy, 0.3 s of I/O wait).
+
 The temperature of the SoC, in thousandths of a degree, is `/sys/class/thermal/thermal_zone0/temp`
 (about 30 degrees idle, and a degree more after 20 s of full load); the kernel powers the system off
 at 90. The firmware's under-voltage flag is `/sys/class/hwmon/hwmon0/in0_lcrit_alarm`, 1 when it was
@@ -95,6 +100,26 @@ raised, and has been 0 so far.
 A kernel without high-resolution timers makes every request to the SD card take 10 ms, and every
 sleep of a program: `python3 -c 'import time; print(time.clock_getres(time.CLOCK_MONOTONIC))'`
 prints 1e-09 with them and 0.01 without.
+
+Surveying the system
+--------------------
+
+`scripts/pi-survey [health|hardware|speed|security]...` runs these probes as root, 5 minutes for
+all. What they tell:
+
+* Health: no failed unit, `tainted` 0, and no warning but `check access for rdinit=/init failed`.
+  The fifth number of `/sys/block/mmcblk0/stat` is the writes to the card: 0 for a system that keeps
+  nothing on it. `reference/pi0-real-boot.md` of the QEMU skill has the numbers of a healthy Pi.
+* Hardware: `lsmod` lists the newest module first, so it tells the order udev loaded them in. The
+  hardware generator feeds the kernel's pool where `rng_quality` is not 0 and a `hwrng` thread runs.
+* Speed: `systemd-analyze` and `blame` for the boot; `openssl speed`, `cryptsetup benchmark` and a
+  LUKS file in `/tmp` (`cryptsetup luksFormat` then `open --test-passphrase`, whose error that the
+  device is too small is no matter) time what a stick's passphrase costs, and `ykman` the slowest
+  program there is.
+* Security: the sysctls, the setuid files and the sockets of the system.
+* The HDMI console is slow where its screen is large: `time dmesg > /dev/tty1` times 178 lines on
+  the display's mode (3.8 ms a line at 640x480, which a display-less Zero falls back to). It leaves
+  the login prompt scrolled away: `printf '\033[H\033[2J' > /dev/tty1` clears the screen.
 
 Sending a file
 --------------

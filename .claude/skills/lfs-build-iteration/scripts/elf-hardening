@@ -1,0 +1,56 @@
+#!/bin/sh
+# Counts the programs and libraries of the system tree of a profile that lack the toolchain's
+# hardening: position-independent code, RELRO, BIND_NOW (which makes RELRO full), the stack
+# protector and _FORTIFY_SOURCE. Run it after a change to the compile or link flags (lib/system.sh)
+# or to a recipe that sets its own.
+#
+# Usage: elf-hardening [-l] KEY      e.g. elf-hardening pi0-trust
+#
+# KEY's tree is in the `work` volume, at KEY/system, from the last build of KEY. Prints a line for
+# the programs (executables of usr/bin, usr/sbin, usr/libexec and usr/lib/systemd) and one for the
+# libraries (the *.so* files of usr/lib, Python's extension modules among them), with the number of
+# files that lack each property. A program has the stack protector if it imports __stack_chk_fail,
+# and _FORTIFY_SOURCE if it imports a *_chk function: one that calls no function either protects
+# has neither, so read these two as a trend. With -l, each file that lacks a property follows, as
+# "no-bind-now programs usr/bin/gpg".
+set -eu
+list=
+if [ "${1:-}" = -l ]; then list=1; shift; fi
+key=${1:?Usage: elf-hardening [-l] KEY}
+project=$("$(dirname "$0")/compose-project")
+docker run --rm -i -v "${project}_work:/i:ro" "$project-dev" sh -s -- "/i/$key/system" "$list" <<'SCRIPT'
+root=$1 list=$2
+[ -d "$root" ] || { echo "no system tree $root" >&2; exit 1; }
+cd "$root"
+# Prints "property kind path" for each property that an ELF file lacks, and "elf kind path" for it.
+check() { # KIND FILE
+    echo "elf $1 $2"
+    headers=$(readelf -hlWd "$2" 2>/dev/null)
+    case $headers in *"Type:"*" DYN"*) ;; *) echo "no-pie $1 $2" ;; esac
+    case $headers in *GNU_RELRO*) ;; *) echo "no-relro $1 $2" ;; esac
+    case $headers in *BIND_NOW* | *FLAGS_1*NOW*) ;; *) echo "no-bind-now $1 $2" ;; esac
+    case $headers in *GNU_STACK*RWE*) echo "exec-stack $1 $2" ;; esac
+    if [ "$1" = programs ]; then
+        imports=$(nm -D --undefined-only "$2" 2>/dev/null)
+        case $imports in *__stack_chk_fail*) ;; *) echo "no-canary $1 $2" ;; esac
+        # The fortified functions end in _chk, as __memcpy_chk does, with a version after it: not
+        # the canary's __stack_chk_fail.
+        echo "$imports" | grep -Eq '_chk(@|$)' || echo "no-fortify $1 $2"
+    fi
+}
+{
+    find usr/bin usr/sbin usr/libexec usr/lib/systemd -type f -perm -u+x ! -name '*.so*' 2> /dev/null \
+        | while read -r f; do head -c4 "$f" | grep -q ELF && check programs "$f" || true; done
+    find usr/lib -type f -name '*.so*' \
+        | while read -r f; do head -c4 "$f" | grep -q ELF && check libraries "$f" || true; done
+} > /tmp/found
+for kind in programs libraries; do
+    line="$kind: $(grep -c "^elf $kind " /tmp/found) files"
+    for p in no-pie no-relro no-bind-now exec-stack no-canary no-fortify; do
+        [ "$kind" = programs ] || case $p in no-canary | no-fortify) continue ;; esac
+        line="$line, $p $(grep -c "^$p $kind " /tmp/found || true)"
+    done
+    echo "$line"
+done
+[ -z "$list" ] || grep -v '^elf ' /tmp/found | sort
+SCRIPT

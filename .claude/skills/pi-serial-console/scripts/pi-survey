@@ -1,0 +1,50 @@
+#!/bin/sh
+# Surveys a real Pi over its serial console, as root, with pi-run: its health, what its hardware
+# does, how fast it is and how it is hardened. It only reads, but for a throwaway LUKS file under
+# /tmp, which it removes, and it takes about 5 minutes.
+#
+# Usage: .claude/skills/pi-serial-console/scripts/pi-survey [health|hardware|speed|security]...
+#
+# Without arguments, it runs every group. What each line shows is in SKILL.md. It needs the login
+# prompt, like pi-run, whose variables it takes (SERIAL_PORT, LFS_ROOT_PASSWORD).
+# The lines are for the Pi's shell, which expands them: nothing expands here.
+# shellcheck disable=SC2016
+set -eu
+pi_run=$(dirname "$0")/pi-run
+
+health() {
+    "$pi_run" root \
+        'systemctl is-system-running; systemctl --failed --no-legend; cat /proc/sys/kernel/tainted; dmesg --level=emerg,alert,crit,err,warn' \
+        'uptime; free -m; df -h /; cat /sys/class/thermal/thermal_zone0/temp /sys/class/hwmon/hwmon0/in0_lcrit_alarm; od -An -tx1 /proc/device-tree/chosen/bootloader/rsts' \
+        'cat /sys/block/mmcblk0/stat; findmnt -no OPTIONS /; btrfs device stats /; tail -1 /proc/tty/driver/ttyAMA' \
+        'time btrfs scrub start -B -r /'
+}
+
+hardware() {
+    "$pi_run" root \
+        'lsmod; cat /sys/class/misc/hw_random/rng_current /sys/class/misc/hw_random/rng_quality; ps -eo pid,comm | grep -E "hwrng|kswapd"; cat /proc/interrupts' \
+        'f=/sys/devices/system/cpu/cpu0/cpufreq; cat $f/scaling_driver $f/scaling_governor; sleep 1; echo idle $(cat $f/scaling_cur_freq); (timeout 4 sh -c "while :; do :; done" &); sleep 2; echo load $(cat $f/scaling_cur_freq)' \
+        'for f in $(find /sys/firmware/devicetree/base -name status); do printf "%s %s\n" "${f#/sys/firmware/devicetree/base}" "$(tr -d "\0" < $f)"; done | sort -k2'
+}
+
+speed() {
+    "$pi_run" root \
+        'systemd-analyze; systemd-analyze blame --no-pager | head -25; systemd-analyze critical-chain --no-pager' \
+        'openssl speed -seconds 1 -bytes 8192 -evp sha256 aes-256-cbc; openssl speed -seconds 1 rsa2048 ed25519; cryptsetup benchmark --cipher xchacha12,aes-adiantum --key-size 256' \
+        'cd /tmp && truncate -s 16M luks.img && echo -n throwaway > kf && time cryptsetup luksFormat --batch-mode --type luks2 --sector-size 4096 --cipher xchacha12,aes-adiantum-plain64 --pbkdf-memory 131072 --pbkdf-force-iterations 4 --key-file kf luks.img; time cryptsetup open --test-passphrase --key-file kf luks.img; rm -f luks.img kf' \
+        'time ykman --version; time python3 -c pass'
+}
+
+security() {
+    "$pi_run" root \
+        'for k in kernel/kptr_restrict kernel/dmesg_restrict kernel/unprivileged_bpf_disabled kernel/randomize_va_space vm/mmap_rnd_bits vm/mmap_min_addr fs/protected_symlinks fs/protected_regular fs/suid_dumpable; do printf "%s=%s\n" $k "$(cat /proc/sys/$k 2>&1)"; done' \
+        'find / -xdev \( -perm -4000 -o -perm -2000 \) -type f -exec ls -l {} +; systemctl list-sockets --no-pager; systemd-analyze security --no-pager | head -20'
+}
+
+[ $# -gt 0 ] || set -- health hardware speed security
+for group in "$@"; do
+    case $group in
+        health | hardware | speed | security) "$group" ;;
+        *) echo "pi-survey: unknown group $group" >&2; exit 2 ;;
+    esac
+done

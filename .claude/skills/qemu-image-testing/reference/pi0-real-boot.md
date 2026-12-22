@@ -20,6 +20,16 @@ wait for udev (`dev-mmcblk0p2.device` 11.9 s, `systemd-udev-trigger` 3.4 s). Aft
 (`/sys/kernel/debug/mmc0/ios`); btrfs error counters (`/sys/fs/btrfs/*/devinfo/1/error_stats/*`) are
 0.
 
+Speed
+-----
+
+Measured on 2026-12-21 and -22 (`pi-survey speed` of the `pi-serial-console` skill), at 1000 MHz
+under load and 28-31 C: userspace of the boot 13.0-13.4 s (CPU-bound: 13.6 s busy of 14.5 s);
+`ykman --version` 5.9 s and `python3 -c pass` 0.4 s; RSA-2048 signs in 54 ms, Ed25519 in 1 ms;
+SHA-256 runs at 30 MB/s and AES-256-CBC at 17 MB/s (OpenSSL's assembler); the kernel's Adiantum at
+22 MiB/s, AES-XTS at 10.8; opening the stick for the keys (Argon2id, 128 MiB, 4 passes) takes 13.6
+s, QEMU's 5 s; a scrub of the 177 MiB root takes 10 s. Under QEMU, none of it counts.
+
 Messages that are expected
 --------------------------
 

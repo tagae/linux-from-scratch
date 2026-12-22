@@ -33,12 +33,17 @@ Keys, archives, volumes
   under one key, so profiles share no archive. The build tools (`<name>-bootstrap-<version>`,
   `<name>-tools-<version>`) are under the key `tools`, built once for every system; those a profile
   installs with `lfs_tools_install` stay under the profile's key, as `rust` depends on the platform.
+* A build overwrites `image/<profile>.img`, and every build makes another (the machine ID is
+  random): copy the image before a build while a card flashed from it is yet to be compared with it
+  (`cmp`, README, Checking the Card).
 * A recipe re-runs ONLY when its archive is missing. After editing a recipe, patch, kernel
   capability, installed file or framework file, run `make docker-invalidate` (Linux hosts:
   `make invalidate`) before the build: it deletes the archives that what changed since its last run
   makes stale, uncommitted edits included, and says why. Its first run, with no recorded state,
-  deletes every archive. To prove a kernel change moved nothing, save the resolved `.config` from
-  the `work` volume (`$B/kernel-config` shows single options), rebuild, and `diff`.
+  deletes every archive. An edit of any `package/linux/*.config` deletes the kernel archives of
+  EVERY profile, not of those that use the file. To prove a kernel change moved nothing, save the
+  resolved `.config` from the `work` volume (`$B/kernel-config` shows single options), rebuild, and
+  `diff`.
 * `lfs system build` (run by every `make docker-*`) wipes `work/<key>/system` and rebuilds it from
   archives: even a no-op takes 3-4 minutes and ends by making the image anew, with its manifests and
   its SBOM (`image/<key>.spdx.json`, which `lib/sbom.sh` writes from `work/sbom/<key>`, the list of
@@ -68,8 +73,10 @@ Keys, archives, volumes
   that cost; `bin/invalidate` has no dry run.
 * Sources (`work/<profile>/source`, `work/tools/source`) and `work/` build directories persist:
   meson reconfigures a configured directory with its OLD options and compilers (the meson recipes
-  wipe theirs in `prepare`). A source whose `.patched-*` stamp does not match its patch file, or its
-  recipe's `package_patches`, is unpacked afresh, and the package's build directories go with it.
+  wipe theirs in `prepare`). CMake keeps the `CFLAGS` of its first configure in `CMakeCache.txt`:
+  after a recipe changes them, delete the package's directory under `work/<profile>/`. A source
+  whose `.patched-*` stamp does not match its patch file, or its recipe's `package_patches`, is
+  unpacked afresh, and the package's build directories go with it.
 * The kernel `.config` is regenerated from `allnoconfig` + layers and capabilities at every
   `prepare`; allnoconfig drops options that default to y (KUSER_HELPERS, COMPAT_32BIT_TIME, ...):
   set them, then confirm with `$B/kernel-config KEY OPTION...` (the resolved lines, from the
@@ -125,6 +132,9 @@ Check what a build produced
   /sys, /dev and /tmp, so those targets pass). A clean tree prints nothing.
 * `readelf -A` (pi0: ARM v6KZ + VFP; `objdump -d | grep -E 'movw|movt|dmb|sdiv|ubfx'` must be
   empty), `readelf -d`.
+* `$B/elf-hardening [-l] KEY`: how many programs and libraries lack position independence, RELRO,
+  BIND_NOW, the stack protector and `_FORTIFY_SOURCE`, and with `-l` which. Run it after a change to
+  the compile or link flags (`lib/system.sh`), as a recipe that sets its own flags drops them.
 * Inside an image, nothing booted: the scratch container is not privileged, the dev container is. As
   root in dev,
   `losetup -r -f --show -o $((START * 512)) --sizelimit $((SIZE * 512)) image/<key>.img` with START
