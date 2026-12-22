@@ -172,6 +172,12 @@ stage_root() {
     # time it was made. Systems without systemd have no use for it.
     if [ -e $root_dir/usr/lib/systemd/systemd ]; then
         touch $root_dir/usr/lib/clock-epoch
+        # Where /usr is newer than the stamps of /etc and /var, systemd updates what it keeps there
+        # (the catalog of the journal's messages, and the stamps themselves) at every boot, which
+        # takes seconds on a Zero, and a memory that starts blank over /etc and /var forgets it all.
+        # The image holds the final /usr, so it holds the stamps for it.
+        echo "TIMESTAMP_NSEC=$(stat -c %.9Y $root_dir/usr | tr -d .)" \
+            | tee $root_dir/etc/.updated > $root_dir/var/.updated
     fi
     # The time zone belongs to the image, so that the system is the same for every zone. A system
     # without tzdata keeps UTC, which needs no zone file.
