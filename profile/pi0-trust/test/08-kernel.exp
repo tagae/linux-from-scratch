@@ -2,7 +2,8 @@
 # the kernel, there is no network, it has the file systems of sticks and drives, FAT, ext4 and btrfs,
 # DMA moves the data of the SD card, and the CPU's frequency follows its load. QEMU's firmware offers
 # a single frequency, so only a real Pi shows it change. Timers are precise to the microsecond, not
-# to the tick, and the thermal zone of the SoC reports its temperature.
+# to the tick, the thermal zone of the SoC reports its temperature, programs land in 16 bits of
+# random addresses, and no account sees the kernel's.
 
 login root
 expect_match [run_ok {dmesg | grep 'mem auto-init'}] {heap free:on} "zeroing of freed memory"
@@ -14,6 +15,7 @@ expect_equal [run_ok {python3 -c 'import time; print(time.clock_getres(time.CLOC
 expect_equal [run_ok {cat /sys/class/thermal/thermal_zone0/type}] cpu-thermal "the thermal zone"
 expect_match [run_ok {cat /sys/class/thermal/thermal_zone0/temp}] {^-?\d+$} "the temperature"
 expect_equal [run_ok {cat /proc/sys/kernel/tainted}] 0 "the taint of the kernel"
+expect_equal [run_ok {cat /proc/sys/vm/mmap_rnd_bits /proc/sys/kernel/kptr_restrict | xargs}] "16 2" "the bits of address randomness, and the hiding of kernel addresses"
 expect_equal [run_ok {ls /sys/class/net}] lo "the network interfaces"
 # FAT and ext4 are modules, which the kernel loads when one is mounted, as later tests have it do.
 expect_equal [run_ok {modprobe -a fs-vfat fs-ext4; for fs in vfat ext4 btrfs; do grep -qw $fs /proc/filesystems || echo "missing $fs"; done}] "" "the file systems that are missing"
