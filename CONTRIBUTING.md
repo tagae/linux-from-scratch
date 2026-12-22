@@ -337,6 +337,9 @@ Read two recipes like yours before starting: copy idioms, not ideas.
 * Use the upstream's own targets and options (`headers_install`, meson options, `make install`) over
   re-implementing them; add the missing tool rather than a workaround.
 * Link dynamically; static only where dynamic complicates things (gcc's in-tree gmp, mpfr and mpc).
+* Programs get the compiler's position-independent code and stack protector, and `lib/system.sh`
+  adds `-D_FORTIFY_SOURCE=3` and `-z now` (full RELRO) to the flags: a recipe that sets `CFLAGS` or
+  `LDFLAGS` itself keeps them.
 * A feature a recipe lets the caller switch (`gpgsm`, `libgomp`, `python`) is off unless the caller
   turns it on: the recipe says `: ${gpgsm:=no}`, and a profile or `lib/tools.sh` sets `=yes` for the
   features it uses and `=no` for none. Options that take a value or a place (`hashes`, `bindir`)

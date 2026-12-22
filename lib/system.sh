@@ -32,8 +32,12 @@ lfs_system_build() {
     # -Wl so that libtool passes it on to shared libraries too. Their segments align to the 4 KiB
     # pages of the kernels: the linker of aarch64 aligns them to 64 KiB, and pads the files to it
     # (up to 64 KiB in each). Autoconf and meson both take these flags for the platform's code; the
-    # kernel does not read them.
-    export CFLAGS=-O2 CXXFLAGS=-O2 LDFLAGS="-Wl,-s -Wl,-z,max-page-size=4096"
+    # kernel does not read them. The compiler's defaults make them position-independent and give
+    # their functions the stack protector. _FORTIFY_SOURCE=3 makes the C library check the sizes that
+    # its string and memory functions copy, and -z now binds every symbol as a program starts, so that
+    # its GOT is read-only once it runs (full RELRO).
+    export CFLAGS="-O2 -D_FORTIFY_SOURCE=3" CXXFLAGS="-O2 -D_FORTIFY_SOURCE=3"
+    export LDFLAGS="-Wl,-s -Wl,-z,max-page-size=4096 -Wl,-z,now"
 
     # Merged-usr layout, which every later package installs through.
     lfs_system_install system-files

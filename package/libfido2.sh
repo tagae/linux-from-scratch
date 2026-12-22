@@ -12,6 +12,10 @@ prepare() {
 
             ${host:+cmake_toolchain_file}
 
+            # The package compiles Release with -D_FORTIFY_SOURCE=2, and a second definition is an
+            # error under its -Werror.
+            CFLAGS=${CFLAGS% -D_FORTIFY_SOURCE=3}
+
             # The library finds libcbor, libcrypto, zlib and libudev through pkg-config. Keys are
             # reached through hidraw only: no NFC. The man pages are installed compressed, as that
             # is how the package makes them. It lints them and makes HTML from them with mandoc, if

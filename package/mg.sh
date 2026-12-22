@@ -13,7 +13,7 @@ prepare() {
 
     # Left out are the commands that run programs which the systems lack: a compiler, ctags,
     # cscope and git.
-    LDFLAGS=-L$PWD/narrow $package_source_dir/configure \
+    LDFLAGS="$LDFLAGS -L$PWD/narrow" $package_source_dir/configure \
         ${host:+--host=$host} \
         ${build:+--build=$build} \
         ${prefix:+--prefix=$prefix} \
