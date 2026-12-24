@@ -102,6 +102,10 @@ proc make_authority {} {
     run_answering {openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 | openssl pkcs8 -topk8 -scrypt -scrypt_p 5 -out $CA_DIR/ca.key}
     run_answering {openssl req -x509 -new -days 7305 -subj "$name" -key $CA_DIR/ca.key -out $CA_DIR/ca.crt}
     run_ok {cp $CA_DIR/ca.crt /tmp/transfer/$file}
+    # What a computer takes from the file has the fingerprint that the Pi shows.
+    set shown [run_ok {openssl x509 -in $CA_DIR/ca.crt -noout -fingerprint -sha256}]
+    run_ok {openssl x509 -in /tmp/transfer/$file -out /tmp/verified.crt}
+    expect_equal [run_ok {openssl x509 -in /tmp/verified.crt -noout -fingerprint -sha256}] $shown "the fingerprint of the certificate copied out"
 }
 
 run_ok {export CA_DIR=/mnt/keys/ca}

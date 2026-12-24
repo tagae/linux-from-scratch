@@ -1,4 +1,4 @@
-.Dd December 21, 2026
+.Dd December 24, 2026
 .Dt PI0-CA 7
 .Os
 .Sh NAME
@@ -160,14 +160,43 @@ openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 |
     openssl pkcs8 -topk8 -scrypt -scrypt_p 5 -out $CA_DIR/ca.key
 .Ed
 .It
-Make the authority's certificate, and copy it for those who are to trust it:
-your devices the root authority's, your servers the client authority's.
+Make the authority's certificate, copy it for those who are to trust it, your
+devices the root authority's, your servers the client authority's, and note its
+fingerprint
+.Pq see Sx Handing out an authority's certificate .
 .Bd -literal
 openssl req -x509 -new -days 7305 -subj "$name" \e
     -key $CA_DIR/ca.key -out $CA_DIR/ca.crt
 cp $CA_DIR/ca.crt /tmp/transfer/$file
+openssl x509 -in $CA_DIR/ca.crt -noout -fingerprint -sha256
 .Ed
 .El
+.Ss Handing out an authority's certificate
+The transfer stick visits networked computers, where another certificate can
+take the place of yours: whoever trusts that one trusts its maker.
+Write down the fingerprint that the Pi shows, and carry it apart from the stick.
+Before a computer trusts the certificate, take from the file the first
+certificate, check that its fingerprint is the one you wrote down, and install
+.Pa verified.crt ,
+here from root-ca.crt:
+.Bd -literal -offset indent
+openssl x509 -in root-ca.crt -out verified.crt
+openssl x509 -in verified.crt -noout -fingerprint -sha256
+.Ed
+.Pp
+A device without openssl, such as a phone, shows the fingerprint among the
+certificate's details: compare it there.
+.Pp
+To copy out again the certificate of an authority that exists, set CA_DIR and
+file as for making it, and in a ceremony run:
+.Bd -literal -offset indent
+cp $CA_DIR/ca.crt /tmp/transfer/$file
+openssl x509 -in $CA_DIR/ca.crt -noout -fingerprint -sha256
+.Ed
+.Pp
+This changes nothing, so it needs no backup: close the authority's stick, unplug
+it, and go on from step 3 of
+.Sx Ending a ceremony .
 .Ss Renewing the root or the client authority
 The new certificate has the key and the name of the old one, so all that the
 authority signed stays valid.
@@ -184,9 +213,12 @@ openssl x509 -in $CA_DIR/ca.crt -key $CA_DIR/ca.key -days 7305 \e
     -set_serial 0x$(openssl rand -hex 16) -out $CA_DIR/new.crt &&
     mv $CA_DIR/new.crt $CA_DIR/ca.crt
 cp $CA_DIR/ca.crt /tmp/transfer/$file
+openssl x509 -in $CA_DIR/ca.crt -noout -fingerprint -sha256
 .Ed
 .Pp
 Give it to all who trust the authority before the old one expires.
+Its fingerprint is new
+.Pq see Sx Handing out an authority's certificate .
 .Pp
 An authority whose key is disclosed, or whose passphrase is lost, is replaced
 rather than renewed: make a new one in an empty folder, hand out its
@@ -240,10 +272,12 @@ DOMAIN=example.org openssl ca -name intermediate -notext \e
 .Ed
 .It
 Put the certificate in the slot, and copy the root's too, for the networked
-computer:
+computer, whose fingerprint you check there
+.Pq see Sx Handing out an authority's certificate :
 .Bd -literal
 ykman piv certificates import --verify 9c /tmp/transfer/server-ca.crt
 cp $CA_DIR/ca.crt /tmp/transfer/root-ca.crt
+openssl x509 -in $CA_DIR/ca.crt -noout -fingerprint -sha256
 .Ed
 .El
 .Ss Renewing the server authority
@@ -294,13 +328,16 @@ A server that the server authority does not sign for gets its certificate from
 the root authority.
 Read its request first.
 SAN gives the names that the certificate is for, which are yours to check.
-Give the certificate and the root's to whoever asked for it.
+Give the certificate and the root's to whoever asked for it, and the root's
+fingerprint apart from the stick
+.Pq see Sx Handing out an authority's certificate .
 .Bd -literal -offset indent
 export CA_DIR=/mnt/keys/ca
 SAN=DNS:fileserver.example.org,DNS:files.example.org \e
     openssl ca -name server -notext \e
     -in /tmp/transfer/fileserver.csr -out /tmp/transfer/fileserver.crt
 cp $CA_DIR/ca.crt /tmp/transfer/root-ca.crt
+openssl x509 -in $CA_DIR/ca.crt -noout -fingerprint -sha256
 .Ed
 .Ss Signing a client's certificate
 Read the request first: the certificate takes its name, so check that it names
