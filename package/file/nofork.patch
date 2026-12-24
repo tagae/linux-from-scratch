@@ -1,0 +1,26 @@
+Origin:      https://github.com/file/file/commit/8b0870fd0d
+Upstream Status: Backport
+Description: Lets the built-in decompressors run where forking is disallowed, as under the seccomp
+             sandbox of `file -z`: 5.48 refuses them there with "Fork is required to uncompress".
+
+diff --git a/src/compress.c b/src/compress.c
+--- a/src/compress.c
++++ b/src/compress.c
+@@ -1141,12 +1141,12 @@ uncompressbuf(int fd, size_t bytes_max, size_t method, int nofork,
+ 	if (*newch == NULL)
+ 		return makeerror(newch, n, "No buffer, %s", strerror(errno));
+ 
+-	if (decompress) {
+-		if (nofork) {
+-			return makeerror(newch, n,
+-			    "Fork is required to uncompress, but disabled");
+-		}
++	if (decompress)
+ 		return (*decompress)(old, newch, bytes_max, n, 1);
++
++	if (nofork) {
++		return makeerror(newch, n,
++		    "Fork is required to uncompress, but disabled");
+ 	}
+ 
+ 	(void)fflush(stdout);

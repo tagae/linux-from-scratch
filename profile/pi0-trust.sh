@@ -175,7 +175,17 @@ lfs_system_install less
     lfs_system_install gzip
 )
 lfs_system_install xz
+lfs_sysroot_install xz#dev
 lfs_system_install bzip2
+lfs_sysroot_install bzip2#dev
+
+# file, which tells what a file holds, compressed ones included (-z), and filters its own system
+# calls as it does so. The build machine's file compiles its database of file types.
+lfs_tools_install file
+(
+    zlib=yes bzlib=yes xzlib=yes seccomp=yes
+    lfs_system_install file
+)
 
 # man and info, which read the manual and Info pages that the packages install; man shows them in
 # less.
