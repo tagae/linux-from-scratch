@@ -59,11 +59,13 @@ wait_for {! grep -q ' /mnt/usb-storage .* vfat ' /proc/self/mountinfo}
 # Once after a boot adds the randomness for every key that the ceremonies make.
 add_yubikey_randomness
 run_unlocking {cryptsetup luksFormat --label keys-luks --sector-size 4096 --cipher xchacha12,aes-adiantum-plain64 --pbkdf-memory 131072 --pbkdf-force-iterations 4 /dev/sda}
-run_ok {mkfs.fat -I -F 32 -n CERTS /dev/sdb}
+run_ok {printf '%s\n' 'label: dos' 'type=7' | sfdisk --wipe always --wipe-partitions always /dev/sdb}
 # The drive's earlier partitions are gone once the kernel has read it anew.
 wait_for {[ ! -e /dev/sdb2 ]}
+wait_for {[ "$(stat -c %G /dev/sdb1 2> /dev/null)" = users ]}
+run_ok {mkfs.exfat -L TRANSFER /dev/sdb1}
 wait_for {blkid -t LABEL=keys-luks > /dev/null}
-wait_for {blkid -t LABEL=CERTS > /dev/null}
+wait_for {blkid -t LABEL=TRANSFER > /dev/null}
 wait_for {[ -e /dev/usb-storage ]}
 wait_for {ls /mnt/usb-storage > /dev/null 2>&1}
 run_ok {timedatectl set-time '2032-05-06 07:08:09 UTC'}
@@ -72,7 +74,7 @@ run_ok {timedatectl set-time '2032-05-06 07:08:09 UTC'}
 
 # Pulls the transfer stick out, once it is unmounted.
 proc unplug_transfer_stick {} {
-    wait_for {! grep -q ' /mnt/usb-storage .* vfat ' /proc/self/mountinfo}
+    wait_for {! grep -q ' /mnt/usb-storage .* exfat ' /proc/self/mountinfo}
     unplug drive
     wait_for {[ ! -e /dev/usb-storage ]}
 }
@@ -337,7 +339,11 @@ run_ok {cp /tmp/transfer/id_ed25519-cert.pub $CA_DIR/alice-cert.pub}
 expect_match [run_ok {ssh-keygen -L -f $CA_DIR/alice-cert.pub}] {Valid: from 2034-0[56]-\S+ to 2036-08-\S+} "when the user's new certificate is valid"
 
 run_ok {unset CA_DIR serial name file; rm -r /tmp/issuing /tmp/leaf.crt /tmp/revoked /tmp/ca /tmp/lost-ca /tmp/transfer /tmp/*.csr /tmp/*.key /tmp/id_ed25519* /tmp/ssh_host_ed25519_key*}
-# The tests that follow have both plugged in, the drive as /dev/sdb.
+# The tests that follow have both plugged in, the drive as /dev/sdb, with a FAT file system on the
+# whole of it.
 plug_in drive $work/drive.img
 wait_for {[ "$(stat -c %G /dev/sdb 2> /dev/null)" = users ]} 60
+run_ok {wipefs --all /dev/sdb1 /dev/sdb}
+run_ok {mkfs.fat -I -F 32 -n CERTS /dev/sdb}
+wait_for {blkid -t LABEL=CERTS > /dev/null}
 logout

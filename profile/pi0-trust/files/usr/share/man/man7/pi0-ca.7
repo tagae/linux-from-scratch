@@ -26,7 +26,9 @@ with the authority's key, encrypted with a passphrase, its certificate and its
 records.
 The commands find the folder in CA_DIR.
 .Pp
-Each task of this page is a ceremony: begin it as
+.Sx THE FIRST CEREMONY
+goes from blank sticks to a root certificate that your devices trust.
+Each later task of this page is a ceremony: begin it as
 .Sx Beginning a ceremony
 says, run its commands, and end it as
 .Sx Ending a ceremony
@@ -41,6 +43,152 @@ says.
 .It revocation lists Ta 800 days Ta before they expire
 .It SSH certificates Ta 800 days Ta before they expire
 .El
+.Sh THE FIRST CEREMONY
+This makes the root authority on blank sticks, with all the commands that it
+takes, and ends with its certificate on the computer that is to trust it.
+You need:
+.Bl -bullet -width 2n
+.It
+a stick for the keys of the root authority,
+.It
+a stick for its backup,
+.It
+a transfer stick, which carries certificates to networked computers, and
+.It
+a YubiKey, if you have one, for its randomness.
+.El
+.Pp
+.Sy Every stick is erased .
+The transfer stick goes to networked computers, so never plug it in while the
+stick for the keys or for the backup is: a stick that was tampered with could
+type commands, as a keyboard does, and take the authority's key with it.
+.Pp
+Before each command that erases a stick, have that stick as the only one
+plugged in, and check that it is /dev/sda:
+.Bd -literal -offset indent
+lsblk -o NAME,MODEL,SIZE,FSTYPE,LABEL
+.Ed
+.Ss 1. Set the clock
+Log in as the regular account.
+Certificates take their dates from the clock:
+.Bd -literal -offset indent
+timedatectl set-time 'YYYY-MM-DD HH:MM:SS UTC'
+.Ed
+.Ss 2. Format the transfer stick
+Plug in the transfer stick.
+This gives it one partition, with an exFAT file system, which other computers
+read:
+.Bd -literal -offset indent
+sfdisk --wipe always --wipe-partitions always /dev/sda <<END
+label: dos
+type=7
+END
+mkfs.exfat -L TRANSFER /dev/sda1
+.Ed
+.Pp
+sfdisk says that re-reading the partition table failed, which does no harm.
+The table is an MBR one, which other computers expect on a stick, and the type 7
+is that of exFAT partitions.
+Unplug the stick.
+.Ss 3. Add the randomness of a YubiKey
+The authority's key and the sticks' keys draw on the Pi's random generator, to
+which a YubiKey adds its own: they are then unpredictable if either is good.
+Plug it in, and run:
+.Bd -literal -offset indent
+gpg --list-keys
+gpg-connect-agent 'SCD RANDOM 64' /bye | tee /dev/random | tail -n 1
+gpgconf --kill gpg-agent
+sleep 61
+.Ed
+.Pp
+The second command prints OK if the YubiKey answered, and ERR if it did not.
+.Ss 4. Make the encrypted stick for the keys
+Plug in the stick for the keys.
+This encrypts it with LUKS, opens it, and makes an ext4 file system in it:
+.Bd -literal
+cryptsetup luksFormat --label keys-luks --sector-size 4096 \e
+    --cipher xchacha12,aes-adiantum-plain64 \e
+    --pbkdf-memory 131072 --pbkdf-force-iterations 4 /dev/sda
+doas systemctl start systemd-cryptsetup@keys
+mkfs.ext4 -L keys -E root_owner=$(id -u):$(id -g) /dev/mapper/keys
+.Ed
+.Pp
+cryptsetup asks you to type YES, then twice for a new passphrase, and the
+second command asks for it again.
+Choose a long one, as whoever guesses it reads the stick.
+The file system is mounted on
+.Pa /mnt/keys
+when something reads the directory.
+.Xr pi0-trust 7
+tells what the options are for, and how a YubiKey opens the stick too.
+.Ss 5. Make the root authority
+Set the folder of the authority, and the names of your own organisation and
+authority:
+.Bd -literal -offset indent
+export CA_DIR=/mnt/keys/ca
+name='/O=Example/CN=Example Root CA' file=root-ca.crt
+.Ed
+.Pp
+Make the folder and its records, then the authority's key, an ECDSA key on the
+curve P-384, and its certificate, which lasts 20 years:
+.Bd -literal
+mkdir -p $CA_DIR /tmp/transfer
+mkdir $CA_DIR/certs
+touch $CA_DIR/index.txt
+echo 01 > $CA_DIR/crlnumber
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 |
+    openssl pkcs8 -topk8 -scrypt -scrypt_p 5 -out $CA_DIR/ca.key
+openssl req -x509 -new -days 7305 -subj "$name" \e
+    -key $CA_DIR/ca.key -out $CA_DIR/ca.crt
+cp $CA_DIR/ca.crt /tmp/transfer/$file
+openssl x509 -in $CA_DIR/ca.crt -noout -fingerprint -sha256
+.Ed
+.Pp
+openssl asks twice for a new passphrase, which encrypts the key, and once more
+to sign with it.
+Choose another long one, not the stick's.
+Write down the fingerprint that the last command shows.
+.Ss 6. Back up the authority
+Without a copy, the authority is lost with its stick.
+Copy its folder to memory, close the stick, and unplug it:
+.Bd -literal -offset indent
+cp -r $CA_DIR /tmp/
+doas systemctl stop systemd-cryptsetup@keys
+.Ed
+.Pp
+Plug in the stick for the backup, encrypt it as in step 4, copy the folder to
+it, and close it:
+.Bd -literal
+cryptsetup luksFormat --label keys-luks --sector-size 4096 \e
+    --cipher xchacha12,aes-adiantum-plain64 \e
+    --pbkdf-memory 131072 --pbkdf-force-iterations 4 /dev/sda
+doas systemctl start systemd-cryptsetup@keys
+mkfs.ext4 -L keys -E root_owner=$(id -u):$(id -g) /dev/mapper/keys
+cp -r /tmp/ca /mnt/keys/
+rm -r /tmp/ca
+doas systemctl stop systemd-cryptsetup@keys
+.Ed
+.Pp
+Unplug it, and keep it where no networked computer sees it.
+.Ss 7. Take the certificate out
+Plug in the transfer stick.
+Its file system is mounted on
+.Pa /mnt/usb-storage
+when something reads the directory, and unmounted after 10 seconds of disuse:
+.Bd -literal -offset indent
+cp /tmp/transfer/root-ca.crt /mnt/usb-storage/
+.Ed
+.Pp
+Wait 15 seconds, unplug the stick, and power off, which forgets what is in
+memory:
+.Bd -literal -offset indent
+poweroff
+.Ed
+.Ss 8. Trust the certificate
+On the computer that is to trust the authority, check the certificate on the
+transfer stick against the fingerprint that you wrote down, as
+.Sx Handing out an authority's certificate
+says, before you install it.
 .Sh CEREMONIES
 A second stick, the transfer stick, has a FAT or exFAT file system, and carries
 requests in and certificates out, by way of the folder
@@ -120,57 +268,23 @@ doas systemctl start systemd-cryptsetup@keys
 cp -r /tmp/ca /mnt/keys/
 .Ed
 .Sh AUTHORITIES
-.Ss Making the root or the client authority
-Make each on an encrypted stick of its own
-.Pq see Xr pi0-trust 7 .
-Set these for the root authority, with the names of your own organisation and
-authority:
-.Bd -literal -offset indent
-export CA_DIR=/mnt/keys/ca
-name='/O=Example/CN=Example Root CA' file=root-ca.crt
-.Ed
-.Pp
-Or these for the client authority:
+.Ss Making the client authority
+Make it on an encrypted stick of its own, with a stick for its backup, as
+.Sx THE FIRST CEREMONY
+makes the root authority.
+In step 5, set instead:
 .Bd -literal -offset indent
 export CA_DIR=/mnt/keys/client-ca
 name='/O=Example/CN=Example Client CA' file=client-ca.crt
 .Ed
-.Bl -enum -width 2n
-.It
-Make the folder and its records.
-The second mkdir fails if the folder holds an X.509 authority already, which the
-next steps would overwrite: stop then.
-.Bd -literal
-mkdir -p $CA_DIR
-mkdir $CA_DIR/certs
-touch $CA_DIR/index.txt
-echo 01 > $CA_DIR/crlnumber
-.Ed
-.It
-Add the randomness of a YubiKey to the Pi's, as
-.Dq Adding the YubiKey's randomness
-in
-.Xr pi0-trust 7
-tells, if you have not since the boot.
-.It
-Make the authority's key, an ECDSA key on the curve P-384.
-openssl asks twice for the passphrase that encrypts it.
-.Bd -literal
-openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 |
-    openssl pkcs8 -topk8 -scrypt -scrypt_p 5 -out $CA_DIR/ca.key
-.Ed
-.It
-Make the authority's certificate, copy it for those who are to trust it, your
-devices the root authority's, your servers the client authority's, and note its
-fingerprint
-.Pq see Sx Handing out an authority's certificate .
-.Bd -literal
-openssl req -x509 -new -days 7305 -subj "$name" \e
-    -key $CA_DIR/ca.key -out $CA_DIR/ca.crt
-cp $CA_DIR/ca.crt /tmp/transfer/$file
-openssl x509 -in $CA_DIR/ca.crt -noout -fingerprint -sha256
-.Ed
-.El
+.Pp
+The certificate is for your servers to trust.
+In step 6, the folder in memory is
+.Pa /tmp/client-ca ,
+and in step 7 the certificate is
+.Pa client-ca.crt .
+.Pp
+Below, CA_DIR and file of an authority are those that made it.
 .Ss Handing out an authority's certificate
 The transfer stick visits networked computers, where another certificate can
 take the place of yours: whoever trusts that one trusts its maker.
