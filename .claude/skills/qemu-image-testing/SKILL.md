@@ -59,9 +59,12 @@ The project's tests
 of the image (README, Tests; the conventions are in the header of `check/test`, and the procedures
 in `check/testing.tcl` and `check/console.tcl`). It boots through a link to the image, so it leaves
 `image/` as it was. Run it after a change that ends up in an image, and add a test for what the
-change does. `LFS_TEST_TIMEOUT` (120 s a phase) for a slow machine. Never run it while a build
-saturates the host: guests stall for minutes, a getty seems hung, QEMU dies in the middle of a
-command, and every one of those failures vanishes on an idle machine.
+change does. The tests expect an image built with the default options: test 46 of pi0-trust fails on
+one built with `LFS_KEYMAP`. The image in `image/` is the latest build's, the user's included;
+`grep KEYMAP /etc/vconsole.conf` in the guest tells its keymap. `LFS_TEST_TIMEOUT` (120 s a phase)
+for a slow machine. Never run it while a build saturates the host: guests stall for minutes, a getty
+seems hung, QEMU dies in the middle of a command, and every one of those failures vanishes on an
+idle machine.
 
 `check/test PROFILE N...` runs the tests with those numbers, and the first and the last of the
 profile. A test relies on what the earlier ones left, so a selection with gaps can fail for no fault
@@ -74,7 +77,14 @@ of the image (21 without 20 finds the stick still open).
 * One test, while you work on it: with those that it needs, such as `check/test pi0-trust 24 31 32`,
   as 31 uses the drive that 24 plugs in.
 
-Build no image while the tests run, as they boot the one in `image/`.
+Build no image while the tests run, as they boot the one in `image/`. A QEMU that runs already keeps
+its image through a build, which renames the new one into place.
+
+A failure shows the console only. For a unit's log, add a line to the test for one run:
+`login root`, then `run_ok {journalctl -b -u UNIT; false}`.
+
+Probe as the account that will run the command: root has a drive's partition table read anew itself,
+while the regular account relies on udev (`LOGIN_AS=user` for `qemu-check`).
 
 Checks and baselines
 --------------------
@@ -205,9 +215,9 @@ and logs in), run the script with `EXPECT_SCRIPT=`, and print `QEMU_CHECK_BEGIN`
 | `monitor COMMAND`                       | a command of QEMU's monitor                             |
 | `login root`, `login user`, `logout`    | change accounts                                         |
 
-Examples: `examples/usb-sticks.exp` (an encrypted stick, and a second one that comes and goes) and
-`examples/pinentry-import.exp` (`pinentry-tty`, which asks on the console). Agents never type real
-PINs, only those of test keys.
+Examples, in the skill's `examples/`, beside `scripts/`: `examples/usb-sticks.exp` (an encrypted
+stick, and a second one that comes and goes) and `examples/pinentry-import.exp` (`pinentry-tty`,
+which asks on the console). Agents never type real PINs, only those of test keys.
 
 To test a change of a unit or of a file of `/etc` without a build, write it to `/etc` as root (a
 unit to `/etc/systemd/system`, then `systemctl daemon-reload`) and go on as the regular account.
