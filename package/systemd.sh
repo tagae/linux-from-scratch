@@ -4,6 +4,7 @@
 : ${package_description:=System and service manager.}
 : ${package_license:=LGPL-2.1-or-later AND GPL-2.0-or-later AND MIT AND BSD-3-Clause}
 : ${package_cpe:=a:systemd_project:systemd:$package_version}
+readonly package_patches="reread-partition-table.patch"
 
 prepare() {
     case $package_component in

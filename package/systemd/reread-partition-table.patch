@@ -1,0 +1,22 @@
+Origin:      Self
+Upstream Status: Pending
+Description: Has the kernel read a GPT anew where its partitions cannot be updated one at a time,
+             as where the first one grows over others that the new table lacks. Without it, the
+             kernel keeps the old partitions of a drive that an account other than root, which
+             cannot have it read the table itself, partitions anew.
+
+--- a/src/shared/reread-partition-table.c
++++ b/src/shared/reread-partition-table.c
+@@ -354,9 +354,10 @@
+                 RET_GATHER(ret, process_partition(dev, fd, pp, e, &found_partnos, flags, &changed));
+         }
+ 
+-        /* Only delete unrecognized partitions if everything else worked */
++        /* A partition cannot be added or resized over one that is only removed afterwards: have the
++         * kernel read the whole table then, which it does unless a partition is in use. */
+         if (ret < 0)
+-                return ret;
++                return fallback_ioctl(dev, fd, flags);
+ 
+         log_device_debug(dev, "Removing old kernel partition devices...");
+ 

@@ -17,6 +17,12 @@ run_ok {printf '%s\n' 'label: gpt' 'size=64MiB, type=EBD0A0A2-B9E5-4433-87C0-68B
 # the group one at a time.
 wait_for {[ "$(stat -c %G /dev/sdb[123] 2> /dev/null | grep -c -x users)" = 3 ]}
 expect_equal [run_ok {stat -c %G /dev/sdb1 /dev/sdb2 /dev/sdb3}] "users\nusers\nusers" "the group of the partitions"
+
+# A table written over another reaches the kernel too, also where one partition grows over several.
+run_ok {printf '%s\n' 'label: gpt' 'type=L' | sfdisk --wipe always --wipe-partitions always /dev/sdb}
+wait_for {[ -e /dev/sdb1 ] && [ ! -e /dev/sdb2 ]}
+run_ok {printf '%s\n' 'label: gpt' 'size=64MiB, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7' 'size=64MiB, type=L' 'type=L' | sfdisk --wipe always --wipe-partitions always /dev/sdb}
+wait_for {[ "$(stat -c %G /dev/sdb[123] 2> /dev/null | grep -c -x users)" = 3 ]}
 set table [run_ok {fdisk -l /dev/sdb}]
 expect_match $table {Disklabel type: gpt} "the partition table that fdisk lists"
 expect_match $table {/dev/sdb1 .* Microsoft basic data} "the first partition that fdisk lists"
