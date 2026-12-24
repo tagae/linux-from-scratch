@@ -26,6 +26,9 @@ build() {
 
             # The shared library and the program linked against it (bzip2-shared), then the rest,
             # without the test, which runs what it built.
+            # Both builds write the same objects, position-independent in the first alone: one that
+            # an earlier run left would be taken for current.
+            make clean
             make -f Makefile-libbz2_so CC="$cc"
             make clean
             make CC="$cc" AR="$ar" RANLIB="$ranlib" libbz2.a bzip2 bzip2recover
@@ -43,6 +46,8 @@ install() {
 
             # As LFS does: the programs link the shared library rather than the static one.
             cp -av libbz2.so.* $package_install_dir$prefix/lib/
+            # The name that the linker looks for, for the dev component.
+            ln -sfv libbz2.so.$package_version $package_install_dir$prefix/lib/libbz2.so
             cp -v bzip2-shared $package_install_dir$prefix/bin/bzip2
             ln -sfv bzip2 $package_install_dir$prefix/bin/bunzip2
             ln -sfv bzip2 $package_install_dir$prefix/bin/bzcat
