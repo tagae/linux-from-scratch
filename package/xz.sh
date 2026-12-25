@@ -1,6 +1,6 @@
-: ${package_version:=5.8.3}
+: ${package_version:=5.8.5}
 : ${package_source:=https://github.com/tukaani-project/xz/releases/download/v$package_version/xz-$package_version.tar.xz}
-: ${package_source_hash:=sha256:fff1ffcf2b0da84d308a14de513a1aa23d4e9aa3464d17e64b9714bfdd0bbfb6}
+: ${package_source_hash:=sha256:753b33d20371fc0765e202763ef7771000b255fcb0b73951cf8c2baa86be47d2}
 : ${package_description:=XZ and LZMA compression utilities and library.}
 : ${package_license:=0BSD AND GPL-2.0-or-later}
 : ${package_cpe:=a:tukaani:xz:$package_version}

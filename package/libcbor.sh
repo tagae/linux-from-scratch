@@ -1,6 +1,6 @@
-: ${package_version:=0.14.0}
+: ${package_version:=0.15.2}
 : ${package_source:=https://github.com/PJK/libcbor/archive/v$package_version/libcbor-$package_version.tar.gz}
-: ${package_source_hash:=sha256:a8c1516e741562cf95aa4479c64916c3d4d2623e24fdc35e414e2320e7300aae}
+: ${package_source_hash:=sha256:e11834e757f856d28a4a576611cf6fc3c8cdbcc8be0398900bebe700dbf17008}
 : ${package_description:=CBOR serialization library.}
 : ${package_license:=MIT}
 

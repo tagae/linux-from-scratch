@@ -1,6 +1,6 @@
-: ${package_version:=1.12.4}
+: ${package_version:=1.12.5}
 : ${package_source:=https://gnupg.org/ftp/gcrypt/libgcrypt/libgcrypt-$package_version.tar.bz2}
-: ${package_source_hash:=sha256:d77f68f48879510e79a2f65977ccc68981781ea0923e5bdffac2a193ea3d660e}
+: ${package_source_hash:=sha256:e44f3071bd66b6b06b7982af42bef28001984f7ea240f9fa74b575202686cbdd}
 : ${package_description:=Cryptographic library of GnuPG.}
 : ${package_license:=LGPL-2.1-or-later AND BSD-3-Clause AND (CC0-1.0 OR Apache-2.0)}
 

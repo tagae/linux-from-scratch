@@ -1,6 +1,6 @@
-: ${package_version:=1.8.1}
+: ${package_version:=1.9.2}
 : ${package_source:=https://gnupg.org/ftp/gcrypt/libksba/libksba-$package_version.tar.bz2}
-: ${package_source_hash:=sha256:c2f84393011827219ae117131dba8e7684c2bed0961eed11b0642c2acba440b5}
+: ${package_source_hash:=sha256:c7e7cf0fa8c556bcd80758bf2dc842bc023fd07461ea684789029db4252c1122}
 : ${package_description:=X.509 certificates and CMS library of GnuPG.}
 : ${package_license:=LGPL-3.0-or-later OR GPL-2.0-or-later}
 

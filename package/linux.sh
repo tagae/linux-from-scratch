@@ -10,10 +10,10 @@ case $platform in
         package_source_hash=sha256:a763da73670e659df47b6345b2ade0021c3bcb550bd90c76037ce3277761e443
         ;;
     *)
-        package_version=7.3.6
+        package_version=7.3.11
         package_cpe=o:linux:linux_kernel:$package_version
         package_source=https://www.kernel.org/pub/linux/kernel/v${package_version%%.*}.x/linux-$package_version.tar.xz
-        package_source_hash=sha256:8183d475a76a0faffa92d6cd500af421f589dfd0300a0f1060bb875e11d45723
+        package_source_hash=sha256:8113b22d40f3b971283e134e5c666b3ad7f3874d9c1e9bbc0356ca3ff6cfc65e
         ;;
 esac
 

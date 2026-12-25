@@ -1,6 +1,6 @@
-: ${package_version:=2.90.1}
+: ${package_version:=2.90.3}
 : ${package_source:=https://download.gnome.org/sources/glib/${package_version%.*}/glib-$package_version.tar.xz}
-: ${package_source_hash:=sha256:93c941aa17d5eb1d53fe838365f29a8b4e539c222a256d974ec8f30fc413e396}
+: ${package_source_hash:=sha256:03210c169b2e5f122fd7e12070c7423f4fbf9139cecdeb9c6a11ef4d46773574}
 : ${package_description:=Core libraries of GNOME: data structures, objects, and I/O.}
 : ${package_license:=LGPL-2.1-or-later AND (LGPL-2.1-or-later OR AFL-2.0)}
 : ${package_cpe:=a:gnome:glib:$package_version}

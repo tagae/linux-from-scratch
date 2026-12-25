@@ -1,6 +1,6 @@
-: ${package_version:=1.16.4}
+: ${package_version:=1.16.6}
 : ${package_source:=https://dbus.freedesktop.org/releases/dbus/dbus-$package_version.tar.xz}
-: ${package_source_hash:=sha256:d08b05526c2cb7966a5fb79210d6112b1aca3d135f315c1b302e14b4b0297dac}
+: ${package_source_hash:=sha256:b22886548ec21a2a8347b47f32f0b97ec911c4cac86c421dc1e9ac52ed4d354a}
 : ${package_description:=Message bus system, for programs to talk to each other.}
 : ${package_license:=GPL-2.0-or-later AND (AFL-2.1 OR GPL-2.0-or-later) AND MIT AND TCL AND LicenseRef-pycrypto-orig}
 : ${package_cpe:=a:freedesktop:dbus:$package_version}

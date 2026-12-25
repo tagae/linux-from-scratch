@@ -1,6 +1,6 @@
-: ${package_version:=3.8.0}
+: ${package_version:=3.8.3}
 : ${package_source:=https://github.com/libffi/libffi/releases/download/v$package_version/libffi-$package_version.tar.gz}
-: ${package_source_hash:=sha256:7da3e2d9a171eb0a038f592ecad3ff2bb2550f3496d87b3b29ad0cf4430c0db4}
+: ${package_source_hash:=sha256:ec4eced49619165c5a18a66b00a0a501250e74eb1b0e7b6547c8beabf95a98e2}
 : ${package_description:=Library to call functions whose interface is known at run time.}
 : ${package_license:=MIT}
 : ${package_cpe:=a:libffi_project:libffi:$package_version}

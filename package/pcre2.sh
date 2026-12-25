@@ -1,6 +1,6 @@
-: ${package_version:=10.49}
+: ${package_version:=10.50}
 : ${package_source:=https://github.com/PCRE2Project/pcre2/releases/download/pcre2-$package_version/pcre2-$package_version.tar.bz2}
-: ${package_source_hash:=sha256:53c156e1ba416a20da8e65395daa132da0d80e76910424caca3fcdae7831d384}
+: ${package_source_hash:=sha256:7fab184d17d8f24f52deb4eb3782af7484541913cbc75295c5d292b1cf9e1a1d}
 : ${package_description:=Perl-compatible regular expression library.}
 : ${package_license:=BSD-3-Clause WITH PCRE2-exception}
 : ${package_cpe:=a:pcre:pcre2:$package_version}
