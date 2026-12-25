@@ -8,7 +8,7 @@ readonly package_license='LGPL-2.1-or-later AND GPL-2.0-or-later'
 # Both patches come from the LFS book's patches, 13.1: the first moves what glibc keeps in /var/db
 # to where the FHS puts it, the second brings upstream's fixes of the release branch. The second is
 # for this release: a new glibc needs the book's own.
-readonly package_patches="glibc-fhs-1.patch glibc-$package_version-upstream_fixes-1.patch"
+readonly package_patches="glibc-fhs-1.patch glibc-$package_version-upstream_fixes-5.patch"
 
 prepare() {
     case $package_component in
