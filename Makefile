@@ -43,7 +43,12 @@ LFS_USER ?= $(USER)
 export LFS_USER
 
 # Making an image gives the system's files to root, which needs root access.
-SUDO ?= sudo --preserve-env
+# The variables are named, as sudo-rs, some distributions' sudo, ignores a bare --preserve-env.
+SUDO ?= sudo --preserve-env=$(subst $(space),$(comma),$(strip $(image_variables)))
+image_variables = LFS_PROFILE LFS_RELEASE LFS_USER LFS_PASSWORD LFS_ROOT_PASSWORD LFS_TIMEZONE \
+    LFS_KEYMAP LFS_STATE_DIR LFS_WORK_DIR LFS_DOWNLOAD_DIR LFS_ARCHIVE_DIR LFS_TOOL_DIR LFS_IMAGE_DIR
+comma := ,
+space := $(subst ,, )
 
 # The system that the default targets build.
 LFS_PROFILE ?= virt-systemd
