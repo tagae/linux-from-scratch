@@ -42,4 +42,6 @@ expect_equal [run_ok {for f in /usr/bin/* /usr/sbin/*; do n=${f##*/}; set -- /us
 expect_equal [run_ok {for p in 2:open 3:malloc 3type:size_t 4:null 5:group 5:hosts 5:shells 5:issue 5:motd 5:rpc 7:signal 8:ldconfig; do man -w -s "${p%:*}" "${p#*:}" > /dev/null || echo "$p"; done}] "" "the pages that are missing"
 # A program that the system lacks has no page either.
 expect_equal [run_ok {for n in CA.pl bashbug dirmngr gawkbug gpgsm iconv pcsc-spy tic tsget zic; do set -- /usr/share/man/man[18]/"$n".[18]*; [ ! -e "$1" ] || printf '%s ' "$n"; done}] "" "the pages of programs that the system lacks"
+# In the UTF-8 locale of the shell, man writes characters outside ASCII, as a bullet is, as they are.
+expect_equal [run_ok {printf '.TH X 1\n.SH N\n\\(bu\n' | mandoc | grep -c "$(printf '\342\200\242')"}] 1 "the lines with a bullet"
 logout

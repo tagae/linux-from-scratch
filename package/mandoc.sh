@@ -34,9 +34,11 @@ OSENUM=MANDOC_OS_OTHER
 BINM_PAGER=$pager
 HAVE_LESS_T=$less_t
 
-# Dynamic linking, and no wide characters: only the C locale exists.
+# Dynamic linking, and wide characters, to write UTF-8 in a UTF-8 locale. configure would look for
+# that locale on the build machine.
 HAVE_STATIC=0
-HAVE_WCHAR=0
+HAVE_WCHAR=1
+UTF8_LOCALE=C.UTF-8
 HAVE_WFLAG=0
 NEED_GNU_SOURCE=1
 
