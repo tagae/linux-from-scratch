@@ -5,7 +5,7 @@ login root
 run_ok {systemctl start polkit.service pcscd.service}
 
 # Per unit: the account, and the namespace that the unit's sandbox gives it.
-foreach {unit account namespace} {polkit.service polkitd net pcscd.service pcscd user} {
+foreach {unit account namespace} {polkit.service polkitd net pcscd.service pcscd mnt} {
     set pid [run_ok "systemctl show --property MainPID --value $unit"]
     expect_equal [run_ok "stat -c %U /proc/$pid"] $account "the account of $unit"
     expect_equal [run_ok "awk '/^Seccomp:/ {print \$2}' /proc/$pid/status"] 2 "the seccomp filter of $unit"

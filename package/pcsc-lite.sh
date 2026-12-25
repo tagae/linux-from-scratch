@@ -1,6 +1,6 @@
-: ${package_version:=2.5.3}
+: ${package_version:=2.5.5}
 : ${package_source:=https://pcsclite.apdu.fr/files/pcsc-lite-$package_version.tar.xz}
-: ${package_source_hash:=sha256:fe2bb733ecf95e52768907eb00da9f9f3daf180960283e514a05dcc090afa3bd}
+: ${package_source_hash:=sha256:388142b5908763afacbe8fff25f50f025c30a45697e1314e0a113f2e7e6eee4d}
 : ${package_description:=Daemon and library to use smart card readers.}
 : ${package_license:=BSD-3-Clause AND ISC}
 : ${package_cpe:=a:muscle:pcsc-lite:$package_version}
@@ -52,9 +52,8 @@ install() {
             DESTDIR=$package_install_dir ninja install
             cd $package_install_dir
 
-            # Upstream's units run the daemon as the account pcscd (one of the static ones), in a
-            # user namespace, and start it when a program connects to its socket, which any
-            # account may.
+            # Upstream's units run the daemon as the account pcscd (one of the static ones), and
+            # start it when a program connects to its socket, which any account may.
             # Distributions enable units with a preset; nothing here applies presets, so make the
             # link that `systemctl enable` makes from the [Install] section.
             mkdir -pv etc/systemd/system/sockets.target.wants
