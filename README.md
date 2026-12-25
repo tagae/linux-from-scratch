@@ -35,6 +35,8 @@ make docker-test
 ```
 
 The first run compiles everything; later runs reuse the archives of the packages already built.
+Besides Docker Compose, this takes QEMU 11.1 and `expect` 5.45.3, or later, on the host
+([Requirements](#requirements)).
 
 For more information, see each profile's documentation in [profile](./profile).
 
@@ -92,7 +94,8 @@ A Linux host needs:
 * to build the tools (`make tools`): a C and C++ toolchain, the `curl`, `wget`, `rsync`, `gawk`,
   `bison`, `python3` and `patchelf` commands, and CA certificates;
 * to build images (`make image`): a working `sudo`;
-* to boot images in a VM (`make qemu`): QEMU 11.1 or later, with `qemu-img`;
+* to boot images in a VM (`make qemu`): QEMU 11.1 or later, with `qemu-img`, and for the `virt`
+  profiles, access to `/dev/kvm`;
 * to test them (`make test`): `expect` 5.45.3 or later;
 * to sign images (`make sign`) and check their signatures (`make signature-check`): OpenSSH 8.2 or
   later, `jq`, `shasum` and `realpath`, and, to sign with a security key, an `ssh-keygen` with FIDO
@@ -149,9 +152,12 @@ The settings are environment variables, which `make` also takes as arguments:
 | `LFS_QEMU_EXTRA`    | none           | More arguments for QEMU, such as `-device usb-ccid`        |
 
 ```shell
-make image LFS_PROFILE=pi0-trust LFS_USER=alice \
-    LFS_ROOT_PASSWORD='a root password' LFS_PASSWORD='a password'
+LFS_ROOT_PASSWORD='a root password' LFS_PASSWORD='a password' \
+    make image LFS_PROFILE=pi0-trust LFS_USER=alice
 ```
+
+Give passwords before `make`, as above: in an argument, `make` takes a `$` for a variable, and the
+password becomes another.
 
 The clock of a system is in UTC, whatever its time zone, which only changes how time is shown. A
 system with systemd never starts its clock earlier than the time its image was made.
@@ -178,10 +184,12 @@ When QEMU boots an image, the writes go to an overlay, `image/<key>.qcow2`, so t
 unmodified.
 
 On a Linux host that builds without containers, the image step can also write a system to a block
-device. This erases the device, so `LFS_ERASE` must name it too:
+device, once `make <profile>-system` has built it. This erases the device, so `LFS_ERASE` must name
+it too. The time zone and the keyboard layout belong to the image, so they are given here:
 
 ```shell
-sudo LFS_PROFILE=pi0-trust LFS_ERASE=/dev/sdb ./lfs image build /dev/sdb
+sudo LFS_PROFILE=pi0-trust LFS_TIMEZONE=Europe/Brussels LFS_KEYMAP=dvorak \
+    LFS_ERASE=/dev/sdb ./lfs image build /dev/sdb
 ```
 
 #### File Manifests

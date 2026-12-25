@@ -56,7 +56,7 @@ test: $(LFS_PROFILE)-test
 
 # Downloads the sources of every package, for every profile.
 fetch:
-	for profile in $(basename $(notdir $(wildcard profile/*.sh))); do \
+	for profile in $(profiles); do \
 		LFS_PROFILE=$$profile ./lfs fetch || exit 1; \
 	done
 
@@ -75,6 +75,39 @@ tools: tools-bootstrap
 	# Chapter 7: Building Additional Temporary Tools
 	./lfs tools build
 
+# What booting an image and testing it take of this computer, asked before the build: the targets are
+# named for each profile, as make leaves those that only a pattern names for last.
+profiles := $(basename $(notdir $(wildcard profile/*.sh)))
+.PHONY: $(profiles:%=needs-qemu-%) $(profiles:%=needs-test-%)
+
+$(profiles:%=needs-qemu-%): needs-qemu-%:
+	@check/host $*
+
+$(profiles:%=needs-test-%): needs-test-%:
+	@check/host $* test
+
+# The systems through Docker Compose (see Docker, below). These rules come before the plain ones, as
+# `docker-virt-systemd-system` matches `%-system` too, and GNU Make 3.81, which macOS ships, takes the
+# first rule that matches rather than the closest.
+docker-%-system docker-%-image docker-%-qemu: export LFS_PROFILE = $*
+
+docker-%-system: docker-tools
+	# Chapter 5: Compiling a Cross-Toolchain
+	# Chapter 8: Installing Basic System Software
+	# Chapter 10: Making the LFS System Bootable
+	docker compose run --rm scratch ./lfs system build
+
+docker-%-image: docker-%-system
+	# The scratch image has no sudo (no setuid mechanism, no /etc/passwd), so build as root.
+	docker compose run --rm --user 0:0 scratch ./lfs image build
+
+# The image built through Docker runs on the host.
+docker-%-test: needs-test-% docker-%-image
+	check/test $*
+
+docker-%-qemu: needs-qemu-% docker-%-image
+	./lfs qemu
+
 %-system image/%.img %-qemu: export LFS_PROFILE = $*
 
 # Build the system of the profile into the system tree.
@@ -91,11 +124,11 @@ image/%.img: %-system FORCE
 	$(SUDO) ./lfs image build
 
 # Boot the image and run the tests of its profile, profile/<profile>/test/ (see check/test).
-%-test: image/%.img
+%-test: needs-test-% image/%.img
 	check/test $*
 
 # Boot the image in QEMU, with an interactive serial console.
-%-qemu: image/%.img
+%-qemu: needs-qemu-% image/%.img
 	./lfs qemu
 
 # Deletes the archives that what has changed since the last run makes stale, uncommitted changes
@@ -136,10 +169,9 @@ docker-test: docker-$(LFS_PROFILE)-test
 	@echo HOST_UID=$$(id -u) >> $@
 	@echo HOST_GID=$$(id -g) >> $@
 
-docker-%-system docker-%-image docker-%-qemu: export LFS_PROFILE = $*
 docker-tools-bootstrap docker-tools: export LFS_PROFILE =
 
-# The same rules through Docker Compose, up to the image.
+# The tools through Docker Compose, which the rules of the systems, above, start from.
 # The bootstrap container builds the first tools,
 # and the scratch container (nothing but those tools) builds the rest.
 docker-tools-bootstrap: .env
@@ -151,23 +183,6 @@ docker-tools-bootstrap: .env
 docker-tools: docker-tools-bootstrap
 	# Chapter 7: Building Additional Temporary Tools
 	docker compose run --build --rm scratch ./lfs tools build
-
-docker-%-system: docker-tools
-	# Chapter 5: Compiling a Cross-Toolchain
-	# Chapter 8: Installing Basic System Software
-	# Chapter 10: Making the LFS System Bootable
-	docker compose run --rm scratch ./lfs system build
-
-docker-%-image: docker-%-system
-	# The scratch image has no sudo (no setuid mechanism, no /etc/passwd), so build as root.
-	docker compose run --rm --user 0:0 scratch ./lfs image build
-
-# The image built through Docker runs on the host.
-docker-%-test: docker-%-image
-	check/test $*
-
-docker-%-qemu: docker-%-image
-	./lfs qemu
 
 docker-dev: .env
 	# Directories mounted by Docker Compose, which would make a missing one as root's on Linux.

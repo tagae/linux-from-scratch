@@ -1,0 +1,39 @@
+#!/bin/sh
+
+# Checks that this computer can boot the image of a profile in QEMU, and with `test`, that it can run
+# the profile's tests: `make` asks before the build rather than after it.
+#
+# Usage, from the repository root: check/host PROFILE [test]
+
+set -o errexit -o nounset
+
+bail() {
+    echo "$@" >&2
+    exit 1
+}
+
+[ $# -ge 1 ] || bail "Usage: $0 PROFILE [test]"
+profile=$1
+
+[ -f "profile/$profile.sh" ] || bail "Unknown profile '$profile': there are" \
+    $(basename -s .sh profile/*.sh)
+
+# The platform names the architecture and the accelerator of the emulator.
+. "platform/${profile%%-*}.sh"
+
+qemu=qemu-system-$target_arch
+for tool in $qemu qemu-img; do
+    command -v $tool > /dev/null 2>&1 || bail "$tool is needed to boot $profile (README, Requirements)"
+done
+version=$($qemu --version | sed -n 's/.*version \([0-9]*\.[0-9]*\).*/\1/p')
+[ "${version%.*}" -gt 11 ] || { [ "${version%.*}" -eq 11 ] && [ "${version#*.}" -ge 1 ]; } \
+    || bail "QEMU 11.1 or later is needed, and $qemu is $version"
+
+case ${qemu_accel:-} in
+    *kvm*) [ -w /dev/kvm ] || bail "/dev/kvm is needed to boot $profile, writable by $(id -un)" ;;
+esac
+
+if [ "${2:-}" = test ]; then
+    command -v expect > /dev/null 2>&1 || bail "expect is needed to test $profile"
+    expect -c 'if {[catch {package require Expect 5.45.3} why]} { puts stderr "expect: $why"; exit 1 }'
+fi
