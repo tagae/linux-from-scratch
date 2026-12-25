@@ -100,10 +100,12 @@ Quick Start
 
    The image stays unmodified: the writes go to an overlay.
 
-3. Flash the image on an SD card:
+3. Flash the image on an SD card. This erases the device, so check its name first, with `lsblk`, or
+   `diskutil list` on macOS, and unmount what the computer mounted of it (`umount`, or
+   `diskutil unmountDisk`):
 
    ```shell
-   sudo dd if=image/pi0-trust.img of=/dev/$SD_CARD_DEV bs=4M status=progress
+   sudo dd if=image/pi0-trust.img of=/dev/$SD_CARD_DEV bs=4M conv=fsync status=progress
    ```
 
 4. Boot the SD card on the Pi, and log in on the display or the serial console.
@@ -113,7 +115,9 @@ Checking the Card
 -----------------
 
 Whoever has had the SD card may have changed what the Pi runs. The system writes nothing to it, so a
-trusted computer can compare it with the image that was flashed:
+trusted computer can compare it with the image that was flashed. Right after flashing, take the card
+out and put it back first, so that the computer reads the card and not its own memory. The computer
+must not write to the card either, as some do when they mount it:
 
 ```shell
 sudo cmp image/pi0-trust.img /dev/$SD_CARD_DEV
