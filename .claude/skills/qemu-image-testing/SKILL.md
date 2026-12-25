@@ -59,8 +59,7 @@ The project's tests
 of the image (README, Tests; the conventions are in the header of `check/test`, and the procedures
 in `check/testing.tcl` and `check/console.tcl`). It boots through a link to the image, so it leaves
 `image/` as it was. Run it after a change that ends up in an image, and add a test for what the
-change does. The tests expect an image built with the default options: test 46 of pi0-trust fails on
-one built with `LFS_KEYMAP`. The image in `image/` is the latest build's, the user's included;
+change does. The image in `image/` is the latest build's, the user's included;
 `grep KEYMAP /etc/vconsole.conf` in the guest tells its keymap. `LFS_TEST_TIMEOUT` (120 s a phase)
 for a slow machine. Never run it while a build saturates the host: guests stall for minutes, a getty
 seems hung, QEMU dies in the middle of a command, and every one of those failures vanishes on an
@@ -80,8 +79,9 @@ of the image (21 without 20 finds the stick still open).
 Build no image while the tests run, as they boot the one in `image/`. A QEMU that runs already keeps
 its image through a build, which renames the new one into place.
 
-A failure shows the console only. For a unit's log, add a line to the test for one run:
-`login root`, then `run_ok {journalctl -b -u UNIT; false}`.
+A failure shows the end of the console, and names the file in `work/check/` that has all of it. For
+a unit's log, add a line to the test for one run: `login root`, then
+`run_ok {journalctl -b -u UNIT; false}`.
 
 Probe as the account that will run the command: root has a drive's partition table read anew itself,
 while the regular account relies on udev (`LOGIN_AS=user` for `qemu-check`).
