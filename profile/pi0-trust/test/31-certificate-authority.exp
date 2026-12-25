@@ -268,22 +268,28 @@ run_ok {openssl verify -crl_check -CAfile $CA_DIR/ca.crt -CRLfile /tmp/transfer/
 run_ok {mkdir -p $CA_DIR}
 run_answering {ssh-keygen -t ed25519 -a 100 -C 'Example SSH CA' -f $CA_DIR/ssh_ca}
 run_ok {cp $CA_DIR/ssh_ca.pub /tmp/transfer/}
-run_answering {ssh-keygen -s $CA_DIR/ssh_ca -I alice -n alice -V +800d /tmp/transfer/id_ed25519.pub}
-run_ok {cp /tmp/transfer/id_ed25519-cert.pub $CA_DIR/alice-cert.pub}
-run_answering {ssh-keygen -s $CA_DIR/ssh_ca -I www -h -n www.example.org -V +800d /tmp/transfer/ssh_host_ed25519_key.pub}
-run_ok {cp /tmp/transfer/ssh_host_ed25519_key-cert.pub $CA_DIR/www-cert.pub}
-set user [run_ok {ssh-keygen -L -f $CA_DIR/alice-cert.pub}]
+run_ok {cp /tmp/transfer/id_ed25519.pub $CA_DIR/alice-laptop.pub}
+run_ok {cp /tmp/transfer/ssh_host_ed25519_key.pub $CA_DIR/www.pub}
+expect_equal [run_ok {ssh-keygen -l -f $CA_DIR/alice-laptop.pub}] [run_ok {ssh-keygen -l -f /tmp/id_ed25519}] "the fingerprint of the user's key"
+run_answering {ssh-keygen -s $CA_DIR/ssh_ca -I alice-laptop -n alice -V +800d $CA_DIR/alice-laptop.pub}
+run_answering {ssh-keygen -s $CA_DIR/ssh_ca -I www -h -n www.example.org -V +800d $CA_DIR/www.pub}
+run_ok {cp $CA_DIR/alice-laptop-cert.pub $CA_DIR/www-cert.pub /tmp/transfer/}
+set user [run_ok {ssh-keygen -L -f $CA_DIR/alice-laptop-cert.pub}]
 expect_match $user {Type: ssh-ed25519-cert-v01@openssh.com user certificate} "the type of the user's certificate"
-expect_match $user {Key ID: "alice"\s+Serial: 0\s+Valid: from 2032-05-0\S+ to 2034-07-1\S+\s+Principals:\s+alice\s} "who the user's certificate is for, and when"
+expect_match $user {Key ID: "alice-laptop"\s+Serial: 0\s+Valid: from 2032-05-0\S+ to 2034-07-1\S+\s+Principals:\s+alice\s} "who the user's certificate is for, and when"
 expect_match [run_ok {ssh-keygen -L -f $CA_DIR/www-cert.pub}] {host certificate.*Principals:\s+www\.example\.org\s} "the host's certificate"
 
-run_ok {ssh-keygen -k -f $CA_DIR/revoked.krl -s $CA_DIR/ssh_ca.pub $CA_DIR/alice-cert.pub}
+# Revoking a key takes its certificates, and leaves those of another key for the same account.
+run_ok {ssh-keygen -q -t ed25519 -N '' -f /tmp/new_ed25519 && cp /tmp/new_ed25519.pub $CA_DIR/alice-laptop2.pub}
+run_answering {ssh-keygen -s $CA_DIR/ssh_ca -I alice-laptop -n alice -V +800d $CA_DIR/alice-laptop2.pub}
+run_ok {ssh-keygen -k -f $CA_DIR/revoked.krl $CA_DIR/alice-laptop.pub}
 run_ok {cp $CA_DIR/revoked.krl /tmp/transfer/}
-expect_match [run_ok {ssh-keygen -Q -f /tmp/transfer/revoked.krl $CA_DIR/alice-cert.pub} 1] {REVOKED} "the revoked SSH certificate"
-run_ok {ssh-keygen -k -u -f $CA_DIR/revoked.krl -s $CA_DIR/ssh_ca.pub $CA_DIR/www-cert.pub}
+expect_match [run_ok {ssh-keygen -Q -f /tmp/transfer/revoked.krl $CA_DIR/alice-laptop-cert.pub} 1] {REVOKED} "the revoked SSH certificate"
+run_ok {ssh-keygen -k -u -f $CA_DIR/revoked.krl $CA_DIR/www.pub}
 run_ok {cp $CA_DIR/revoked.krl /tmp/transfer/}
-run_ok {! ssh-keygen -Q -f /tmp/transfer/revoked.krl $CA_DIR/alice-cert.pub $CA_DIR/www-cert.pub > /tmp/revoked}
+run_ok {! ssh-keygen -Q -f /tmp/transfer/revoked.krl $CA_DIR/alice-laptop-cert.pub $CA_DIR/www-cert.pub > /tmp/revoked}
 expect_equal [run_ok {grep -c REVOKED /tmp/revoked}] 2 "the certificates on the list that was added to"
+run_ok {ssh-keygen -Q -f /tmp/transfer/revoked.krl $CA_DIR/alice-laptop2-cert.pub}
 
 #===[ Renewing, two years on ]===
 
@@ -334,11 +340,10 @@ run_answering {openssl ca -gencrl -out /tmp/transfer/ca.crl}
 expect_equal [run_ok {openssl crl -in /tmp/transfer/ca.crl -noout -nextupdate -dateopt iso_8601 | cut -c12-21}] 2036-08-09 "the day the new revocation list expires"
 
 # An SSH certificate.
-run_answering {ssh-keygen -s $CA_DIR/ssh_ca -I alice -n alice -V +800d /tmp/transfer/id_ed25519.pub}
-run_ok {cp /tmp/transfer/id_ed25519-cert.pub $CA_DIR/alice-cert.pub}
-expect_match [run_ok {ssh-keygen -L -f $CA_DIR/alice-cert.pub}] {Valid: from 2034-0[56]-\S+ to 2036-08-\S+} "when the user's new certificate is valid"
+run_answering {ssh-keygen -s $CA_DIR/ssh_ca -I alice-laptop2 -n alice -V +800d $CA_DIR/alice-laptop2.pub}
+expect_match [run_ok {ssh-keygen -L -f $CA_DIR/alice-laptop2-cert.pub}] {Valid: from 2034-0[56]-\S+ to 2036-08-\S+} "when the user's new certificate is valid"
 
-run_ok {unset CA_DIR serial name file; rm -r /tmp/issuing /tmp/leaf.crt /tmp/revoked /tmp/ca /tmp/lost-ca /tmp/transfer /tmp/*.csr /tmp/*.key /tmp/id_ed25519* /tmp/ssh_host_ed25519_key*}
+run_ok {unset CA_DIR serial name file; rm -r /tmp/issuing /tmp/leaf.crt /tmp/revoked /tmp/ca /tmp/lost-ca /tmp/transfer /tmp/*.csr /tmp/*.key /tmp/id_ed25519* /tmp/new_ed25519* /tmp/ssh_host_ed25519_key*}
 # The tests that follow have both plugged in, the drive as /dev/sdb, with a FAT file system on the
 # whole of it.
 plug_in drive $work/drive.img

@@ -552,19 +552,39 @@ and clients the keys of hosts.
 mkdir -p $CA_DIR
 ssh-keygen -t ed25519 -a 100 -C 'Example SSH CA' -f $CA_DIR/ssh_ca
 cp $CA_DIR/ssh_ca.pub /tmp/transfer/
+ssh-keygen -l -f $CA_DIR/ssh_ca.pub
 .Ed
+.Pp
+Write down the fingerprint that the last command shows, and carry it apart from
+the stick, as the file can be swapped on its way.
+A server or a client trusts the file only once the same command shows that
+fingerprint there.
 .Ss Signing a user's or a host's key
-These sign a user's key, for the account alice, and a host's, for
-www.example.org, for 800 days, write each certificate next to its key, as
-NAME-cert.pub, and keep a copy of it, which revoking it takes:
+Keep each public key in the authority's folder, under a name that tells its
+owner and device, as revoking its certificates takes it:
 .Bd -literal -offset indent
-ssh-keygen -s $CA_DIR/ssh_ca -I alice -n alice -V +800d \e
-    /tmp/transfer/id_ed25519.pub
-cp /tmp/transfer/id_ed25519-cert.pub $CA_DIR/alice-cert.pub
-ssh-keygen -s $CA_DIR/ssh_ca -I www -h -n www.example.org -V +800d \e
-    /tmp/transfer/ssh_host_ed25519_key.pub
-cp /tmp/transfer/ssh_host_ed25519_key-cert.pub $CA_DIR/www-cert.pub
+cp /tmp/transfer/id_ed25519.pub $CA_DIR/alice-laptop.pub
+cp /tmp/transfer/ssh_host_ed25519_key.pub $CA_DIR/www.pub
+ssh-keygen -l -f $CA_DIR/alice-laptop.pub
+ssh-keygen -l -f $CA_DIR/www.pub
 .Ed
+.Pp
+A key can be swapped on its way: check that the computer which made it gets the
+same fingerprint from the last commands.
+.Pp
+These sign the user's key, for the account alice, and the host's, for
+www.example.org, for 800 days, and write each certificate next to its key, as
+NAME-cert.pub:
+.Bd -literal -offset indent
+ssh-keygen -s $CA_DIR/ssh_ca -I alice-laptop -n alice -V +800d \e
+    $CA_DIR/alice-laptop.pub
+ssh-keygen -s $CA_DIR/ssh_ca -I www -h -n www.example.org -V +800d \e
+    $CA_DIR/www.pub
+cp $CA_DIR/alice-laptop-cert.pub $CA_DIR/www-cert.pub /tmp/transfer/
+.Ed
+.Pp
+ssh looks for the certificate of the key id_ed25519 as id_ed25519-cert.pub, so
+rename it there.
 .Pp
 .Fl n
 names the accounts or hosts that the certificate is for, which are yours to
@@ -574,18 +594,19 @@ names it in the logs of servers.
 .Ss Renewing an SSH certificate
 This shows whom a certificate is for, and when it expires:
 .Bd -literal -offset indent
-ssh-keygen -L -f $CA_DIR/alice-cert.pub
+ssh-keygen -L -f $CA_DIR/alice-laptop-cert.pub
 .Ed
 .Pp
 Before then, sign the key again as above.
+A new key gets a name of its own, such as alice-laptop2, so that the old one can
+still be revoked.
 The authority's key does not expire.
 .Ss Revoking an SSH certificate
 SSH servers read a revocation list
 .Pq Cm RevokedKeys No in sshd_config .
-This makes the list, with a first certificate:
+This makes the list, with a first key, all of whose certificates it revokes:
 .Bd -literal -offset indent
-ssh-keygen -k -f $CA_DIR/revoked.krl -s $CA_DIR/ssh_ca.pub \e
-    $CA_DIR/alice-cert.pub
+ssh-keygen -k -f $CA_DIR/revoked.krl $CA_DIR/alice-laptop.pub
 cp $CA_DIR/revoked.krl /tmp/transfer/
 .Ed
 .Pp
@@ -593,10 +614,13 @@ To add to a list that exists, which ssh-keygen otherwise replaces, give
 .Fl u
 too:
 .Bd -literal -offset indent
-ssh-keygen -k -u -f $CA_DIR/revoked.krl -s $CA_DIR/ssh_ca.pub \e
-    $CA_DIR/www-cert.pub
+ssh-keygen -k -u -f $CA_DIR/revoked.krl $CA_DIR/www.pub
 cp $CA_DIR/revoked.krl /tmp/transfer/
 .Ed
+.Pp
+The list is not signed: check that
+.Xr sha256sum 1
+gives the same hash of it on the Pi and on the server.
 .Sh SEE ALSO
 .Xr openssl 1 ,
 .Xr openssl-ca 1 ,
