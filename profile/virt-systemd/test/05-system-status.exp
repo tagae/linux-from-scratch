@@ -2,8 +2,7 @@
 # updates that systemd makes, so none runs.
 
 login root
-expect_equal [run_ok {systemctl is-system-running --wait}] running "the state of the system"
-expect_equal [run_ok {systemctl --failed --no-pager --no-legend --plain}] "" "the failed units"
+expect_equal [run_ok {systemctl is-system-running --wait || systemctl --failed --no-pager --no-legend --plain}] running "the state of the system, with the units that failed"
 expect_equal [run_ok {systemctl is-active systemd-update-done systemd-journal-catalog-update} 3] "inactive\ninactive" "the updates that ran"
 set status [run_ok {systemctl status --no-pager}]
 expect_match $status {State: running} "systemctl status"

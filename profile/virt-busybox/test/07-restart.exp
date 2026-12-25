@@ -3,9 +3,11 @@
 
 login root
 run_ok {echo persisted > /root/probe}
+set boot [run_ok {read id < /proc/sys/kernel/random/boot_id; echo $id}]
 restart
 expect_silence 10 "after the restart"
 login root
+run_ok "read id < /proc/sys/kernel/random/boot_id; \[ \$id != $boot \]"
 expect_equal [run_ok {cat /root/probe}] persisted "what was written before the restart"
 run_ok {rm /root/probe}
 logout

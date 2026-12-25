@@ -17,6 +17,8 @@ expect_match [run_ok {cat /sys/class/thermal/thermal_zone0/temp}] {^-?\d+$} "the
 expect_equal [run_ok {cat /proc/sys/kernel/tainted}] 0 "the taint of the kernel"
 expect_equal [run_ok {cat /proc/sys/vm/mmap_rnd_bits /proc/sys/kernel/kptr_restrict | xargs}] "16 2" "the bits of address randomness, and the hiding of kernel addresses"
 expect_equal [run_ok {ls /sys/class/net}] lo "the network interfaces"
+expect_match [run_ok {python3 -c 'import socket; socket.socket(socket.AF_INET)'} 1] {Address family not supported} "TCP/IP"
+expect_match [run_ok {python3 -c 'import socket; socket.socket(socket.AF_INET6)'} 1] {Address family not supported} "TCP/IP version 6"
 # FAT and ext4 are modules, which the kernel loads when one is mounted, as later tests have it do.
 expect_equal [run_ok {modprobe -a fs-vfat fs-ext4; for fs in vfat ext4 btrfs; do grep -qw $fs /proc/filesystems || echo "missing $fs"; done}] "" "the file systems that are missing"
 logout

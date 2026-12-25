@@ -2,7 +2,8 @@
 # which GnuPG's scdaemon and ykman share: the one that comes second reaches it too.
 
 login user
-run {gpg --card-status}
+expect_match [run_ok {gpg --card-status} 2] {OpenPGP card not available: No such device} "GnuPG without a card"
+expect_match [run_ok {gpg-connect-agent 'scd getinfo version' /bye}] {D 2\.\d+} "GnuPG's scdaemon"
 set readers [run_ok {ykman list --readers}]
 expect_match $readers {[^[:space:]]} "the readers that ykman lists"
 logout

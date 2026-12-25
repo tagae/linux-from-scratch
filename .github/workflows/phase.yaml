@@ -200,6 +200,13 @@ jobs:
             image/*.boot.txt
           retention-days: 90
 
+      - name: Keep the console of a failed test
+        if: ${{ failure() && hashFiles('work/check/*.console') != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: console-${{ inputs.profile }}-${{ inputs.name }}
+          path: work/check/*.console
+
       - name: Report disk usage
         if: always()
         run: |

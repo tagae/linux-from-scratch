@@ -28,7 +28,8 @@ proc clean {text} {
 }
 
 # Ends the script as failed: ends the line being written, such as the name of a test, with why, and
-# shows what the console showed last, if the script logs it to the file `console`.
+# shows what the console showed last, if the script logs it to the file `console`, which it keeps whole
+# in work/check/.
 proc fail {message} {
     global console
     puts "FAIL: $message"
@@ -40,6 +41,10 @@ proc fail {message} {
         puts "    The console, last:"
         foreach line [lrange $lines end-20 end] {
             puts "        $line"
+        }
+        set kept work/check/[env_or LFS_PROFILE lfs]-[pid].console
+        if {![catch {file mkdir work/check; file copy -force $console $kept}]} {
+            puts "    The whole console: $kept"
         }
     }
     exit 1

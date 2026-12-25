@@ -1,8 +1,10 @@
 # The machine restarts, and is healthy after it.
 
 login root
+set boot [run_ok {read id < /proc/sys/kernel/random/boot_id; echo $id}]
 restart
 expect_silence 10 "after the restart"
 login root
+run_ok "read id < /proc/sys/kernel/random/boot_id; \[ \$id != $boot \]"
 expect_equal [run_ok {systemctl is-system-running --wait}] running "the state of the system after the restart"
 logout

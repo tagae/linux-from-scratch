@@ -1,6 +1,7 @@
 # What the machine keeps is in memory: the root file system is read-only, even to root, and the boot
 # partition is not mounted; /etc, the home directories and /var are overlays that write to a tmpfs
-# that never swaps, and /tmp is a tmpfs; there is no swap, and the journal is in /run.
+# that never swaps, and /tmp is a tmpfs; there is no swap, and the journal is in /run. Nothing
+# has written to the SD card.
 #
 # A line of /proc/self/mountinfo has the mount point in its fifth field, the options of the mount in
 # its sixth, and after the separator the type of the file system, its source and its own options.
@@ -18,6 +19,7 @@ foreach dir {/etc /home /root /var} {
 }
 expect_match [run_ok {awk '$5 == "/home"' /proc/self/mountinfo}] { /home [^ ]*noexec} "the mount of /home"
 expect_match [run_ok {awk '$5 == "/tmp"' /proc/self/mountinfo}] { - tmpfs } "the mount of /tmp"
+expect_equal [run_ok {awk '{print $5}' /sys/block/mmcblk0/stat}] 0 "the writes to the SD card since the boot"
 expect_equal [run_ok {stat -c %a /root}] 700 "the mode of root's home"
 logout
 
