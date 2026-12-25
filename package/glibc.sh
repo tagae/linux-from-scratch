@@ -79,8 +79,8 @@ install() {
             rm -rf $package_install_dir${prefix:-/usr}/lib/gconv
 
             # Plus the tools for tracing, profiling and debugging programs, the compilers of
-            # locales and message catalogs, and the tools for locales and character sets, which
-            # have no data here (no locales, no conversion modules). And ldd, a bash script: the
+            # locales and message catalogs, and the tools for locales and character sets, whose
+            # data is left out (no locale sources, no conversion modules). And ldd, a bash script: the
             # system has no bash, and `ld.so --list` does the same.
             move_to_dev_component \
                 usr/bin/mtrace usr/bin/pcprofiledump usr/bin/sotruss usr/bin/sprof usr/bin/xtrace \
