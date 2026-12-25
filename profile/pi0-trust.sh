@@ -397,6 +397,8 @@ lfs_sysroot_install libffi#dev
 (
     # The kernel lacks IPv6.
     ipv6=no
+    # Python links the system's expat, which D-Bus (above) reads its configuration with.
+    system_expat=yes
     lfs_system_install python
     lfs_sysroot_install python#dev
 )

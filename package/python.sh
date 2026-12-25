@@ -17,6 +17,8 @@ prepare() {
             : ${shared:=yes}
             : ${optimizations:=no} ${ensurepip:=no} ${test_modules:=no}
             : ${static_libpython:=no}
+            # The expat library of the system, in place of the copy in Python's sources.
+            : ${system_expat:=no}
 
             # When cross-compiling, configure cannot look at the platform's device files: it has
             # /dev/ptmx, and /dev/ptc belongs to AIX. Nor can it tell whether getaddrinfo works,
@@ -32,6 +34,7 @@ prepare() {
                 ${static_libpython:+--with-static-libpython=$static_libpython} \
                 ${optimizations:+--enable-optimizations=$optimizations} \
                 ${ipv6:+--enable-ipv6=$ipv6} \
+                ${system_expat:+--with-system-expat=$system_expat} \
                 ${ensurepip:+--with-ensurepip=$ensurepip} \
                 --without-remote-debug \
                 ${test_modules:+--enable-test-modules=$test_modules} \
