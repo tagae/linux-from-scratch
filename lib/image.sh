@@ -6,7 +6,12 @@ lfs_build_image() {
     [ $# -le 1 ] || bail "Usage: $(basename "$0") image build [IMAGE|DEVICE]"
     local target="${1:-$LFS_IMAGE_DIR/$LFS_PROFILE.img}" shrink=
     local stem="${target%.img}" sbom="${target%.img}.spdx.json"
-    [ -d "$system_dir" ] || bail "System tree not found: $system_dir"
+    [ -f "$LFS_WORK_DIR/boot/$LFS_PROFILE/kernel.img" ] \
+        || bail "No complete system of $LFS_PROFILE: build it first"
+    [ -b "$target" ] || case $target in
+        *.img) ;;
+        *) bail "$target is neither a block device nor an image (*.img)" ;;
+    esac
 
     stage image
     if [ -b "$target" ]; then
@@ -151,7 +156,10 @@ stage_root() {
     # The system tree belongs to the build user, but the system's files belong to root.
     local exclude=
     [ $image_layout = single ] || exclude=--exclude=./boot
-    tar -C $system_dir --owner=0 --group=0 --numeric-owner -cf - $exclude . | tar -C $root_dir -xpf -
+    # Through a file, as a pipe would hide a failure of the first tar.
+    tar -C $system_dir --owner=0 --group=0 --numeric-owner -cf $parts_dir/system.tar $exclude .
+    tar -C $root_dir -xpf $parts_dir/system.tar
+    rm $parts_dir/system.tar
     # Where the boot partition can be mounted.
     [ $image_layout = single ] || mkdir $root_dir/boot
     # The mode that systemd-tmpfiles gives the root directory at boot (root.conf), which a read-only

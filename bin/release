@@ -45,6 +45,8 @@ range=${tag:+$tag..}HEAD
 
 notes=$(mktemp "${TMPDIR:-/tmp}/lfs-release.XXXXXX")
 trap 'rm -f "$notes"' EXIT
+# dash runs the EXIT trap on an exit alone, not when a signal ends it.
+trap 'exit 1' HUP INT TERM
 {
     echo "$next"
     echo

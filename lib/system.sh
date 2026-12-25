@@ -19,11 +19,15 @@ lfs_system_build() {
 
     # With an explicit build triplet, autoconf never mistakes a platform of the build machine's
     # architecture for the build machine itself, and never runs what it compiles.
-    readonly build=$(gcc -dumpmachine)
+    build=$(gcc -dumpmachine)
+    readonly build
 
     # The trees hold exactly what the packages below install, with the permissions they were
     # packaged with (setuid and sticky bits included), which tar drops for unprivileged users.
     rm -rf $system_dir $sysroot
+    # What QEMU boots with is the last thing that the build makes: without it, the system is not
+    # complete, and no image is made of it.
+    rm -rf $LFS_WORK_DIR/boot/$LFS_PROFILE
     lfs_sbom_start
     package_install_dir=$sysroot
     export TAR_OPTIONS=--same-permissions
@@ -57,12 +61,11 @@ lfs_system_build() {
     # What QEMU boots with goes to LFS_WORK_DIR/boot, as the machine that runs it need not see the
     # system tree: the kernel that the profile installed, the platform's device tree, and the kernel
     # command line of a system that has one (the boot package's).
-    rm -rf $LFS_WORK_DIR/boot/$LFS_PROFILE
     mkdir -pv $LFS_WORK_DIR/boot/$LFS_PROFILE
     (
         cd $system_dir/boot
-        cp -v kernel.img ${dev_tree_blob:+${dev_tree_blob##*/}} $LFS_WORK_DIR/boot/$LFS_PROFILE/
         [ ! -e cmdline.txt ] || cp -v cmdline.txt $LFS_WORK_DIR/boot/$LFS_PROFILE/
+        cp -v ${dev_tree_blob:+${dev_tree_blob##*/}} kernel.img $LFS_WORK_DIR/boot/$LFS_PROFILE/
     )
 }
 

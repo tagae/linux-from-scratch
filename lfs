@@ -71,6 +71,9 @@ fi
 
 mkdir -p $TMPDIR
 
+# dash runs an EXIT trap, such as that of lib/image.sh, on an exit alone, not when a signal ends it.
+trap 'exit 1' HUP INT TERM
+
 # The Python of LFS_TOOL_DIR, with which the recipes build and compile the platform's Python code.
 readonly tools_python=$LFS_TOOL_DIR/usr/bin/python3
 
