@@ -3,7 +3,7 @@
 : ${package_source_hash:=sha256:90f8d2fa8b5567c6899830ddef2c03f3c27960b11aca222fa17aa7ac613c2890}
 : ${package_description:=Embeddable JavaScript engine.}
 : ${package_license:=MIT}
-: ${package_cpe:=a:duktape:duktape:$package_version}
+: ${package_cpe:=a:duktape_project:duktape:$package_version}
 
 # The distribution's own makefile for a shared library, which also makes the pkg-config file from
 # its template: the build directory has the template, and the makefile reads the sources of the

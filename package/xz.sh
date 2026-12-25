@@ -3,6 +3,7 @@
 : ${package_source_hash:=sha256:fff1ffcf2b0da84d308a14de513a1aa23d4e9aa3464d17e64b9714bfdd0bbfb6}
 : ${package_description:=XZ and LZMA compression utilities and library.}
 : ${package_license:=0BSD AND GPL-2.0-or-later}
+: ${package_cpe:=a:tukaani:xz:$package_version}
 
 prepare() {
     case $package_component in

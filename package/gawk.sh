@@ -3,6 +3,7 @@
 : ${package_source_hash:=sha256:3dd430f0cd3b4428c6c3f6afc021b9cd3c1f8c93f7a688dc268ca428a90b4ac1}
 : ${package_description:=GNU awk pattern scanning and processing language.}
 : ${package_license:=GPL-3.0-or-later}
+: ${package_cpe:="a:gnu:gawk:$package_version a:fossies:gawk:$package_version"}
 
 prepare() {
     case $package_component in

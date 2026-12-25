@@ -3,6 +3,7 @@
 : ${package_source_hash:=sha256:64926eebf90092dca21b14259a5301b7b98e7b1943e8a201c7d726084809b527}
 : ${package_description:=FAT filesystem utilities.}
 : ${package_license:=GPL-3.0-or-later}
+: ${package_cpe:=a:dosfstools_project:dosfstools:$package_version}
 
 prepare() {
     case $package_component in

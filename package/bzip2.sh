@@ -3,6 +3,7 @@
 : ${package_source_hash:=sha256:ab5a03176ee106d3f0fa90e381da478ddae405918153cca248e682cd0c4a2269}
 : ${package_description:=Block-sorting file compressor.}
 : ${package_license:=bzip2-1.0.6}
+: ${package_cpe:=a:bzip:bzip2:$package_version}
 
 prepare() {
     case $package_component in

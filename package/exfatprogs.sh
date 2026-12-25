@@ -3,6 +3,7 @@
 : ${package_source_hash:=sha256:51b7e06691c583a35f5cc51a346843ffe3a68324dbe1c8beeaa34ac1d61dba81}
 : ${package_description:=Utilities for the exFAT file system.}
 : ${package_license:=GPL-2.0-or-later}
+: ${package_cpe:=a:namjaejeon:exfatprogs:$package_version}
 
 prepare() {
     # libblkid, which mkfs.exfat asks about the device, is util-linux's.
