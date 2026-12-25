@@ -15,3 +15,44 @@ ignore:
   - vulnerability: CVE-2023-4039
     package:
       name: gcc
+  # Fixed by the patch of the release branch that glibc.sh applies to 2.44, as its header lists.
+  - vulnerability: CVE-2026-18374
+    package:
+      name: glibc
+      version: "2.44"
+  - vulnerability: CVE-2026-19499
+    package:
+      name: glibc
+      version: "2.44"
+  - vulnerability: CVE-2026-19542
+    package:
+      name: glibc
+      version: "2.44"
+  - vulnerability: CVE-2026-34506
+    package:
+      name: glibc
+      version: "2.44"
+  - vulnerability: CVE-2026-77117
+    package:
+      name: glibc
+      version: "2.44"
+  - vulnerability: CVE-2026-80489
+    package:
+      name: glibc
+      version: "2.44"
+  - vulnerability: CVE-2026-8674
+    package:
+      name: glibc
+      version: "2.44"
+  - vulnerability: CVE-2026-84243
+    package:
+      name: glibc
+      version: "2.44"
+  - vulnerability: CVE-2026-100290
+    package:
+      name: glibc
+      version: "2.44"
+  - vulnerability: CVE-2026-115819
+    package:
+      name: glibc
+      version: "2.44"
