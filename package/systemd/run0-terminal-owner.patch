@@ -1,0 +1,24 @@
+Origin:      Self
+Upstream Status: Pending
+Description: Gives the terminal that run0 allocates to the account it runs as. Without it, the
+             terminal is root's, and gpg, which opens it by its name, cannot ask that account for a
+             passphrase. A terminal that run0 is only handed, as in a pipe, stays its owner's.
+
+--- a/src/core/exec-invoke.c
++++ b/src/core/exec-invoke.c
+@@ -5963,11 +5963,11 @@
+ #endif
+ 
+         /* Only adjust ownership for TTYs we acquired via StandardInput=tty*. If stdin is passed
+-         * as an fd, its ownership is managed by the provider of the fd, see exec_context_revert_tty(). */
++         * as an fd, its ownership is managed by the provider of the fd, see exec_context_revert_tty(),
++         * unless TTYPath= names it, as run0 and systemd-run do for the pty that they allocate. */
+         if (uid_is_valid(uid) &&
+-            params->stdin_fd < 0 &&
+-            exec_input_is_terminal(context->std_input) &&
+-            exec_context_tty_path(context)) {
++            (params->stdin_fd < 0 ? exec_input_is_terminal(context->std_input) && exec_context_tty_path(context)
++                                  : !!context->tty_path)) {
+                 r = chown_terminal(STDIN_FILENO, uid);
+                 if (r < 0) {
+                         *exit_status = EXIT_STDIN;
