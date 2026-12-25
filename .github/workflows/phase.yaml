@@ -5,8 +5,8 @@ name: Phase
 # caches hold what it relies on, and what it makes goes back into them whatever happens to the
 # build, so that a build too long for one run completes over several: the archives of its key (the
 # profile's, or the tools'), the tools' archives, which the phases of a profile only restore, and
-# the downloads. The phases before it saved the archives: they only unpack, and the build goes on
-# from there.
+# the downloads, which only the phase that downloads saves. The phases before it saved the archives:
+# they only unpack, and the build goes on from there.
 on:
   workflow_call:
     inputs:
@@ -69,13 +69,11 @@ jobs:
           df -h /
 
       # README.md, Requirements: the packages of Dockerfile.bootstrap, `expect` for `make test`, and
-      # spdx-tools, from PyPI with the runner's pipx, for `make sbom-check`.
       - name: Install the host's packages
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential curl wget rsync gawk bison python3 patchelf ca-certificates expect
-          pipx install spdx-tools
 
       # `make test` boots the image in QEMU: the runner's architecture for virt, which has the host's,
       # and ARM for pi0-trust. virt's command line has `-object monitor-hmp`, new in QEMU 11.1,
@@ -171,10 +169,13 @@ jobs:
 
       # The SBOM of an image, of a phase that makes one, must be valid SPDX: the scan reads it. The
       # image and its SBOM are made before the test boots the image, so a failed boot leaves them,
-      # and both steps below run whatever the build's result.
+      # and both steps below run whatever the build's result. The validator, from PyPI with the
+      # runner's pipx, is installed only here, away from the phases that make the toolchain.
       - name: Validate the SBOM
         if: ${{ !cancelled() && hashFiles('image/*.spdx.json') != '' }}
-        run: make sbom-check
+        run: |
+          pipx install spdx-tools==0.8.5
+          make sbom-check
 
       # The SBOM of the image, of a phase that makes one, and the files that its kernel was built
       # from, for the vulnerability scan (vulnerabilities.yaml).
@@ -234,8 +235,10 @@ jobs:
           path: archive/${{ env.KEY }}
           key: ${{ steps.cache.outputs.archive }}${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.name }}
 
+      # Only the phase that downloads: the builds add a few crates, which Cargo.lock verifies, and
+      # change the bookkeeping of cargo.
       - name: Save the downloads
-        if: ${{ always() && github.ref == 'refs/heads/main' && steps.after.outputs.download == 'true' }}
+        if: ${{ always() && !inputs.archives && github.ref == 'refs/heads/main' && steps.after.outputs.download == 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: download

@@ -17,7 +17,7 @@ permissions:
 jobs:
   # Every source that a build pins is downloaded here, once, into the cache that all the builds
   # restore: an upstream server that fails stops the run before any build, and the builds, which
-  # find the downloads in the cache, leave it as it is.
+  # find the downloads in the cache, never save it.
   download:
     uses: ./.github/workflows/phase.yaml
     with:
