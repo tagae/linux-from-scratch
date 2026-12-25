@@ -66,7 +66,7 @@ fetch:
 tools-bootstrap tools: export LFS_PROFILE =
 
 # Build a minimal native toolchain using the host's toolchain.
-tools-bootstrap:
+tools-bootstrap: | archive
 	# A native toolchain plus the temporary tools needed to build the rest.
 	./lfs tools bootstrap
 
@@ -131,6 +131,11 @@ image/%.img: %-system FORCE
 %-qemu: needs-qemu-% image/%.img
 	./lfs qemu
 
+# The first build records what its archives are built from, which `make invalidate` compares with
+# later. A copy of the sources without git has no such record, and builds all the same.
+archive:
+	bin/invalidate || mkdir -p $@
+
 # Deletes the archives that what has changed since the last run makes stale, uncommitted changes
 # included: a recipe runs again only when its archive is gone (see bin/invalidate).
 invalidate:
@@ -174,9 +179,9 @@ docker-tools-bootstrap docker-tools: export LFS_PROFILE =
 # The tools through Docker Compose, which the rules of the systems, above, start from.
 # The bootstrap container builds the first tools,
 # and the scratch container (nothing but those tools) builds the rest.
-docker-tools-bootstrap: .env
+docker-tools-bootstrap: .env | archive
 	# Directories mounted by Docker Compose.
-	mkdir -p download archive work/bootstrap work/boot image
+	mkdir -p download work/bootstrap work/boot image
 	# Native toolchain plus the temporary tools needed to run the scratch container.
 	docker compose run --build --rm bootstrap ./lfs tools bootstrap
 
@@ -191,7 +196,7 @@ docker-dev: .env
 
 # The same, for the archives of the build through Docker Compose, whose containers are inputs too.
 docker-invalidate:
-	bin/invalidate --docker
+	bin/invalidate
 
 # Besides the directories, these remove the volumes that Docker Compose keeps in their place, which
 # it names after its project: the checkout's directory, unless COMPOSE_PROJECT_NAME says otherwise.

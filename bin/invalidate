@@ -8,8 +8,8 @@
 # keep the state that each was built from. That state is HEAD, or a commit of the working tree
 # (uncommitted and new files included, ignored ones not) when it differs from HEAD, which a ref
 # under refs/lfs/archives/ keeps from being collected. Each checkout has a ref of its own, as it has
-# its own archive/. The packages built against one that changed are not dropped with it: the rules
-# below name the package alone.
+# its own archive/. The packages linked against one that changed are not dropped with it: the rules
+# below name the package, and those that compile its source or are installed for its version.
 #
 # Layout: archive/<key>/<package>[-<variant>]-<version>[-<revision>][-<component>].<arch>.tar.xz,
 # next to a .tar.xz.sha256. <package> is the path of the recipe under package/ without .sh, so that
@@ -22,11 +22,10 @@
 # Only the inputs of the build can make an archive stale: lfs, lib/, package/, profile/*.sh and
 # platform/. Every other path (the Makefile, documentation, profile/*.md, the files of a profile in
 # profile/<profile>/files/, which each system build copies into the system and no archive holds, the
-# tests of a profile in profile/<profile>/test/, check/, .github/, .claude/, the Dockerfiles,
-# docker-compose.yaml, bin/, ...) has no effect. With
-# --docker, for the archives of the build through Docker Compose, Dockerfile.bootstrap,
-# Dockerfile.scratch and docker-compose.yaml are inputs too, which drop every archive, as they make
-# the machines that every package is built on.
+# tests of a profile in profile/<profile>/test/, check/, .github/, .claude/, Dockerfile.dev, bin/,
+# ...) has no effect. Dockerfile.bootstrap, Dockerfile.scratch and docker-compose.yaml are inputs
+# too, which drop every archive, as they make the machines that a build through Docker Compose runs
+# on: the archives do not tell which way they were built.
 # Every input path that changed between archive/<key>/.commit and the tree now is mapped by the
 # first rule that fits:
 #
@@ -38,7 +37,9 @@
 #       python/cffi, not python), else the longest directory of the path that has a recipe now
 #       (package/python/yubikey-manager/usr/bin/ykman is python/yubikey-manager, and
 #       package/linux/usb.config is linux, the kernel). A path that belongs to no recipe falls to
-#       rule 8.
+#       rule 8. A recipe also drops the archives of those that name it in their
+#       package_fetch_dependencies, whose builds compile its source (gmp is part of gcc), and
+#       package/python.sh those of the category python, installed in a directory of its version.
 #    3  profile/<p>.sh: the archives under the key <p> of the packages that the profile installs,
 #       which a change of its options or its order can affect. The toolchain, which it does not
 #       name, stays.
@@ -69,13 +70,11 @@
 
 set -o errexit -o nounset
 
-# Usage: bin/invalidate [--docker]
-docker=
-case ${1:-} in
-    --docker) docker=yes ;;
-    '') ;;
-    *) echo "Usage: $0 [--docker]" >&2; exit 2 ;;
-esac
+# Usage: bin/invalidate
+[ $# -eq 0 ] || {
+    echo "Usage: $0" >&2
+    exit 2
+}
 
 # The paths of git and of the rules are those of the repository, wherever the script is run from.
 cd "$(dirname "$0")/.."
@@ -231,12 +230,13 @@ select_profile_of_platform() {
             profile "$profile"
 }
 
-# Rule 5, for a line of the output of git grep: a recipe that calls a helper of the library.
+# Rules 2 and 5, for a line of the output of git grep: a recipe that uses the source, or calls a
+# helper of the library.
 select_calling_recipe() {
     local recipe
     recipe=$(recipe_of "${1#"$state":}")
     [ -z "$recipe" ] \
-        || select_archives "$library: rule 5, archives of $recipe" package "$recipe"
+        || select_archives "$library: used by $recipe, its archives" package "$recipe"
 }
 
 # Maps a path that changed to the archives that it makes stale.
@@ -250,6 +250,15 @@ select_changed() {
         name=$(recipe_of "$path")
         if [ -n "$name" ]; then
             select_archives "$path: rule 2, archives of $name" package "$name"
+            # git grep fails when nothing matches.
+            callers=$(git grep -l -E "package_fetch_dependencies:=(.* )?${name}[ }]" "$state" \
+                -- package || true)
+            library="the source of $name"
+            each select_calling_recipe <<EOF
+$callers
+EOF
+            [ "$name" != python ] \
+                || select_archives "$path: rule 2, archives of the category python" category python
         else
             select_archives "$path: rule 8, in no recipe: every archive" all
         fi
@@ -310,11 +319,7 @@ EOF
         select_archives "$path: rule 8, every archive" all
         ;;
     Dockerfile.bootstrap|Dockerfile.scratch|docker-compose.yaml)
-        if [ -n "$docker" ]; then
-            select_archives "$path: the build's containers, every archive" all
-        else
-            echo "$path: no effect"
-        fi
+        select_archives "$path: the build's containers, every archive" all
         ;;
     *)
         # Not an input of the build.
@@ -399,7 +404,7 @@ EOF
 echo "deleted $removed files"
 if [ -n "$moved" ]; then
     echo "The checkout moved: work/ and tools/ still name its old location,"
-    echo "so remove them (make ${docker:+docker-}distclean)."
+    echo "so remove them (make distclean, or docker-distclean)."
 fi
 
 # One ref for each checkout, named for its location, among those that all worktrees share, so that
