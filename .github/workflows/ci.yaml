@@ -11,6 +11,10 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # Every other month, from nothing: the scan reads the SBOMs of the last build, which expire after 90
+  # days, and a source that is gone from its address shows only where no cache has it.
+  schedule:
+    - cron: '23 3 2 */2 *'
   workflow_dispatch:
     inputs:
       cold:
@@ -25,7 +29,7 @@ jobs:
   lint:
     uses: ./.github/workflows/lint.yaml
 
-  # Whether the builds run. A manual run builds, and so does a push that changes a file other than
+  # Whether the builds run. A manual or scheduled run builds, and so does a push that changes a file other than
   # documentation, or whose previous tip the history lacks, as after a forced push.
   changes:
     runs-on: ubuntu-24.04
@@ -68,4 +72,4 @@ jobs:
       cancel-in-progress: false
     uses: ./.github/workflows/build.yaml
     with:
-      cold: ${{ inputs.cold == true }}
+      cold: ${{ inputs.cold == true || github.event_name == 'schedule' }}
