@@ -69,11 +69,16 @@ Have the agent forget the passphrase, which it keeps for ten minutes:
 .Bd -literal
 gpgconf --kill gpg-agent
 .Ed
+.It
+Close the stick before you pull it out, unless you go on to use it:
+.Bd -literal
+doas systemctl stop systemd-cryptsetup@keys
+.Ed
 .El
 .Ss Getting the key back from the stick
-After a boot, plug in the stick, set the clock
-.Pq see Xr pi0-trust 7 ,
-and import the secret key, whose passphrase gpg asks for:
+After a boot, set the clock, plug in the stick and open it
+.Pq see Xr pi0-trust 7 .
+Then import the secret key, whose passphrase gpg asks for:
 .Bd -literal -offset indent
 gpg --import /mnt/keys/you@example.org-secret.asc
 .Ed
@@ -103,7 +108,7 @@ passphrase.
 Getting the key back takes the public key too, which is not secret: keep copies
 of it apart from the paper.
 .Ss Getting the key back from paper
-Set the clock
+Set the clock, plug in the stick and open it
 .Pq see Xr pi0-trust 7 .
 Type the text on the console's computer, then paste it after the first command
 and end it with Ctrl-D.
@@ -135,7 +140,18 @@ and asks again before it replaces a key that the slot holds.
 With no subkey selected, it offers to move the primary key: answer N.
 .Bl -enum -width 2n
 .It
-Plug in the YubiKey, and edit the key:
+Plug in the YubiKey.
+Unless you have done so before, set PINs of your own for its OpenPGP
+application.
+A new YubiKey has 123456 as its PIN and 12345678 as its Admin PIN, with which
+whoever finds it could use your keys.
+Three wrong tries block either:
+.Bd -literal
+ykman openpgp access change-pin
+ykman openpgp access change-admin-pin
+.Ed
+.It
+Edit the key:
 .Bd -literal
 gpg --edit-key you@example.org
 .Ed
