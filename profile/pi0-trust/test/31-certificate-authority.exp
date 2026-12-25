@@ -348,6 +348,8 @@ run_ok {unset CA_DIR serial name file; rm -r /tmp/issuing /tmp/leaf.crt /tmp/rev
 # whole of it.
 plug_in drive $work/drive.img
 wait_for {[ "$(stat -c %G /dev/sdb 2> /dev/null)" = users ]} 60
+# The kernel keeps the old partition of a drive written to while udev still examines it.
+run_ok {udevadm settle}
 run_ok {wipefs --all /dev/sdb1 /dev/sdb}
 run_ok {mkfs.fat -I -F 32 -n CERTS /dev/sdb}
 wait_for {blkid -t LABEL=CERTS > /dev/null}
