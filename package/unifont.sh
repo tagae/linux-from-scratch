@@ -9,7 +9,7 @@
 package_font_file=$LFS_DOWNLOAD_DIR/${package_source##*/}
 
 fetch() {
-    [ -f $package_font_file ] || fetch_url $package_source $LFS_DOWNLOAD_DIR
+    [ -f $package_font_file ] || fetch_url $package_source $LFS_DOWNLOAD_DIR $package_source_hash
     verify_hash $package_font_file $package_source_hash
 }
 

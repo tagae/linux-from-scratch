@@ -11,20 +11,16 @@
 # directory, without one of their own. The code is built for the build machine, as it compiles the
 # data here; only the compiled zones are installed.
 fetch() {
-    [ -d $package_source_dir ] || {
-        rm -rf $package_source_dir.tmp
-        mkdir -p $package_source_dir.tmp
-        fetch_tarball $package_source $package_source_hash
-        fetch_tarball $tzcode_source $tzcode_source_hash
-        mv $package_source_dir.tmp $package_source_dir
-    }
+    mkdir -p $package_source_dir
+    fetch_tarball $package_source $package_source_hash
+    fetch_tarball $tzcode_source $tzcode_source_hash
 }
 
 fetch_tarball() {
     local file=$LFS_DOWNLOAD_DIR/${1##*/}
-    [ -f $file ] || fetch_url $1 $LFS_DOWNLOAD_DIR
+    [ -f $file ] || fetch_url $1 $LFS_DOWNLOAD_DIR $2
     verify_hash $file $2
-    unpack $file $package_source_dir.tmp
+    unpack $file $package_source_dir
 }
 
 build() {

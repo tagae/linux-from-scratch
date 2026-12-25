@@ -429,8 +429,8 @@ Cross-Compiling
 * pkg-config: `PKG_CONFIG_LIBDIR`, which replaces the path, never `PKG_CONFIG_PATH`. pkgconf
   prefixes the sysroot onto absolute-path `.pc` variables unless `PKG_CONFIG_FDO_SYSROOT_RULES=1`,
   which is needed where meson reads them as install directories (pcsc-lite, ccid).
-* meson: `meson_prepare`, which empties the build directory and writes the cross file; pin what
-  meson takes from the build machine (libdir, split-bin, uid ranges).
+* meson: `meson_prepare`, which writes the cross file; pin what meson takes from the build machine
+  (libdir, split-bin, uid ranges).
 * CMake: `cmake_toolchain_file`, which writes the toolchain file of a cross build.
 * autotools: `--host` and `--build`; cache values only for tests that cannot run. `*-config` scripts
   leak build paths (pass an absolute override, as `gnupg.sh` does with `GPGRT_CONFIG`); old

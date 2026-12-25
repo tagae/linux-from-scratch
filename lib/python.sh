@@ -26,7 +26,6 @@ python_install_modules() {
 # For the platform, that Python takes the compiler, the flags and the file names of extension
 # modules from the platform's sysconfigdata, and the headers come from the sysroot.
 python_wheel() (
-    find . -mindepth 1 -delete
     cp -r $package_source_dir/. .
     # Extension modules are compiled and linked with the flags that the Python they are for built
     # its own with (-DNDEBUG included), which its sysconfigdata records.

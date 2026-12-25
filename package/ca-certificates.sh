@@ -11,7 +11,7 @@ package_certdata_file=$LFS_DOWNLOAD_DIR/certdata-$package_version.txt
 
 fetch() {
     if ! [ -f $package_certdata_file ]; then
-        fetch_url $package_source $LFS_DOWNLOAD_DIR
+        fetch_url $package_source $LFS_DOWNLOAD_DIR $package_source_hash
         mv $LFS_DOWNLOAD_DIR/certdata.txt $package_certdata_file
     fi
     verify_hash $package_certdata_file $package_source_hash

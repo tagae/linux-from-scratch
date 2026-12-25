@@ -12,9 +12,7 @@ prepare() {
     # Configure relocates only the library paths it derives itself; ones given to it must start
     # with .../, which stands for the directory of the perl binary.
     local lib_prefix=$([ $relocatable = yes ] && echo .../.. || echo ${prefix:-/usr})
-    # Perl builds only in the tree that Configure ran in, and a second Configure over a built tree
-    # leaves its extensions stale, so build from a fresh copy of the source.
-    find . -mindepth 1 -delete
+    # Perl builds only in the tree that Configure ran in, so build from a copy of the source.
     cp -Rp $package_source_dir/. .
     # Configure ignores LDFLAGS from the environment, and looks for libraries in the build machine's
     # own directories unless given a sysroot.

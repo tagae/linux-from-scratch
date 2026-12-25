@@ -4,11 +4,8 @@
 # Helpers for the recipes of packages that are built with meson.
 
 # Prepares the build directory, the current one, for `meson setup`, with the cross file if the
-# package is built for the platform. A build directory that meson configured earlier keeps its
-# options and compilers (setup leaves it alone, and ninja regenerates it with the old ones), so setup
-# starts from an empty one.
+# package is built for the platform.
 meson_prepare() {
-    find . -mindepth 1 -delete
     [ -z "${host:-}" ] || meson_cross_file
 }
 

@@ -10,10 +10,6 @@ prepare() {
         ncurses)
             : ${normal:=no} ${debug:=no} ${ada:=no} ${cxx_binding:=no} ${db_install:=no}
 
-            # make writes the table of fallback descriptions where there is none: a build directory
-            # that has one keeps it, whatever the descriptions asked for.
-            find . -mindepth 1 -delete
-
             # What is generated names the sources by the path that configure is run by, curses.h
             # and terminfo.5 among it: a relative one says nothing of where the build ran.
             $(realpath --relative-to=. $package_source_dir)/configure \

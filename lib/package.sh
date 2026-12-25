@@ -11,11 +11,16 @@ lfs_archive_package() (
     if [ -s $archive ] && [ -s $archive.sha256 ]; then
         exit 0
     fi
+    # Named before the recipe is sourced, which fixes the component.
+    dev_archive=$(lfs_package_archive "${1%#*}#dev")
 
     lfs_fetch_dependencies "$1"
     lfs_source_package "$1"
 
-    lfs_discard_outdated_source
+    # The source and the build directory start anew: make takes what they hold for current, whatever
+    # flags or options it was made with, and patch(1) applies a patch to the pristine source.
+    rm -rf "${package_source_dir:?}" "${package_build_dir:?}"
+    [ "$package_component" != "$package_name" ] || rm -rf "$package_work_dir/component"
     fetch
     lfs_apply_patches
 
@@ -31,6 +36,11 @@ lfs_archive_package() (
     mkdir -pv $package_install_dir
     install
 
+    # The development files that the install set aside are archived with the package, and before it:
+    # where the package has its archive, theirs is there too.
+    if [ "$package_component" = "$package_name" ] && [ -d $package_work_dir/component/dev ]; then
+        write_archive $package_work_dir/component/dev $dev_archive
+    fi
     archive
 
     echo ${archive#"$LFS_ARCHIVE_DIR"/}
@@ -52,9 +62,10 @@ lfs_package_archive() (
     archive_filename
 )
 
-# Fetches a package's source and prints its location.
+# Fetches a package's source, pristine, and prints its location.
 lfs_fetch_package() (
     lfs_source_package "$1"
+    rm -rf "${package_source_dir:?}"
     fetch >&2
     echo $package_source_dir
 )
@@ -81,47 +92,15 @@ lfs_fetch_dependencies() {
     done
 }
 
-# Discards the source of the package, for `fetch` to unpack it afresh, and its build directories with
-# it: make would take what they hold for current, as the pristine files are older.
-lfs_discard_source() {
-    rm -rf "${package_source_dir:?}" "${package_work_dir:?}/build"
-}
-
-# Discards the source of the package if a patch applied to it is not one that the recipe lists, or
-# its file differs from what was applied, or is missing: patch(1) applies a patch to the pristine
-# source.
-lfs_discard_outdated_source() {
-    local stamp
-    for stamp in $package_source_dir/.patched-*; do
-        # A pattern that matches nothing stays as it is.
-        [ -f $stamp ] || continue
-        case " ${package_patches:-} " in
-            *" ${stamp##*/.patched-} "*)
-                ! sha256sum --check --status $stamp 2> /dev/null || continue
-                ;;
-        esac
-        echo "$package_product: discarding $package_source_dir, whose patches are outdated"
-        lfs_discard_source
-        return 0
-    done
-}
-
 # Applies to the source of the package the patches that its recipe lists in `package_patches`, files
 # of the package's files directory, in that order. A recipe changes a source file with a patch,
 # never by editing the file, and the framework alone applies it, so that the SBOM, which reads the
-# same list, names every patch. The source's stamp of a patch holds the digest and the path of its
-# file, and tells that it is applied.
+# same list, names every patch.
 lfs_apply_patches() {
-    local file stamp
+    local file
     for file in ${package_patches:-}; do
-        stamp=$package_source_dir/.patched-$file
-        ! [ -f $stamp ] || continue
-        ( cd $package_source_dir && patch -N -p 1 -i $package_files_dir/$file ) || {
-            # Discard half-patched source so that the next run re-extracts the pristine source.
-            lfs_discard_source
-            bail "Failed to apply $file; discarded $package_source_dir"
-        }
-        sha256sum $package_files_dir/$file > $stamp
+        ( cd $package_source_dir && patch -N -p 1 -i $package_files_dir/$file ) \
+            || bail "Failed to apply $file to $package_source_dir"
     done
 }
 
@@ -164,7 +143,7 @@ lfs_source_package() {
     default_fetch() {
         case ${package_source:-none} in
             https://*.tar.*|https://*.tgz)
-                get $package_source "${package_source_hash:-}" $package_source_dir
+                get $package_source $package_source_hash
                 ;;
             none)
                 echo "$package_product: nothing to fetch"
@@ -193,11 +172,16 @@ lfs_source_package() {
     }
 
     default_archive() {
-        local archive=$(archive_filename)
+        write_archive $package_install_dir $(archive_filename)
+    }
+
+    # Archives the files of the directory DIR as ARCHIVE.
+    write_archive() {
+        local dir=$1 archive=$2
         mkdir -pv $(dirname $archive)
         # Moved into place only once complete, so an interrupted run never leaves an archive behind
         # that looks finished. Its digest is recorded first, so every archive has one.
-        tar --owner=0 --group=0 --numeric-owner -cJf $archive.tmp -C $package_install_dir .
+        tar --owner=0 --group=0 --numeric-owner -cJf $archive.tmp -C $dir .
         echo "$(sha256sum < $archive.tmp | cut -d' ' -f1)  ${archive##*/}" > $archive.sha256
         mv $archive.tmp $archive
     }
@@ -211,13 +195,17 @@ lfs_source_package() {
         # files that another build is running. So LFS_TOOL_DIR records the digest of the archive
         # that it holds under the archive's name, and an archive is extracted only when it is not
         # the one there: the name is shared by the archives of the systems that build the same tool
-        # apart, and the last to be extracted is the one installed.
+        # apart, and the last to be extracted is the one installed. The cross toolchains, whose files
+        # are named for their target, have records of their own for each.
         local installed=
         if [ "$package_install_dir" = "$LFS_TOOL_DIR" ]; then
-            installed=$LFS_TOOL_DIR/.installed/${archive##*/}
+            installed=$LFS_TOOL_DIR/.installed/${target:+$target/}${archive##*/}
             ! cmp -s $archive.sha256 $installed || return 0
         fi
         mkdir -pv $package_install_dir
+        # A compiler of the first stage takes the files of the final one, which is then not there.
+        [ -z "$installed" ] || [ "${package_variant:-}" != pass1 ] \
+            || rm -f ${installed%/*}/$package_name-cross-*
         tar xf $archive -C $package_install_dir
         if [ -n "$installed" ]; then
             mkdir -p ${installed%/*}

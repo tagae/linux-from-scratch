@@ -27,12 +27,12 @@ build() {
 
             # The shared library and the program linked against it (bzip2-shared), then the rest,
             # without the test, which runs what it built.
-            # Both builds write the same objects, position-independent in the first alone: one that
-            # an earlier run left would be taken for current.
+            # Both builds write the same objects, position-independent in the first alone. They set
+            # CFLAGS themselves, with the large files, in place of those of the environment.
+            local flags="${CFLAGS:--O2} -D_FILE_OFFSET_BITS=64"
+            make -f Makefile-libbz2_so CC="$cc" CFLAGS="$flags -fPIC"
             make clean
-            make -f Makefile-libbz2_so CC="$cc"
-            make clean
-            make CC="$cc" AR="$ar" RANLIB="$ranlib" libbz2.a bzip2 bzip2recover
+            make CC="$cc" CFLAGS="$flags" AR="$ar" RANLIB="$ranlib" libbz2.a bzip2 bzip2recover
             ;;
         *)
             default_build

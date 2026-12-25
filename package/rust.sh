@@ -27,7 +27,7 @@ rust_targets=$rust_host
 
 # Gets a distribution of the Rust project, whose archive holds a directory of its own name.
 _get_dist() {
-    get https://static.rust-lang.org/dist/$1.tar.xz $2 $source_dir/$1
+    get https://static.rust-lang.org/dist/$1.tar.xz $2
 }
 
 fetch() {

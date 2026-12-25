@@ -71,12 +71,8 @@ Keys, archives, volumes
   the profile (rule 3 of `make docker-invalidate`: the toolchain, Python and Rust among them), and
   the next build is a cold one. Make the kernel change first and the profile edit last, and expect
   that cost; `bin/invalidate` has no dry run.
-* Sources (`work/<profile>/source`, `work/tools/source`) and `work/` build directories persist:
-  meson reconfigures a configured directory with its OLD options and compilers (the meson recipes
-  wipe theirs in `prepare`). CMake keeps the `CFLAGS` of its first configure in `CMakeCache.txt`:
-  after a recipe changes them, delete the package's directory under `work/<profile>/`. A source
-  whose `.patched-*` stamp does not match its patch file, or its recipe's `package_patches`, is
-  unpacked afresh, and the package's build directories go with it.
+* A package whose archive is gone is built from a fresh source and an empty build directory: nothing
+  in `work/` has to be cleared for a rebuild.
 * The kernel `.config` is regenerated from `allnoconfig` + layers and capabilities at every
   `prepare`; allnoconfig drops options that default to y (KUSER_HELPERS, COMPAT_32BIT_TIME, ...):
   set them, then confirm with `$B/kernel-config KEY OPTION...` (the resolved lines, from the

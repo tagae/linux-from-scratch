@@ -14,9 +14,7 @@ prepare() {
     case $package_component in
         busybox)
             # BusyBox builds in its source tree, which holds the object files and the configuration:
-            # the source is copied into the build directory, which an earlier run may have left
-            # configured.
-            find . -mindepth 1 -delete
+            # the source is copied into the build directory.
             cp -a "$package_source_dir/." .
 
             # A misspelled category in a profile fails here, before a BusyBox without its applets is
