@@ -44,13 +44,19 @@ prepare() {
                     ;;
             esac
 
+            # polkit's policies of the services that ask it who may change what.
+            local polkit=disabled
+            case $timedated$localed$logind in
+                *yes*) polkit=enabled ;;
+            esac
+
             # Pinned because meson would otherwise take them from the build machine: libdir (a
             # multiarch directory), split-bin (whether /usr/sbin is a symlink) and the system
             # UID/GID ranges (/etc/login.defs); the ranges match the login.defs that shadow
             # installs.
-            # libmount, blkid, kmod and seccomp are required rather than detected, so that a
-            # missing library fails the build: without libseccomp, systemd cannot filter the
-            # system calls of its units, and would ignore the settings that ask for it.
+            # A feature is on only if named here (auto_features): what a build holds depends on the
+            # options, not on the packages that the profile happens to install before systemd. A
+            # feature that is on is required, so that a missing library fails the build.
             # The journal stays in memory, which spares SD cards; creating /var/log/journal makes
             # it persistent.
             # The build scripts run through their `#!/usr/bin/env python3` shebang and need jinja2,
@@ -62,6 +68,7 @@ prepare() {
                 --libdir=lib \
                 --buildtype=release \
                 -Dmode=release \
+                -Dauto_features=disabled \
                 -Dsplit-bin=true \
                 -Dsystem-alloc-uid-min=101 \
                 -Dsystem-uid-max=999 \
@@ -141,7 +148,10 @@ prepare() {
                 -Dseccomp=$runtime_libs \
                 -Dlink-udev-shared=$udev_shared \
                 -Dlibmount=$storage_libs \
-                -Dblkid=$storage_libs
+                -Dblkid=$storage_libs \
+                -Dlibcrypt=$runtime_libs \
+                -Dpolkit=$polkit \
+                -Dlibcryptsetup-plugins=$([ $libcryptsetup = yes ] && echo enabled || echo disabled)
             ;;
         *)
             default_prepare
