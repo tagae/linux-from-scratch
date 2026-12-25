@@ -112,8 +112,10 @@ if [ -z "$range" ]; then
     range=${tag:+$tag..}HEAD
 fi
 
+# Apart from the loop, so that a range that git does not know is an error.
+commits=$(git rev-list --reverse "$range")
 failed=
-for commit in $(git rev-list --reverse "$range"); do
+for commit in $commits; do
     case $(git log -1 --format=%s "$commit") in
         Merge\ * | Revert\ * | fixup!\ * | squash!\ * | amend!\ *) continue ;;
     esac

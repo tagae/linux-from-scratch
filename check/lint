@@ -90,8 +90,8 @@ for recipe in $(find package -type f -name '*.sh' | sort); do
     done
     # Fetched the way lib/package.sh decides: a tarball is downloaded and then checked.
     if assigns $recipe package_source 'https://.*(\.tar\.|\.tgz)'; then
-        assigns $recipe package_source_hash \
-            || finding "$recipe: package_source_hash is not set"
+        assigns $recipe package_source_hash 'sha256:[0-9a-f]{64}\}?$' \
+            || finding "$recipe: package_source_hash is not a SHA-256"
     fi
 done
 
