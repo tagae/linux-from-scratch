@@ -59,6 +59,7 @@ prepare() {
             _make_target KCONFIG_ALLCONFIG=$package_build_dir/$package_name.config allnoconfig
             _set_kernel_config LOCALVERSION "-$platform"
             _make_target olddefconfig
+            _check_kernel_config
             ;;
         *)
             default_prepare
@@ -164,6 +165,22 @@ _make_target() {
 # Whether the configured kernel loads modules (the capability `modules`).
 _has_modules() {
     grep -q '^CONFIG_MODULES=y' $package_build_dir/.config
+}
+
+# Fails if an option that the layers set is not in the configuration as they set it, which Kconfig
+# drops without a word where the option does not exist, or lacks something that it depends on. An
+# option set to a module may be built in, as where another selects it, and one set to n may be absent.
+_check_kernel_config() {
+    local option dropped=
+    for option in $(sed -n 's/^\(CONFIG_[A-Za-z0-9_]*=[^[:space:]]*\).*/\1/p' \
+        $package_build_dir/$package_name.config); do
+        case $option in
+            *=n) ! grep -q "^${option%=n}=" $package_build_dir/.config ;;
+            *=m) grep -qx "${option%=m}=[ym]" $package_build_dir/.config ;;
+            *)   grep -qxF "$option" $package_build_dir/.config ;;
+        esac || dropped="$dropped $option"
+    done
+    [ -z "$dropped" ] || bail "The kernel's configuration drops:$dropped"
 }
 
 _set_kernel_config() {
