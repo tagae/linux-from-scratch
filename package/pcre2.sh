@@ -43,11 +43,12 @@ install() {
             make install DESTDIR=$package_install_dir
             cd $package_install_dir
 
-            # The test program and the grep are of no use here.
+            # The test program and the grep are of no use here, and nor is the library of the POSIX
+            # interface.
             rm -v usr/bin/pcre2grep usr/bin/pcre2test \
                 usr/share/man/man1/pcre2grep.1 usr/share/man/man1/pcre2test.1
 
-            move_to_dev_component usr/bin/pcre2-config usr/share/man/man1/pcre2-config.1
+            move_to_dev_component 'usr/lib/libpcre2-posix.so*' usr/bin/pcre2-config usr/share/man/man1/pcre2-config.1
             move_to_docs_component
             ;;
         dev)

@@ -340,6 +340,12 @@ install() {
                 $system/systemd-boot-check-no-failures.service $pages/man8/systemd-battery-check.8 \
                 $pages/man8/systemd-boot-check-no-failures*
 
+            # The catalogs, which `journalctl -x` adds explanations from, and the service that indexes
+            # them, and the presets of an initramfs, which there is none of.
+            rm -rfv $lib/systemd/catalog $lib/systemd/initrd-preset \
+                $system/systemd-journal-catalog-update.service \
+                $system/*.wants/systemd-journal-catalog-update.service
+
             # Empty directories for configuration and drop-ins (sysctl.d, system-shutdown...),
             # which systemd reads only when they exist: whoever adds a file creates its directory.
             find $package_install_dir -type d -empty -delete

@@ -44,7 +44,7 @@ install() {
     case $package_component in
         json-c)
             DESTDIR=$package_install_dir cmake --install .
-            move_to_dev_component
+            move_to_dev_component usr/lib/cmake
             move_to_docs_component
             ;;
         dev)

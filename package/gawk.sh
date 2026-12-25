@@ -46,6 +46,8 @@ install() {
             # out.
             rm -v $package_install_dir$prefix/share/man/man1/gawkbug.1 \
                 $package_install_dir$prefix/share/man/man1/pm-gawk.1
+            # No system has a C shell.
+            rm -v $package_install_dir/etc/profile.d/gawk.csh
             move_to_dev_component
             # The figures of the manual, which the Info file does not need.
             rm -fv $package_install_dir$prefix/share/info/*.png $package_install_dir$prefix/share/info/*.jpg

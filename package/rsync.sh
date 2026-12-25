@@ -31,5 +31,7 @@ build() {
 
 install() {
     make install DESTDIR=$package_install_dir
+    # rsync-ssl runs rsync over TLS, to a remote host.
+    rm -v $package_install_dir$prefix/bin/rsync-ssl $package_install_dir$prefix/share/man/man1/rsync-ssl.1
     move_to_docs_component
 }

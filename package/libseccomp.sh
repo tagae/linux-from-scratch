@@ -37,6 +37,9 @@ install() {
     case $package_component in
         libseccomp)
             make install DESTDIR=$package_install_dir
+            # A tool for who writes system call filters.
+            rm -v $package_install_dir$prefix/bin/scmp_sys_resolver \
+                $package_install_dir$prefix/share/man/man1/scmp_sys_resolver.1
             move_to_dev_component
             move_to_docs_component
             ;;
