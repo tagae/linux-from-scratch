@@ -3,8 +3,7 @@
 # systemd makes, so none runs.
 
 login user
-expect_equal [run_ok {systemctl is-system-running --wait}] running "the state of the system"
-expect_equal [run_ok {systemctl --failed --no-pager --no-legend --plain}] "" "the failed units"
+expect_equal [run_ok {systemctl is-system-running --wait || systemctl --failed --no-pager --no-legend --plain}] running "the state of the system, with the units that failed"
 expect_equal [run_ok {systemctl is-active systemd-logind}] active "logind"
 expect_equal [run_ok {systemctl is-active systemd-update-done systemd-journal-catalog-update} 3] "inactive\ninactive" "the updates that ran"
 expect_equal [run_ok {loginctl list-sessions --no-legend | wc -l}] 1 "the sessions that are open"
