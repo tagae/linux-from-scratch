@@ -73,8 +73,9 @@ well. A package that the system installs twice is named once. A package without 
 which a system doesn't get, stays out.
 
 Beside the document, `image/<profile>.kernel-files` lists the files that the image's kernel was
-built from, one path of the kernel's source tree per line. It is not in the image. The kernel's
-recipe makes it, and the vulnerability scan reads it ([The Kernel](#the-kernel)).
+built from, one path of the kernel's source tree per line, and then the tree's other files, each
+marked with a dash. It is not in the image. The kernel's recipe makes it, and the vulnerability scan
+reads it ([The Kernel](#the-kernel)).
 
 
 Identifiers

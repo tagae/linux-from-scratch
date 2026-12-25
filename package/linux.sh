@@ -116,7 +116,10 @@ install() {
             # The files that the build read, as Kbuild records them: the source of each object and
             # the headers it includes. The image keeps the list out of itself, for the
             # vulnerability scan (check/kernel-vex), which takes a CVE in files that the build did
-            # not read for one that this kernel does not have.
+            # not read for one that this kernel does not have. The other files of the source follow,
+            # marked with a dash, as a CVE can name files that this kernel's source does not have,
+            # which says nothing of its code.
+            local built=$package_build_dir/built-files
             mkdir -pv $package_install_dir/usr/share/lfs
             find $package_build_dir -name '.*.cmd' -exec awk '
                 /^source_[^ ]* := \// { print $3; next }
@@ -130,7 +133,11 @@ install() {
                     if (!more) deps = 0
                 }' {} + | sed "s|^$package_source_dir/||" | grep -v '^/' \
                 | sed ':a; s|[^/][^/]*/\.\./||; ta' | sort -u \
-                > $package_install_dir/usr/share/lfs/kernel-files
+                > $built
+            grep -qx init/main.c $built || bail "$package_name: no list of the files built"
+            ( cd $package_source_dir && find . -type f | sed 's|^\./||' | sort ) \
+                | comm -13 $built - | sed 's/^/- /' \
+                | cat $built - > $package_install_dir/usr/share/lfs/kernel-files
             ;;
         *)
             default_install

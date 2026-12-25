@@ -12,11 +12,14 @@
 #
 # The record also names the files that the CVE concerns. The kernel's build keeps a list of the
 # files it read, a source for each object and the headers it includes (BUILT, `<image>.kernel-files`,
-# which the kernel's recipe makes and the image step keeps beside the image). A CVE none of whose
-# source files (.c and .S) is in the list is in code that this kernel is not made of, and gets a
+# which the kernel's recipe makes and the image step keeps beside the image), and marks with a dash
+# the files of its source that it did not read. A CVE all of whose source files (.c and .S) are
+# marked so is in code that this kernel is not made of, and gets a
 # `not_affected` statement with the justification `vulnerable_code_not_present`: the headers it names
 # do not count, as every build reads headers whose code it never uses (`struct netns_mpls` is in
-# every kernel, with or without MPLS). A CVE that names no source file is judged by its files. A fix
+# every kernel, with or without MPLS). A CVE that names no source file is judged by its files. One
+# that names a file that the source lacks stays a finding: the record names the files of mainline,
+# which may have split or moved the file that has the code in the kernel's line. A fix
 # of a header's inline function that leaves its built users alone would be missed. Without the list,
 # only the first applies.
 #
@@ -83,8 +86,8 @@ if [ -n "$kernel" ]; then
             continue
         fi
 
-        # The files that the CVE concerns, the sources of them if it names any, none of which the
-        # build read.
+        # The files that the CVE concerns, the sources of them if it names any, all of which are in
+        # the kernel's source and none of which the build read.
         [ -n "$built" ] || continue
         jq -r '[.containers.cna.affected[]? | select(.product == "Linux") | .programFiles[]?]
             | unique | .[]' "$record" > "$files" 2> /dev/null || true
@@ -93,8 +96,9 @@ if [ -n "$kernel" ]; then
             grep -E '\.(c|S)$' "$files" > "$files.sources"
             mv "$files.sources" "$files"
         fi
-        if ! grep -Fxq -f "$files" "$built"; then
-            printf 'unbuilt\t%s\t%s\t%s\n' "$id" "$(wc -l < "$files" | tr -d ' ')" "$(sed -n 1p "$files")" \
+        count=$(wc -l < "$files" | tr -d ' ')
+        if [ "$(sed 's/^/- /' "$files" | grep -Fxc -f - "$built")" -eq "$count" ]; then
+            printf 'unbuilt\t%s\t%s\t%s\n' "$id" "$count" "$(sed -n 1p "$files")" \
                 >> "$shown"
         fi
     done
